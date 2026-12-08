@@ -21,97 +21,9 @@ function save(key, v) {
     try { localStorage.setItem(key, v); } catch (e) { }
 }
 
-// ---------- Reconhecimento dos símbolos ----------
-function countReversals(vals, minMove) {
-    let reversals = 0, dir = 0, ref = vals[0];
-    for (const v of vals) {
-        if (dir === 0) {
-            if (Math.abs(v - ref) >= minMove) { dir = v > ref ? 1 : -1; ref = v; }
-        } else if (dir === 1) {
-            if (v > ref) ref = v;
-            else if (ref - v >= minMove) { dir = -1; reversals++; ref = v; }
-        } else {
-            if (v < ref) ref = v;
-            else if (v - ref >= minMove) { dir = 1; reversals++; ref = v; }
-        }
-    }
-    return reversals;
-}
-
-// Soma quanto o traço girou (uma volta completa é cerca de 6.28)
-function totalTurn(pts) {
-    const s = [pts[0]];
-    let last = pts[0];
-    for (const p of pts) {
-        if (Math.hypot(p.x - last.x, p.y - last.y) >= 12) { s.push(p); last = p; }
-    }
-    let total = 0;
-    for (let i = 2; i < s.length; i++) {
-        const a1 = Math.atan2(s[i - 1].y - s[i - 2].y, s[i - 1].x - s[i - 2].x);
-        const a2 = Math.atan2(s[i].y - s[i - 1].y, s[i].x - s[i - 1].x);
-        let d = a2 - a1;
-        while (d > Math.PI) d -= 2 * Math.PI;
-        while (d < -Math.PI) d += 2 * Math.PI;
-        total += d;
-    }
-    return total;
-}
-
-function recognize(pts) {
-    if (pts.length < 8) return null;
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(...ys), maxY = Math.max(...ys);
-    const w = maxX - minX, h = maxY - minY;
-    const size = Math.max(w, h);
-    if (size < 40) return null;
-
-    let len = 0;
-    for (let i = 1; i < pts.length; i++) {
-        len += Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
-    }
-    const start = pts[0], end = pts[pts.length - 1];
-    const gap = Math.hypot(end.x - start.x, end.y - start.y);
-    const move = size * 0.2;
-
-    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    const radii = pts.map(p => Math.hypot(p.x - cx, p.y - cy));
-    const avg = radii.reduce((a, b) => a + b, 0) / radii.length;
-    const dev = Math.sqrt(radii.reduce((a, r) => a + (r - avg) ** 2, 0) / radii.length) / avg;
-    const ratio = h === 0 ? 99 : w / h;
-
-    if (Math.abs(totalTurn(pts)) > 4.7 && ratio > 0.5 && ratio < 2 && dev < 0.3) {
-        return 'circulo';
-    }
-
-    if (countReversals(xs, move) >= 2) return 'zigzag';
-
-    if (countReversals(ys, move) === 1 && countReversals(xs, move) === 0 &&
-        w > size * 0.5 && start.y - minY > h * 0.5 && end.y - minY > h * 0.5) {
-        return 'pico';
-    }
-
-    if (len < gap * 1.25 && h > w * 2.5) return 'traco';
-
-    return null;
-}
+// (O reconhecimento dos símbolos agora fica no arquivo simbolos.js)
 
 // ---------- Desenho de formas ----------
-function drawGlyph(name, x, y, r) {
-    ctx.beginPath();
-    if (name === 'traco') {
-        ctx.moveTo(x, y - r); ctx.lineTo(x, y + r);
-    } else if (name === 'circulo') {
-        ctx.arc(x, y, r * 0.8, 0, Math.PI * 2);
-    } else if (name === 'pico') {
-        ctx.moveTo(x - r, y + r * 0.7); ctx.lineTo(x, y - r * 0.8); ctx.lineTo(x + r, y + r * 0.7);
-    } else if (name === 'zigzag') {
-        ctx.moveTo(x - r * 0.8, y - r * 0.8); ctx.lineTo(x + r * 0.8, y - r * 0.8);
-        ctx.lineTo(x - r * 0.8, y + r * 0.8); ctx.lineTo(x + r * 0.8, y + r * 0.8);
-    }
-    ctx.stroke();
-}
-
 function rrect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -146,7 +58,7 @@ function drawCoin(x, y, r) {
 }
 
 // ---------- Estado do jogo ----------
-const SYMBOLS = ['traco', 'circulo', 'pico', 'zigzag'];
+const SYMBOLS = SYMBOL_NAMES;   // coracao, espiral, raio, onda, gancho (vem do simbolos.js)
 const DECK_H = 110;
 const COIN_TIME = 0.9;   // tempo da moeda até o baú
 const SHIP_H = DECK_H + 20;   // altura da imagem do navio
@@ -288,7 +200,7 @@ canvas.addEventListener('pointermove', e => {
 function endStroke() {
     if (!drawing) return;
     drawing = false;
-    const sym = recognize(current);
+    const sym = recognizeSymbol(current);
     if (sym) hit(sym);
     ghosts.push({ pts: current, a: 1 });
     current = [];
@@ -480,17 +392,8 @@ function drawBarrel(x, y, sym, seed) {
         drawBarrelShape(w, h);
     }
 
-    // plaquinha com o símbolo por cima do barril
-    ctx.fillStyle = '#F2DDB0';
-    ctx.strokeStyle = '#3b2a1a';
-    ctx.lineWidth = 3;
-    rrect(-18, -16, 36, 32, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = '#C0392B';
-    ctx.lineWidth = 4;
-    drawGlyph(sym, 0, 0, 11);
+    // plaquinha de pergaminho com o símbolo (o 42 é o tamanho)
+    drawSymbolTile(sym, 0, 4, 42);
     ctx.restore();
 }
 
@@ -636,6 +539,11 @@ for (const n of ['loja', 'config', 'som', 'mudo', 'fechar']) {
     icons[n] = new Image();
     icons[n].src = 'assets/images/icone-' + n + '.png';
 }
+
+const heartFullImg = new Image();
+heartFullImg.src = 'assets/images/coracao-cheio.png';
+const heartEmptyImg = new Image();
+heartEmptyImg.src = 'assets/images/coracao-vazio.png';
 
 let soundOn = !load('pirateMute');
 
@@ -965,10 +873,21 @@ function render() {
     ctx.strokeText(String(shownGold), 50, 38);
     ctx.fillStyle = '#F6EBC8';
     ctx.fillText(String(shownGold), 50, 38);
-    ctx.textAlign = 'right';
-    ctx.font = '22px sans-serif';
-    ctx.fillStyle = '#C0392B';
-    ctx.fillText('♥'.repeat(Math.max(lives, 0)), W - 16, 38);
+    // vidas: coração cheio ou vazio
+    const hs = 30, hgap = 6;
+    for (let i = 0; i < 3; i++) {
+        const hx = W - 16 - hs / 2 - i * (hs + hgap);   // da direita para a esquerda
+        const alive = (2 - i) < lives;                  // as vidas somem da direita para a esquerda
+        const img = alive ? heartFullImg : heartEmptyImg;
+        if (ok(img)) {
+            ctx.drawImage(img, hx - hs / 2, 38 - hs / 2 - 6, hs, hs);
+        } else if (alive) {
+            ctx.textAlign = 'center';
+            ctx.font = '22px sans-serif';
+            ctx.fillStyle = '#C0392B';
+            ctx.fillText('♥', hx, 38);
+        }
+    }
 
     if (over) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
