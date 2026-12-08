@@ -150,8 +150,8 @@ const SYMBOLS = ['traco', 'circulo', 'pico', 'zigzag'];
 const DECK_H = 110;
 const COIN_TIME = 0.9;   // tempo da moeda até o baú
 const SHIP_H = DECK_H + 20;   // altura da imagem do navio
-const CAP_H = 120;       // altura do capitão
-const CHEST_H = 64;      // altura do baú
+const CAP_H = 150;       // altura do capitão
+const CHEST_H = 100;     // altura do baú
 
 let state = 'menu';
 let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
@@ -553,8 +553,21 @@ function drawDeckShape(top) {
     }
 }
 
+// medidas do navio: altura da imagem e linha do chão do convés (onde os pés pisam)
+function shipMetrics() {
+    if (ok(shipImg)) {
+        const natural = (W + 16) * (shipImg.naturalHeight / shipImg.naturalWidth);
+        const h = Math.min(Math.max(natural, SHIP_H * 0.9), SHIP_H * 1.3);
+        return { h: h, deckY: H - h + h * 0.42 };
+    }
+    return { h: SHIP_H, deckY: H - DECK_H + 24 };
+}
+
 function chestPos() {
-    return { x: W - 56, base: H - DECK_H + 24 };
+    const w = ok(chestImg)
+        ? CHEST_H * (chestImg.naturalWidth / chestImg.naturalHeight)
+        : 56;
+    return { x: W - w / 2 - 10, base: shipMetrics().deckY + 6 };
 }
 
 // ponto onde as moedas caem (boca do baú)
@@ -594,27 +607,24 @@ function drawShip() {
     ctx.translate(sx, 0);
 
     const jy = jump > 0 ? Math.sin((jump / 0.25) * Math.PI) * 14 : 0;
+    const m = shipMetrics();
 
-    // 1) baú (atrás da borda do navio)
-    drawChest();
-
-    // 2) capitão
-    if (ok(capImg)) {
-        const w = CAP_H * (capImg.naturalWidth / capImg.naturalHeight);
-        ctx.drawImage(capImg, W / 2 - w / 2, top + 24 - CAP_H - jy, w, CAP_H);
-    } else {
-        drawCaptainShape(top, jy);
-    }
-
-    // 3) navio (na frente, cobre os pés do capitão)
+    // 1) navio (fundo)
     if (ok(shipImg)) {
-        const h = SHIP_H;
-        const w = shipImg.naturalWidth * (h / shipImg.naturalHeight);
-        for (let x = -20; x < W + 20; x += w - 1) {
-            ctx.drawImage(shipImg, x, H - h, w, h);
-        }
+        ctx.drawImage(shipImg, -8, H - m.h, W + 16, m.h);
     } else {
         drawDeckShape(top);
+    }
+
+    // 2) baú (na frente da borda, em cima do convés)
+    drawChest();
+
+    // 3) capitão (na frente de tudo, com os pés no convés)
+    if (ok(capImg)) {
+        const w = CAP_H * (capImg.naturalWidth / capImg.naturalHeight);
+        ctx.drawImage(capImg, W / 2 - w / 2, m.deckY - CAP_H - jy, w, CAP_H);
+    } else {
+        drawCaptainShape(top, jy);
     }
 
     ctx.restore();
@@ -760,12 +770,16 @@ function render() {
     drawStroke(current, '#E0B341', 1);
 
     drawCoin(30, 30, 12 + coinBump * 30);
-    ctx.fillStyle = '#3b2a1a';
     ctx.font = 'bold 22px sans-serif';
     ctx.textAlign = 'left';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.strokeText(String(shownGold), 50, 38);
+    ctx.fillStyle = '#F6EBC8';
     ctx.fillText(String(shownGold), 50, 38);
     ctx.textAlign = 'right';
     ctx.font = '22px sans-serif';
+    ctx.fillStyle = '#C0392B';
     ctx.fillText('♥'.repeat(Math.max(lives, 0)), W - 16, 38);
 
     if (over) {
