@@ -80,6 +80,7 @@ function restart() {
     gold = 0; lives = 3; spawnIn = 1; over = false;
     shake = 0; jump = 0;
     coins = []; shownGold = 0; coinBump = 0;
+    resetBoss();   // (chefes.js)
 }
 restart();
 
@@ -95,6 +96,9 @@ function hit(sym) {
         pops.push({ x: t.x, y: t.y, t: 0 });
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+1' });
         coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
+
+        // concha: estoura em cacos e bolhas (chefes.js)
+        if (t.kind === 'concha') { shellBurst(t); continue; }
 
         // pedaços do barril voando
         if (barrelImg.complete && barrelImg.naturalWidth) {
@@ -181,6 +185,7 @@ function hit(sym) {
     wallet += targets.length;
     save('pirateGold', wallet);
     jump = 0.25;
+    if (boss) bossDamage(targets.length);   // tira vida do chefe
 }
 
 // ---------- Controles (toque e mouse) ----------
@@ -221,7 +226,7 @@ function update(dt) {
     ghosts = ghosts.filter(g => g.a > 0);
     debris.forEach(d => {
         d.t += dt;
-        d.vy += 900 * dt;
+        d.vy += (d.g === undefined ? 900 : d.g) * dt;
         d.x += d.vx * dt;
         d.y += d.vy * dt;
         d.rot += d.vr * dt;
@@ -244,8 +249,11 @@ function update(dt) {
 
     if (over) return;
 
-    spawnIn -= dt;
-    if (spawnIn <= 0) {
+    // chefe no comando? então os barris não nascem (chefes.js)
+    const bossBusy = bossUpdate(dt);
+
+    if (!bossBusy) spawnIn -= dt;
+    if (!bossBusy && spawnIn <= 0) {
         enemies.push({
             x: 40 + Math.random() * (W - 80),
             y: -40,
@@ -255,7 +263,7 @@ function update(dt) {
         spawnIn = Math.max(0.7, 1.8 - gold * 0.03);
     }
 
-    const speed = H * 0.1 + gold * 2;
+    const speed = boss ? H * 0.11 : H * 0.1 + gold * 2;
     const ground = H - DECK_H - 30;
     enemies.forEach(e => e.y += speed * dt);
     enemies = enemies.filter(e => {
@@ -795,9 +803,15 @@ function render() {
     if (state !== 'play') { drawMenu(); return; }
 
     drawBackground();
+    drawBossBackground();   // fundo da Sereia (chefes.js)
     drawShip();
+    drawSereia();
 
-    for (const e of enemies) drawBarrel(e.x, e.y, e.sym, e.seed);
+    for (const e of enemies) {
+        if (e.kind === 'concha') drawShell(e);
+        else drawBarrel(e.x, e.y, e.sym, e.seed);
+    }
+    drawBossFX();
 
     for (const d of debris) {
         ctx.save();
@@ -812,8 +826,15 @@ function render() {
             ctx.closePath();
             ctx.clip();
             ctx.drawImage(barrelImg, -d.bw / 2 - d.cx, -d.bh / 2 - d.cy, d.bw, d.bh);
+        } else if (d.bub) {
+            ctx.strokeStyle = '#F6EBC8';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, d.bub, 0, Math.PI * 2); ctx.stroke();
+        } else if (d.round) {
+            ctx.fillStyle = d.col;
+            ctx.beginPath(); ctx.arc(0, 0, d.dw / 2, 0, Math.PI * 2); ctx.fill();
         } else {
-            ctx.fillStyle = '#9a6a3a';
+            ctx.fillStyle = d.col || '#9a6a3a';
             ctx.strokeStyle = '#3b2a1a';
             ctx.lineWidth = 2;
             ctx.fillRect(-d.dw / 2, -d.dh / 2, d.dw, d.dh);
@@ -840,7 +861,7 @@ function render() {
         ctx.lineWidth = 5;
         ctx.strokeStyle = '#3b2a1a';
         ctx.strokeText(f.text, f.x, fy);
-        ctx.fillStyle = '#E0B341';
+        ctx.fillStyle = f.col || '#E0B341';
         ctx.fillText(f.text, f.x, fy);
         ctx.globalAlpha = 1;
     }
@@ -888,6 +909,8 @@ function render() {
             ctx.fillText('♥', hx, 38);
         }
     }
+
+    drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
 
     if (over) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
