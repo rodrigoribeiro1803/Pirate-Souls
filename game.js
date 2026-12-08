@@ -273,13 +273,8 @@ function hit(sym) {
 
 // ---------- Controles (toque e mouse) ----------
 canvas.addEventListener('pointerdown', e => {
-    if (state === 'menu') {
-        const b = button();
-        if (e.clientX >= b.x && e.clientX <= b.x + b.w &&
-            e.clientY >= b.y && e.clientY <= b.y + b.h) {
-            restart();
-            state = 'play';
-        }
+    if (state !== 'play') {
+        menuTap(e.clientX, e.clientY);
         return;
     }
     if (over) { state = 'menu'; return; }
@@ -304,7 +299,7 @@ canvas.addEventListener('pointercancel', endStroke);
 // ---------- Atualização ----------
 function update(dt) {
     clock += dt;
-    if (state === 'menu') return;
+    if (state !== 'play') return;
 
     pops.forEach(p => p.t += dt);
     pops = pops.filter(p => p.t < 0.4);
@@ -413,11 +408,10 @@ const ok = img => img.complete && img.naturalWidth > 0;
 
 function drawBackground() {
     if (bgImg.complete && bgImg.naturalWidth) {
-        const s = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight) * 1.08;
+        // fundo parado, preenchendo a tela toda
+        const s = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
         const iw = bgImg.naturalWidth * s, ih = bgImg.naturalHeight * s;
-        const ox = (W - iw) / 2 + Math.sin(clock * 0.4) * (iw - W) * 0.4;
-        const oy = (H - ih) / 2 + Math.sin(clock * 0.6) * (ih - H) * 0.3;
-        ctx.drawImage(bgImg, ox, oy, iw, ih);
+        ctx.drawImage(bgImg, (W - iw) / 2, (H - ih) / 2, iw, ih);
         return;
     }
     ctx.fillStyle = '#EAD9B0';
@@ -630,65 +624,259 @@ function drawShip() {
     ctx.restore();
 }
 
-function drawMenu() {
-    ctx.fillStyle = '#EAD9B0';
-    ctx.fillRect(0, 0, W, H);
-    drawWaves(H * 0.82, 28);
+// ---------- Menu ----------
+const logoImg = new Image();
+logoImg.src = 'assets/images/logo.png';
+const buttonImg = new Image();
+buttonImg.src = 'assets/images/botao.png';
+const scrollImg = new Image();
+scrollImg.src = 'assets/images/pergaminho.png';
+const icons = {};
+for (const n of ['loja', 'config', 'som', 'mudo', 'fechar']) {
+    icons[n] = new Image();
+    icons[n].src = 'assets/images/icone-' + n + '.png';
+}
 
-    ctx.textAlign = 'center';
-    const ty = H * 0.26 + Math.sin(clock * 2) * 6;
-    ctx.font = 'bold ' + Math.min(W * 0.12, 60) + 'px Georgia, serif';
-    ctx.lineWidth = 8;
+let soundOn = !load('pirateMute');
+
+function drawIcon(name, cx, cy, size) {
+    const im = icons[name];
+    if (!ok(im)) return;
+    ctx.drawImage(im, cx - size / 2, cy - size / 2, size, size);
+}
+
+function inRect(x, y, r) {
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+function outlined(text, x, y) {
+    ctx.lineWidth = 5;
     ctx.strokeStyle = '#3b2a1a';
-    ctx.strokeText('Pirate Souls', W / 2, ty);
-    ctx.fillStyle = '#E0B341';
-    ctx.fillText('Pirate Souls', W / 2, ty);
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#F6EBC8';
+    ctx.fillText(text, x, y);
+}
 
-    ctx.fillStyle = '#3b2a1a';
-    ctx.font = '18px sans-serif';
-    ctx.fillText('Desenhe o símbolo, afunde o inimigo', W / 2, ty + 38);
+// posição da logo e dos 3 botões (diminui tudo se a tela for baixa)
+function menuLayout() {
+    const arBtn = ok(buttonImg) ? buttonImg.naturalHeight / buttonImg.naturalWidth : 0.3;
+    let result;
+    for (const k of [1, 0.88, 0.76, 0.64]) {
+        const lw = Math.min(W * 0.9, 480) * k;
+        const lh = ok(logoImg) ? lw * logoImg.naturalHeight / logoImg.naturalWidth : 80 * k;
+        const ly = Math.max(H * 0.04, 16);
+        const bw = Math.min(W * 0.7, 300) * k;
+        const pw = Math.min(bw * 1.12, W * 0.9), ph = pw * arBtn;
+        const sw = bw, sh = sw * arBtn;
+        const gap = 10 * k + 4;
+        let y = ly + lh + H * 0.03;
+        const play = { x: (W - pw) / 2, y: y, w: pw, h: ph };
+        y += ph + gap;
+        const shop = { x: (W - sw) / 2, y: y, w: sw, h: sh };
+        y += sh + gap;
+        const settings = { x: (W - sw) / 2, y: y, w: sw, h: sh };
+        const logo = { x: (W - lw) / 2, y: ly, w: lw, h: lh };
+        result = { logo, play, shop, settings };
+        if (settings.y + settings.h <= H - 90) break;
+    }
+    return result;
+}
 
-    SYMBOLS.forEach((s, i) => {
-        const x = W / 2 + (i - 1.5) * 70;
-        const y = H * 0.44 + Math.sin(clock * 2 + i) * 5;
-        ctx.fillStyle = '#FFFFFF';
+function panelRect() {
+    const ar = ok(scrollImg) ? scrollImg.naturalHeight / scrollImg.naturalWidth : 1.5;
+    let w = Math.min(W * 0.9, 440);
+    let h = w * ar;
+    if (h > H * 0.86) { h = H * 0.86; w = h / ar; }
+    return { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h };
+}
+
+function drawMenuButton(r, label, icon, big) {
+    ctx.save();
+    ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
+    if (big) {
+        const pulse = 1 + Math.sin(clock * 4) * 0.03;
+        ctx.scale(pulse, pulse);
+    }
+    if (ok(buttonImg)) {
+        ctx.drawImage(buttonImg, -r.w / 2, -r.h / 2, r.w, r.h);
+    } else {
+        ctx.fillStyle = big ? '#C0392B' : '#9a6a3a';
         ctx.strokeStyle = '#3b2a1a';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(x, y, 24, 0, Math.PI * 2);
+        ctx.lineWidth = 5;
+        rrect(-r.w / 2, -r.h / 2, r.w, r.h, 14);
         ctx.fill();
         ctx.stroke();
-        ctx.strokeStyle = '#C0392B';
-        ctx.lineWidth = 4;
-        drawGlyph(s, x, y, 12);
-    });
+    }
 
-    const b = button();
-    const pulse = 1 + Math.sin(clock * 4) * 0.03;
-    ctx.save();
-    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
-    ctx.scale(pulse, pulse);
-    ctx.fillStyle = '#C0392B';
-    ctx.strokeStyle = '#3b2a1a';
-    ctx.lineWidth = 5;
-    rrect(-b.w / 2, -b.h / 2, b.w, b.h, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 30px sans-serif';
+    let fs = r.h * (big ? 0.34 : 0.3);
+    const maxW = r.w * (icon ? 0.46 : 0.66);
+    ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    const tw = ctx.measureText(label).width;
+    if (tw > maxW) {
+        fs *= maxW / tw;
+        ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    }
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Jogar', 0, 2);
+    if (icon) {
+        drawIcon(icon, -r.w * 0.29, 0, r.h * 0.55);
+        outlined(label, r.w * 0.08, 2);
+    } else {
+        outlined(label, 0, 2);
+    }
     ctx.restore();
-    ctx.textBaseline = 'alphabetic';
+}
 
-    ctx.fillStyle = '#3b2a1a';
-    ctx.font = '18px sans-serif';
+function drawMenuStats() {
+    ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    if (best > 0) ctx.fillText('Recorde: ' + best + ' de ouro', W / 2, b.y + b.h + 34);
-    drawCoin(W / 2 - 52, b.y + b.h + 64, 10);
+    ctx.font = 'bold 18px sans-serif';
+    if (best > 0) outlined('Recorde: ' + best + ' de ouro', W / 2, H - 64);
+    const txt = String(wallet);
+    const tw = ctx.measureText(txt).width;
+    const startX = W / 2 - (28 + tw) / 2;
+    drawCoin(startX + 11, H - 34, 11);
     ctx.textAlign = 'left';
-    ctx.fillText(String(wallet), W / 2 - 34, b.y + b.h + 70);
+    outlined(txt, startX + 30, H - 33);
+}
+
+function drawPanel(title) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    const P = panelRect();
+    if (ok(scrollImg)) {
+        ctx.drawImage(scrollImg, P.x, P.y, P.w, P.h);
+    } else {
+        ctx.fillStyle = '#EAD9B0';
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.lineWidth = 6;
+        rrect(P.x, P.y, P.w, P.h, 18);
+        ctx.fill();
+        ctx.stroke();
+    }
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#3b2a1a';
+    let fs = Math.min(P.w * 0.09, 34);
+    ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    const tw = ctx.measureText(title).width;
+    if (tw > P.w * 0.6) {
+        fs *= (P.w * 0.6) / tw;
+        ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    }
+    ctx.fillText(title, P.x + P.w / 2, P.y + P.h * 0.15);
+    drawIcon('fechar', P.x + P.w - 34, P.y + 34, 46);
+    return P;
+}
+
+// Fundo fixo do menu. Tenta alguns nomes comuns de arquivo, na ordem.
+const menuBgNames = [
+    'fundo-menu.jpg', 'fundo menu.jpg', 'fundo_menu.jpg', 'fundomenu.jpg',
+    'fundo-menu.png', 'fundo menu.png', 'fundo_menu.png', 'fundomenu.png',
+    'fundo-menu.jpeg', 'fundo-menu.webp'
+];
+let menuBgTry = 0;
+const menuBgImg = new Image();
+menuBgImg.onerror = () => {
+    menuBgTry++;
+    if (menuBgTry < menuBgNames.length) {
+        menuBgImg.src = encodeURI('assets/images/' + menuBgNames[menuBgTry]);
+    }
+};
+menuBgImg.src = encodeURI('assets/images/' + menuBgNames[0]);
+
+function drawMenuBackground() {
+    if (ok(menuBgImg)) {
+        // imagem parada, preenchendo a tela toda
+        const sc = Math.max(W / menuBgImg.naturalWidth, H / menuBgImg.naturalHeight);
+        const iw = menuBgImg.naturalWidth * sc, ih = menuBgImg.naturalHeight * sc;
+        ctx.drawImage(menuBgImg, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    } else {
+        drawBackground();
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(0, 0, W, H);
+    }
+}
+
+function drawMenu() {
+    drawMenuBackground();
+
+    const L = menuLayout();
+
+    // logo (balançando de leve)
+    const bob = Math.sin(clock * 2) * 5;
+    if (ok(logoImg)) {
+        ctx.drawImage(logoImg, L.logo.x, L.logo.y + bob, L.logo.w, L.logo.h);
+    } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold ' + Math.min(W * 0.12, 60) + 'px Georgia, serif';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.strokeText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
+        ctx.fillStyle = '#E0B341';
+        ctx.fillText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
+    }
+
+    drawMenuButton(L.play, 'Jogar', null, true);
+    drawMenuButton(L.shop, 'Loja', 'loja', false);
+    drawMenuButton(L.settings, 'Configurações', 'config', false);
+    drawMenuStats();
+
+    if (state === 'shop') {
+        const P = drawPanel('Loja');
+        const cx = P.x + P.w / 2;
+        ctx.fillStyle = '#3b2a1a';
+        ctx.font = 'bold ' + P.w * 0.075 + 'px Georgia, serif';
+        ctx.fillText('Em breve!', cx, P.y + P.h * 0.38);
+        ctx.font = P.w * 0.05 + 'px sans-serif';
+        ctx.fillText('Novidades para o capitão', cx, P.y + P.h * 0.46);
+        ctx.fillText('e para os barris.', cx, P.y + P.h * 0.51);
+        const txt = String(wallet);
+        ctx.font = 'bold ' + P.w * 0.06 + 'px sans-serif';
+        const tw = ctx.measureText(txt).width;
+        const sx = cx - (30 + tw) / 2;
+        drawCoin(sx + 12, P.y + P.h * 0.64, 12);
+        ctx.textAlign = 'left';
+        ctx.fillText(txt, sx + 32, P.y + P.h * 0.64 + 1);
+    } else if (state === 'settings') {
+        const P = drawPanel('Configurações');
+        const cx = P.x + P.w / 2;
+        drawIcon(soundOn ? 'som' : 'mudo', cx, P.y + P.h * 0.42, 90);
+        ctx.fillStyle = '#3b2a1a';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold ' + P.w * 0.06 + 'px Georgia, serif';
+        ctx.fillText(soundOn ? 'Som: ligado' : 'Som: desligado', cx, P.y + P.h * 0.55);
+        ctx.font = P.w * 0.04 + 'px sans-serif';
+        ctx.fillText('Toque no ícone para alternar', cx, P.y + P.h * 0.61);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
+// toques no menu e nas telas de loja / configurações
+function menuTap(x, y) {
+    if (state === 'menu') {
+        const L = menuLayout();
+        if (inRect(x, y, L.play)) { restart(); state = 'play'; }
+        else if (inRect(x, y, L.shop)) state = 'shop';
+        else if (inRect(x, y, L.settings)) state = 'settings';
+        return;
+    }
+    const P = panelRect();
+    const closeX = P.x + P.w - 34, closeY = P.y + 34;
+    if (Math.hypot(x - closeX, y - closeY) < 30 || !inRect(x, y, P)) {
+        state = 'menu';
+        return;
+    }
+    if (state === 'settings') {
+        const ix = P.x + P.w / 2, iy = P.y + P.h * 0.42;
+        if (Math.hypot(x - ix, y - iy) < 50) {
+            soundOn = !soundOn;
+            save('pirateMute', soundOn ? 0 : 1);
+        }
+    }
 }
 
 function render() {
@@ -696,7 +884,7 @@ function render() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    if (state === 'menu') { drawMenu(); return; }
+    if (state !== 'play') { drawMenu(); return; }
 
     drawBackground();
     drawShip();
