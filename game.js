@@ -13,8 +13,15 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// ---------- Salvamento no aparelho ----------
+function load(key) {
+    try { return Number(localStorage.getItem(key)) || 0; } catch (e) { return 0; }
+}
+function save(key, v) {
+    try { localStorage.setItem(key, v); } catch (e) { }
+}
+
 // ---------- Reconhecimento dos símbolos ----------
-// Conta quantas vezes uma sequência de valores muda de direção
 function countReversals(vals, minMove) {
     let reversals = 0, dir = 0, ref = vals[0];
     for (const v of vals) {
@@ -31,7 +38,7 @@ function countReversals(vals, minMove) {
     return reversals;
 }
 
-// Soma quanto o traço girou (em radianos). Uma volta completa é cerca de 6.28
+// Soma quanto o traço girou (uma volta completa é cerca de 6.28)
 function totalTurn(pts) {
     const s = [pts[0]];
     let last = pts[0];
@@ -67,32 +74,29 @@ function recognize(pts) {
     const gap = Math.hypot(end.x - start.x, end.y - start.y);
     const move = size * 0.2;
 
-    // círculo: fecha o desenho e a distância ao centro é quase constante
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const radii = pts.map(p => Math.hypot(p.x - cx, p.y - cy));
     const avg = radii.reduce((a, b) => a + b, 0) / radii.length;
     const dev = Math.sqrt(radii.reduce((a, r) => a + (r - avg) ** 2, 0) / radii.length) / avg;
     const ratio = h === 0 ? 99 : w / h;
+
     if (Math.abs(totalTurn(pts)) > 4.7 && ratio > 0.5 && ratio < 2 && dev < 0.3) {
         return 'circulo';
     }
 
-    // zigue-zague: muda de direção na horizontal pelo menos 2 vezes
     if (countReversals(xs, move) >= 2) return 'zigzag';
 
-    // pico (^): sobe e desce, com o ponto mais alto no meio
     if (countReversals(ys, move) === 1 && countReversals(xs, move) === 0 &&
         w > size * 0.5 && start.y - minY > h * 0.5 && end.y - minY > h * 0.5) {
         return 'pico';
     }
 
-    // traço vertical (|)
     if (len < gap * 1.25 && h > w * 2.5) return 'traco';
 
     return null;
 }
 
-// ---------- Desenho dos símbolos ----------
+// ---------- Desenho de formas ----------
 function drawGlyph(name, x, y, r) {
     ctx.beginPath();
     if (name === 'traco') {
@@ -108,27 +112,6 @@ function drawGlyph(name, x, y, r) {
     ctx.stroke();
 }
 
-// ---------- Estado do jogo ----------
-const SYMBOLS = ['traco', 'circulo', 'pico', 'zigzag'];
-let enemies, pops, ghosts, score, lives, spawnIn, over;
-let current = [];
-let drawing = false;
-
-function restart() {
-    enemies = []; pops = []; ghosts = [];
-    score = 0; lives = 3; spawnIn = 1; over = false;
-}
-restart();
-
-let state = 'menu';
-let best = 0;
-try { best = Number(localStorage.getItem('pirateBest')) || 0; } catch (e) { }
-let clock = 0;
-
-function button() {
-    return { x: W / 2 - 110, y: H * 0.62, w: 220, h: 64 };
-}
-
 function rrect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -139,12 +122,56 @@ function rrect(x, y, w, h, r) {
     ctx.closePath();
 }
 
+function drawCoin(x, y, r) {
+    ctx.fillStyle = '#E0B341';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
+// ---------- Estado do jogo ----------
+const SYMBOLS = ['traco', 'circulo', 'pico', 'zigzag'];
+const DECK_H = 110;
+
+let state = 'menu';
+let enemies = [], pops = [], ghosts = [], floaters = [];
+let gold = 0, lives = 3, spawnIn = 1, over = false;
+let shake = 0, jump = 0, clock = 0;
+let best = load('pirateBest');
+let wallet = load('pirateGold');
+let current = [];
+let drawing = false;
+
+function restart() {
+    enemies = []; pops = []; ghosts = []; floaters = [];
+    gold = 0; lives = 3; spawnIn = 1; over = false;
+    shake = 0; jump = 0;
+}
+restart();
+
+function button() {
+    return { x: W / 2 - 110, y: H * 0.62, w: 220, h: 64 };
+}
+
 function hit(sym) {
     const targets = enemies.filter(e => e.sym === sym);
     if (targets.length === 0) return;
     enemies = enemies.filter(e => e.sym !== sym);
-    for (const t of targets) pops.push({ x: t.x, y: t.y, t: 0 });
-    score += targets.length;
+    for (const t of targets) {
+        pops.push({ x: t.x, y: t.y, t: 0 });
+        floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+1' });
+    }
+    gold += targets.length;
+    wallet += targets.length;
+    save('pirateGold', wallet);
+    jump = 0.25;
 }
 
 // ---------- Controles (toque e mouse) ----------
@@ -181,39 +208,46 @@ canvas.addEventListener('pointercancel', endStroke);
 function update(dt) {
     clock += dt;
     if (state === 'menu') return;
+
     pops.forEach(p => p.t += dt);
     pops = pops.filter(p => p.t < 0.4);
+    floaters.forEach(f => f.t += dt);
+    floaters = floaters.filter(f => f.t < 0.8);
     ghosts.forEach(g => g.a -= dt * 3);
     ghosts = ghosts.filter(g => g.a > 0);
+    shake = Math.max(0, shake - dt);
+    jump = Math.max(0, jump - dt);
     if (over) return;
 
     spawnIn -= dt;
     if (spawnIn <= 0) {
         enemies.push({
             x: 40 + Math.random() * (W - 80),
-            y: -30,
-            sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]
+            y: -40,
+            sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+            seed: Math.random() * 6.28
         });
-        spawnIn = Math.max(0.7, 1.8 - score * 0.03);
+        spawnIn = Math.max(0.7, 1.8 - gold * 0.03);
     }
 
-    const speed = H * 0.1 + score * 2;
-    const ground = H - 60;
+    const speed = H * 0.1 + gold * 2;
+    const ground = H - DECK_H - 30;
     enemies.forEach(e => e.y += speed * dt);
     enemies = enemies.filter(e => {
-        if (e.y > ground) { lives--; return false; }
+        if (e.y > ground) { lives--; shake = 0.35; return false; }
         return true;
     });
+
     if (lives <= 0) {
         over = true;
-        if (score > best) {
-            best = score;
-            try { localStorage.setItem('pirateBest', best); } catch (e) { }
+        if (gold > best) {
+            best = gold;
+            save('pirateBest', best);
         }
     }
 }
 
-// ---------- Desenho da tela ----------
+// ---------- Desenho ----------
 function drawStroke(pts, color, alpha) {
     if (pts.length < 2) return;
     ctx.globalAlpha = alpha;
@@ -226,23 +260,176 @@ function drawStroke(pts, color, alpha) {
     ctx.globalAlpha = 1;
 }
 
-function drawMenu() {
-    ctx.fillStyle = '#EAD9B0';
-    ctx.fillRect(0, 0, W, H);
-
-    const baseY = H * 0.82;
+function drawWaves(baseY, gap) {
     const cores = ['#8FC3C6', '#3E7C84', '#2c5d64'];
     for (let k = 0; k < 3; k++) {
         ctx.fillStyle = cores[k];
         ctx.beginPath();
         ctx.moveTo(0, H);
         for (let x = 0; x <= W; x += 10) {
-            ctx.lineTo(x, baseY + k * 28 + Math.sin(x / 40 + clock * (1.5 + k * 0.4) + k) * 8);
+            ctx.lineTo(x, baseY + k * gap + Math.sin(x / 40 + clock * (1.5 + k * 0.4) + k) * 8);
         }
         ctx.lineTo(W, H);
         ctx.closePath();
         ctx.fill();
     }
+}
+
+const bgImg = new Image();
+bgImg.src = 'assets/images/fundo.jpg';
+
+// Imagem do barril (troque o nome se o seu arquivo for diferente)
+const barrelImg = new Image();
+barrelImg.src = 'assets/images/barril.png';
+
+function drawBackground() {
+    if (bgImg.complete && bgImg.naturalWidth) {
+        const s = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight) * 1.08;
+        const iw = bgImg.naturalWidth * s, ih = bgImg.naturalHeight * s;
+        const ox = (W - iw) / 2 + Math.sin(clock * 0.4) * (iw - W) * 0.4;
+        const oy = (H - ih) / 2 + Math.sin(clock * 0.6) * (ih - H) * 0.3;
+        ctx.drawImage(bgImg, ox, oy, iw, ih);
+        return;
+    }
+    ctx.fillStyle = '#EAD9B0';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#F6EBC8';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(W * 0.8, H * 0.12, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let i = 0; i < 3; i++) {
+        const cx = ((clock * (8 + i * 4) + i * 170) % (W + 240)) - 120;
+        const cy = H * (0.2 + i * 0.1);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 60, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 28, cy - 10, 36, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    drawWaves(H * 0.5, 60);
+}
+
+// Barril desenhado por código (usado só se a imagem não carregar)
+function drawBarrelShape(w, h) {
+    ctx.fillStyle = '#9a6a3a';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.42, -h / 2);
+    ctx.quadraticCurveTo(-w * 0.62, 0, -w * 0.42, h / 2);
+    ctx.lineTo(w * 0.42, h / 2);
+    ctx.quadraticCurveTo(w * 0.62, 0, w * 0.42, -h / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    for (const yy of [-h * 0.28, h * 0.28]) {
+        const hw = w * (0.42 + 0.1 * (1 - (2 * yy / h) ** 2));
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(-hw, yy); ctx.lineTo(hw, yy); ctx.stroke();
+        ctx.strokeStyle = '#6a6a78';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-hw, yy); ctx.lineTo(hw, yy); ctx.stroke();
+        ctx.lineCap = 'round';
+    }
+}
+
+function drawBarrel(x, y, sym, seed) {
+    const w = 62, h = 72;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(clock * 3 + seed) * 0.08);
+
+    if (barrelImg.complete && barrelImg.naturalWidth) {
+        // mantém a proporção da imagem, com a altura do barril
+        const bh = 84;
+        const bw = bh * (barrelImg.naturalWidth / barrelImg.naturalHeight);
+        ctx.drawImage(barrelImg, -bw / 2, -bh / 2, bw, bh);
+    } else {
+        drawBarrelShape(w, h);
+    }
+
+    // plaquinha com o símbolo por cima do barril
+    ctx.fillStyle = '#F2DDB0';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 3;
+    rrect(-18, -16, 36, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#C0392B';
+    ctx.lineWidth = 4;
+    drawGlyph(sym, 0, 0, 11);
+    ctx.restore();
+}
+
+function drawShip() {
+    const top = H - DECK_H;
+    const sx = shake > 0 ? Math.sin(clock * 70) * (shake / 0.35) * 7 : 0;
+    ctx.save();
+    ctx.translate(sx, 0);
+
+    const jy = jump > 0 ? Math.sin((jump / 0.25) * Math.PI) * 14 : 0;
+    ctx.save();
+    ctx.translate(W / 2, top + 8 - jy);
+    ctx.strokeStyle = '#120a06';
+    ctx.lineWidth = 4;
+    ctx.fillStyle = '#2E5A88';
+    ctx.beginPath(); ctx.ellipse(0, -18, 18, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F2C9A0';
+    ctx.beginPath(); ctx.arc(0, -54, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2B2B3A';
+    ctx.beginPath();
+    ctx.moveTo(-24, -56); ctx.lineTo(-12, -74); ctx.lineTo(0, -78);
+    ctx.lineTo(12, -74); ctx.lineTo(24, -56); ctx.lineTo(0, -62);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#120a06';
+    ctx.beginPath(); ctx.arc(7, -52, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(-26, -30 - jy * 0.5, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(26, -30 - jy * 0.5, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#6b3e1e';
+    ctx.strokeStyle = '#120a06';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-20, top + 14, W + 40, DECK_H + 20);
+    ctx.beginPath(); ctx.moveTo(-20, top + 14); ctx.lineTo(W + 20, top + 14); ctx.stroke();
+
+    ctx.strokeStyle = '#4a2a12';
+    ctx.lineWidth = 3;
+    for (const yy of [top + 44, top + 74]) {
+        ctx.beginPath(); ctx.moveTo(-20, yy); ctx.lineTo(W + 20, yy); ctx.stroke();
+    }
+    ctx.fillStyle = '#EAD9B0';
+    ctx.strokeStyle = '#120a06';
+    for (let x = 45; x < W; x += 90) {
+        ctx.beginPath(); ctx.arc(x, top + 60, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#8a5a2e';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-20, top, W + 40, 14);
+    ctx.strokeRect(-20, top, W + 40, 14);
+    for (let x = 20; x < W; x += 60) {
+        ctx.fillRect(x, top - 14, 8, 14);
+        ctx.strokeRect(x, top - 14, 8, 14);
+    }
+    ctx.restore();
+}
+
+function drawMenu() {
+    ctx.fillStyle = '#EAD9B0';
+    ctx.fillRect(0, 0, W, H);
+    drawWaves(H * 0.82, 28);
 
     ctx.textAlign = 'center';
     const ty = H * 0.26 + Math.sin(clock * 2) * 6;
@@ -290,36 +477,27 @@ function drawMenu() {
     ctx.restore();
     ctx.textBaseline = 'alphabetic';
 
-    if (best > 0) {
-        ctx.fillStyle = '#3b2a1a';
-        ctx.font = '18px sans-serif';
-        ctx.fillText('Recorde: ' + best, W / 2, b.y + b.h + 36);
-    }
+    ctx.fillStyle = '#3b2a1a';
+    ctx.font = '18px sans-serif';
+    ctx.textAlign = 'center';
+    if (best > 0) ctx.fillText('Recorde: ' + best + ' de ouro', W / 2, b.y + b.h + 34);
+    drawCoin(W / 2 - 52, b.y + b.h + 64, 10);
+    ctx.textAlign = 'left';
+    ctx.fillText(String(wallet), W / 2 - 34, b.y + b.h + 70);
+    ctx.textAlign = 'center';
 }
 
 function render() {
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
     if (state === 'menu') { drawMenu(); return; }
 
-    ctx.fillStyle = '#EAD9B0';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#3E7C84';
-    ctx.fillRect(0, H - 60, W, 60);
+    drawBackground();
+    drawShip();
 
-    for (const e of enemies) {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = '#3b2a1a';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, 30, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = '#C0392B';
-        ctx.lineWidth = 5;
-        drawGlyph(e.sym, e.x, e.y, 16);
-    }
+    for (const e of enemies) drawBarrel(e.x, e.y, e.sym, e.seed);
 
     for (const p of pops) {
         ctx.globalAlpha = 1 - p.t / 0.4;
@@ -331,15 +509,30 @@ function render() {
         ctx.globalAlpha = 1;
     }
 
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 24px sans-serif';
+    for (const f of floaters) {
+        ctx.globalAlpha = 1 - f.t / 0.8;
+        const fy = f.y - f.t * 60;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.strokeText(f.text, f.x, fy);
+        ctx.fillStyle = '#E0B341';
+        ctx.fillText(f.text, f.x, fy);
+        ctx.globalAlpha = 1;
+    }
+
     ghosts.forEach(g => drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)));
     drawStroke(current, '#E0B341', 1);
 
+    drawCoin(30, 30, 12);
     ctx.fillStyle = '#3b2a1a';
-    ctx.font = '20px sans-serif';
+    ctx.font = 'bold 22px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Pontos: ' + score, 16, 32);
+    ctx.fillText(String(gold), 50, 38);
     ctx.textAlign = 'right';
-    ctx.fillText('Vidas: ' + '♥'.repeat(Math.max(lives, 0)), W - 16, 32);
+    ctx.font = '22px sans-serif';
+    ctx.fillText('♥'.repeat(Math.max(lives, 0)), W - 16, 38);
 
     if (over) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -347,9 +540,12 @@ function render() {
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
         ctx.font = '32px sans-serif';
-        ctx.fillText('Fim de jogo', W / 2, H / 2 - 10);
-        ctx.font = '18px sans-serif';
-        ctx.fillText('Pontos: ' + score + ' - toque para jogar de novo', W / 2, H / 2 + 24);
+        ctx.fillText('Fim de jogo', W / 2, H / 2 - 30);
+        ctx.font = '20px sans-serif';
+        ctx.fillText('Ouro da partida: ' + gold, W / 2, H / 2 + 6);
+        ctx.fillText('Recorde: ' + best, W / 2, H / 2 + 34);
+        ctx.font = '16px sans-serif';
+        ctx.fillText('Toque para voltar ao menu', W / 2, H / 2 + 68);
     }
 }
 
@@ -362,4 +558,4 @@ function loop(now) {
     render();
     requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+requestAnimationFrame(loop); 
