@@ -240,8 +240,29 @@ const Som = (() => {
         return true;
     }
 
+    // ---------- vibração ----------
+    // Android: navigator.vibrate. iPhone: o Safari não tem vibração "oficial", mas um interruptor
+    // invisível (<input switch>) dá um toque háptico quando é tocado por um gesto do usuário (iOS 17.4+).
+    let vibraOn = true, ioLabel = null;
+    const VIBRA = { toque: 12, estouro: 20, concha: 26, chefeDano: 28, vida: 70, pocaoSplash: 40, vitoriaVoz: 60, fimDeJogoVoz: 90, fimDeJogo: 90, vitoria: 60 };
+    function vibrar(ms) {
+        if (!vibraOn) return;
+        try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch (e) { }
+        try {
+            if (!ioLabel) {
+                ioLabel = document.createElement('label');
+                ioLabel.style.cssText = 'position:fixed;left:-200px;top:-200px;opacity:0;pointer-events:none';
+                const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', '');
+                ioLabel.appendChild(i); document.body.appendChild(ioLabel);
+            }
+            ioLabel.click();
+        } catch (e) { }
+    }
+    function ligarVibracao(v) { vibraOn = !!v; }
+
     // ---------- tocar ----------
     function tocar(nome, opc) {
+        if (VIBRA[nome]) vibrar(VIBRA[nome]);
         if (!ligado() || !S[nome]) return;
         const c = criar(); if (!c) return;
         if (c.state === 'suspended') c.resume();
@@ -271,15 +292,39 @@ const Som = (() => {
     }
 
     // iPhone: o áudio só liga depois do primeiro toque na tela
+    // iPhone: o áudio só liga depois de um toque "de verdade" (soltar o dedo), e o botão lateral de
+    // silenciar também cala o Web Audio. Os dois truques abaixo resolvem isso.
+    let mudoEl = null;
     function destravar() {
-        if (destravado) return;
         const c = criar(); if (!c) return;
+        // 1) iOS 17+: trata o jogo como "reprodução de mídia" (ignora o botão de silenciar)
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+        // 2) iOS antigo: um <audio> mudo em loop também troca a categoria de áudio
+        if (!mudoEl) {
+            try {
+                // 1 segundo de quase-silêncio (arquivo WAV de verdade, gerado aqui)
+                const n = 8000, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+                const w = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+                w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+                dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 16000, true); dv.setUint16(32, 2, true);
+                dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+                for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, (i % 2 ? 1 : -1), true);   // ruído de 1/32768 (inaudível)
+                mudoEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+                mudoEl.loop = true; mudoEl.setAttribute('playsinline', ''); mudoEl.setAttribute('webkit-playsinline', '');
+            } catch (e) { mudoEl = null; }
+        }
+        if (mudoEl && mudoEl.paused) mudoEl.play().catch(() => { });
         precarregar();
-        c.resume().then(() => { destravado = true; tocarMusicaPendente(); }).catch(() => { });
+        if (c.state !== 'running') c.resume().catch(() => { });
         // toca um instante de silêncio (truque do iOS)
-        try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { }
-        destravado = true; tocarMusicaPendente();
+        try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) { }
+        if (c.state === 'running' && !destravado) { destravado = true; tocarMusicaPendente(); }
+        else if (!destravado) c.resume().then(() => { if (c.state === 'running' && !destravado) { destravado = true; tocarMusicaPendente(); } }).catch(() => { });
     }
+    // tenta destravar em qualquer toque/clique até funcionar (o iPhone aceita ao soltar o dedo)
+    ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!destravado || (ac && ac.state !== 'running')) { destravado = false; destravar(); } }, { passive: true }));
+    // ao voltar para o app, o iOS pode ter suspendido o áudio
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => { }); });
 
     // ---------- música (arquivos que você traz) ----------
     const faixas = {};         // nome -> { el, no, falhou, ext }
@@ -365,5 +410,5 @@ const Som = (() => {
 
     function temAmostra(nome) { const b = amostras[nome]; return !!b && b !== 'nao'; }
 
-    return { temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
+    return { vibrar, ligarVibracao, temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
 })();
