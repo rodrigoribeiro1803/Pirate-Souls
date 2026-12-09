@@ -43,8 +43,9 @@ function drawSymbolTile(name, x, y, size) {
 // Método "$P": compara a nuvem de pontos do seu traço com a de cada
 // símbolo. Não importa onde você começa, a direção, nem o tamanho.
 const REC_N = 32;            // pontos por traço
-const REC_MAX_DIST = 1.5;    // quanto maior, mais tolerante com desenho torto (1.2 a 1.8)
-const REC_MIN_RATIO = 1.2;   // o mais parecido precisa ser 20% melhor que o 2º
+const REC_MAX_DIST = 1.8;    // quanto maior, mais tolerante com desenho torto (1.2 a 2.2)
+const REC_MIN_RATIO = 1.12;  // o mais parecido precisa ser 12% melhor que o 2º (menor = mais fácil, mas confunde mais)
+const REC_TILTS = [-30, -15, 15, 30];   // também aceita o símbolo meio inclinado (graus)
 
 function recResample(pts, n) {
   const P = pts.map(p => ({ x: p.x, y: p.y }));
@@ -125,7 +126,14 @@ for (const name of SYMBOL_NAMES) {
   if (name !== 'coracao') variants.push(base.map(p => ({ x: 1 - p.x, y: p.y })));
   for (const v of variants) {
     const r = recResample(v, REC_N);
-    REC_TEMPLATES.push({ name: name, pts: recNormalize(r) });
+    const norm = recNormalize(r);
+    REC_TEMPLATES.push({ name: name, pts: norm });
+    // versões inclinadas: desenho torto ainda conta
+    for (const deg of REC_TILTS) {
+      const c = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
+      const tilted = norm.map(p => ({ x: p.x * c - p.y * sn, y: p.x * sn + p.y * c }));
+      REC_TEMPLATES.push({ name: name, pts: recNormalize(tilted) });
+    }
   }
 }
 
