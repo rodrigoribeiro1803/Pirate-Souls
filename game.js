@@ -911,6 +911,7 @@ function drawMenuButton(r, label, icon, big) {
 }
 
 function drawMenuStats() {
+    if (typeof mapMenuStats === 'function') return;   // no menu em mapa, o ouro e o recorde ficam dentro do mapa (menu-mapa.js)
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.font = 'bold 18px sans-serif';

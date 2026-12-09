@@ -242,12 +242,44 @@ function mapaLogo() {
     ctx.restore();
 }
 
+// ---------- ouro e recorde, como uma plaquinha do mapa ----------
+function mapMenuStats() {
+    const w = Math.min(W * 0.84, 330), h = 66, x = W / 2, y = H * 0.225;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(60,30,10,0.3)';
+    rrect(x - w / 2 + 2, y - h / 2 + 5, w, h, 16); ctx.fill();
+    const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    g.addColorStop(0, '#EFDDA9'); g.addColorStop(1, '#D3B878');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5;
+    rrect(x - w / 2, y - h / 2, w, h, 16); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8;
+    rrect(x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10, 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y - h / 2 + 12); ctx.lineTo(x, y + h / 2 - 12); ctx.setLineDash([3, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.textBaseline = 'middle';
+    const cell = (cx, label, valor) => {
+        ctx.textAlign = 'center';
+        ctx.font = '16px "New Rocker", Georgia, serif'; ctx.fillStyle = '#6a4220';
+        ctx.fillText(label, cx, y - 15);
+        ctx.font = '28px Rye, "New Rocker", Georgia, serif';
+        ctx.lineWidth = 5; ctx.strokeStyle = '#FBEFC8'; ctx.strokeText(String(valor), cx, y + 12);
+        ctx.fillStyle = '#4a2a10'; ctx.fillText(String(valor), cx, y + 12);
+    };
+    const c1 = x - w / 4, c2 = x + w / 4;
+    cell(c1 + 14, 'Ouro', wallet); cell(c2, 'Recorde', best);
+    ctx.font = '28px Rye, "New Rocker", Georgia, serif';
+    const vw = ctx.measureText(String(wallet)).width;
+    drawCoin(c1 + 14 - Math.max(vw / 2, 22) - 18, y + 6, 14);
+    ctx.restore();
+}
+
 // ---------- chamadas usadas pelo game.js ----------
 function mapMenuDraw() {
     mapaFundo();
     mapaTrilha();
     for (const k of ['shop', 'settings', 'play']) mapaIlha(k);
     mapaLogo();
+    mapMenuStats();
 }
 // toque: devolve 'play' | 'shop' | 'settings' | null
 function mapMenuHit(x, y) {
