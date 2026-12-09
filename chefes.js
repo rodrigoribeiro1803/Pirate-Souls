@@ -7,7 +7,7 @@
 // ---------- Ajustes (mexa aqui para equilibrar) ----------
 const BOSS_MIN = 40;         // o chefe aparece depois de um número ALEATÓRIO de estouros,
 const BOSS_MAX = 90;         // sorteado entre esses dois valores (vale para o 1º e para os próximos)
-const BOSS_POINTS = 500;       // pontos por derrotar o chefe
+const BOSS_POINTS = 25;        // pontos por derrotar o chefe
 const BOSS_REWARD = 15;      // moedas de prêmio ao derrotar
 const SEREIA_HP = 24;        // vida da Sereia (cada concha destruída tira 1)
 const BOSS_ENTRY = 2.4;      // segundos da entrada com o fundo girando
@@ -386,6 +386,7 @@ function bossText(text, x, y, size, col, stroke) {
 const LETREIROS = {
   aviso:  { fill: '#3a2f55', fill2: '#2a2140', edge: '#1a1226', line: '#C9A0F0', title: '#E8D4FF', sub: '#C9A0F0', tail: '#241a38' },
   chefe:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#6B2A8A', sub: '#5a3a1a', tail: '#B99A5E' },
+  pausa:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#5a2f12', sub: '#5a3a1a', tail: '#B99A5E' },
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
 function letreiro(title, sub, u, tema, wobble) {

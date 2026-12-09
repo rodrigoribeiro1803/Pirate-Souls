@@ -118,7 +118,7 @@ function popEnemy(t) {
     if (!enemies.includes(t)) return;
     enemies = enemies.filter(e => e !== t);
         pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
-        const pts = 10 * (t.combo || 1);
+        const pts = 1;                     // 1 ponto por barril
         score += pts; scoreBump = 0.18;
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
         coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
@@ -278,7 +278,7 @@ function woodButton(r, text) {
 }
 function drawPauseScreen() {
     ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H);
-    letreiro('Pausado', '', 0.5, 'chefe');
+    letreiro('Pausado', '', 0.5, 'pausa');
     const B = pauseButtons();
     woodButton(B.resume, 'Continuar'); woodButton(B.menu, 'Menu');
     ctx.textBaseline = 'alphabetic';
