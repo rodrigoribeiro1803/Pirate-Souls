@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Teste do fundo do Fantasma</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #dica { position: fixed; left: 0; right: 0; bottom: 12px; text-align: center;
+            color: #fff; font: 14px sans-serif; text-shadow: 0 0 4px #000; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="dica">Toque na tela para ver a entrada de novo</div>
+  <script src="fundo-fantasma.js"></script>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0;
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const ENTRADA = 2.2;            // segundos que a entrada leva
+    let inicio = performance.now();
+    canvas.addEventListener('pointerdown', () => { inicio = performance.now(); });
+
+    // ?t=3&e=1 mostra um quadro parado (usado para conferir)
+    const q = new URLSearchParams(location.search);
+    function quadro(agora) {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, 0, W, H);
+      let t = (agora - inicio) / 1000;
+      let e = Math.min(1, t / ENTRADA);
+      if (q.has('t')) { t = +q.get('t'); e = q.has('e') ? +q.get('e') : 1; }
+      drawFantasmaBackground(ctx, W, H, t, e);
+    }
+    if (q.has('t')) {
+      setTimeout(() => quadro(0), 600);
+    } else {
+      (function loop(now) { quadro(now); requestAnimationFrame(loop); })(performance.now());
+    }
+  </script>
+</body>
+</html>

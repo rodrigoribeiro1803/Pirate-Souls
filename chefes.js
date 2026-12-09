@@ -1,5 +1,5 @@
 // ======================================================
-//  Chefes: luta contra a Sereia Traiçoeira
+//  Chefes: Sereia Traiçoeira e Capitão Fantasma (sorteados)
 //  Carrega DEPOIS de simbolos.js e fundo-sereia.js e ANTES de game.js
 //  (usa variáveis do game.js: ctx, W, H, clock, enemies, gold, etc.)
 // ======================================================
@@ -11,10 +11,15 @@ const BOSS_POINTS = 25;        // pontos por derrotar o chefe
 const BOSS_REWARD = 15;      // moedas de prêmio ao derrotar
 const SEREIA_HP = 24;        // vida da Sereia (cada concha destruída tira 1)
 const BOSS_ENTRY = 2.4;      // segundos da entrada com o fundo girando
+const GHOST_HP = Math.round(SEREIA_HP * 1.25);   // o Capitão Fantasma tem 25% a mais de vida
 const BLUR_TIME = 4;         // segundos de visão embaçada depois da poção
 const BLUR_STRENGTH = 5;     // maior = mais embaçado (3 a 8)
 const SHELL_W = 76;          // largura da concha na tela
 const SHELL_TILE = 40;       // tamanho do símbolo em cima da concha
+const CAPANGA_W = 78;        // largura do capanga (tripulação do Capitão Fantasma)
+const CAPANGA_TILE = 38;     // tamanho do símbolo no escudo do capanga
+const CAPANGA_SHIELD = 0.085; // altura do centro do escudo (fração da altura, a partir do centro da imagem) — ajuste se trocar a imagem
+const CAPANGA_SHIELD_X = -0.05; // posição do escudo na horizontal (fração da largura)
 
 // ---------- Imagens ----------
 function bossImg(name) { const i = new Image(); i.src = 'assets/images/' + name; return i; }
@@ -24,6 +29,16 @@ const SEREIA_POSES = {
   preparando: { img: bossImg('sereia-preparando.png'), ax: 227, ay: 228 },
   arremesso:  { img: bossImg('sereia-arremesso.png'),  ax: 238, ay: 226 }
 };
+// Capitão Fantasma: ax, ay = fivela do cinto (âncora do corpo)
+const FANT_POSES = {
+  parado:     { img: bossImg('capitao-fantasma-parado.png'),     ax: 262, ay: 428 },
+  preparando: { img: bossImg('capitao-fantasma-preparando.png'), ax: 315, ay: 381 },
+  ataque:     { img: bossImg('capitao-fantasma-ataque.png'),     ax: 690, ay: 434 }
+};
+const FANT_H = 690;          // altura de referência do desenho (para escala)
+const trocaImg = bossImg('maldicao-troca.png');     // redemoinho que aparece no escudo quando o símbolo troca (opcional)
+const maldicaoImg = bossImg('maldicao-onda.png');   // opcional: sem o arquivo, desenha um arco de luz
+const capangaImg = bossImg('capanga.png');    // opcional: sem o arquivo, desenha um capanga provisório
 const potionImg = bossImg('pocao.png');
 const shellImg = bossImg('concha.png');
 // onde fica a poção na mão (nas imagens originais)
@@ -39,6 +54,9 @@ let potions = [];            // poções voando
 let splashes = [];           // respingos roxos
 let blurT = 0, blurMix = 0;  // tempo restante de embaçado / intensidade suave 0..1
 let potionFlash = 0;
+let curses = [];             // ondas de maldição do Capitão Fantasma
+let curseFlash = 0;
+let lastBossKind = null;
 
 // sorteia em qual estouro o próximo chefe aparece
 function rollBossAt(from) {
@@ -47,25 +65,42 @@ function rollBossAt(from) {
 
 function resetBoss() {
   boss = null; bossPending = false; potions = []; splashes = [];
-  blurT = 0; blurMix = 0; potionFlash = 0;
+  blurT = 0; blurMix = 0; potionFlash = 0; curses = []; curseFlash = 0;
   nextBossAt = /[?&]boss/.test(location.search) ? 1 : rollBossAt(0);   // ?boss no endereço = chefe logo (teste)
 }
 
 const bossEase = u => 1 - Math.pow(1 - Math.min(Math.max(u, 0), 1), 3);
 const easeBack = u => { u = Math.min(Math.max(u, 0), 1); const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 
+// sorteia o chefe (?boss=fantasma ou ?boss=sereia no endereço força um deles, para teste)
+function pickBossKind() {
+  const m = /[?&]boss=(\w+)/.exec(location.search);
+  if (m && (m[1] === 'fantasma' || m[1] === 'sereia')) return m[1];
+  return Math.random() < 0.5 ? 'sereia' : 'fantasma';
+}
 function startBoss() {
+  const kind = pickBossKind();
+  const hp = kind === 'fantasma' ? GHOST_HP : SEREIA_HP;
   boss = {
-    kind: 'sereia', phase: 'entry', t: 0,
-    hp: SEREIA_HP, max: SEREIA_HP, shownHp: 0, trail: 0,
-    pose: 'parada', poseT: 0, atkIn: 3.5,
+    kind: kind, phase: 'entry', t: 0,
+    hp: hp, max: hp, shownHp: 0, trail: 0,
+    pose: kind === 'fantasma' ? 'parado' : 'parada', poseT: 0, atkIn: 3.5,
     hurt: 0, dyingT: 0, outT: 0, spawnIn: 1
   };
   bossPending = false;
   enemies = [];
   spawnIn = 1;
-  sfx('sereiaEntra');
+  if (kind === 'sereia') sfx('sereiaEntra');
 }
+
+// posição do Capitão Fantasma na tela
+function ghostGeom() {
+  const s = Math.min(Math.max(H * 0.27, 150), 215) / FANT_H;
+  const sway = Math.sin(boss.t * 0.9) * Math.min(W * 0.1, 44);
+  const bob = Math.sin(boss.t * 1.8) * 8;
+  return { s: s, x: W / 2 + sway, y: 118 + 430 * s + bob, bottom: 118 + 700 * s };
+}
+function bossGeom() { return boss.kind === 'fantasma' ? ghostGeom() : sereiaGeom(); }
 
 // posição e tamanho da Sereia na tela
 function sereiaGeom() {
@@ -89,6 +124,13 @@ function bossUpdate(dt) {
     if (!p.done && p.t >= p.dur) { p.done = true; potionLanded(p); }
   }
   potions = potions.filter(p => !p.done);
+  curseFlash = Math.max(0, curseFlash - dt);
+  for (const cu of curses) {
+    cu.t += dt;
+    if (!cu.done && cu.t >= 0.45) { cu.done = true; curseHit(); }
+  }
+  curses = curses.filter(cu => cu.t < 1.0);
+  enemies.forEach(e => { if (e.swap > 0) e.swap = Math.max(0, e.swap - dt); });
 
   if (!boss) {
     if (!bossPending && gold >= nextBossAt) { bossPending = true; sfx('chefeAviso'); }
@@ -108,29 +150,24 @@ function bossUpdate(dt) {
     b.shownHp += (b.hp - b.shownHp) * Math.min(1, dt * 10);
     b.trail += (b.hp - b.trail) * Math.min(1, dt * 2);
 
-    // ciclo de ataque: parada -> preparando (aviso) -> arremesso
-    if (b.pose === 'parada') {
+    // ciclo de ataque: parada -> preparando (aviso) -> ataque
+    const gh = b.kind === 'fantasma';
+    const P0 = gh ? 'parado' : 'parada', P2 = gh ? 'ataque' : 'arremesso';
+    if (b.pose === P0) {
       b.atkIn -= dt;
       if (b.atkIn <= 0) { b.pose = 'preparando'; b.poseT = 0; }
     } else if (b.pose === 'preparando') {
       b.poseT += dt;
-      if (b.poseT >= 1.0) { b.pose = 'arremesso'; b.poseT = 0; launchPotion(); }
+      if (b.poseT >= 1.0) { b.pose = P2; b.poseT = 0; if (gh) launchCurse(); else launchPotion(); }
     } else {
       b.poseT += dt;
-      if (b.poseT >= 0.5) { b.pose = 'parada'; b.atkIn = 6 + Math.random() * 2.5; }
+      if (b.poseT >= 0.5) { b.pose = P0; b.atkIn = 6 + Math.random() * 2.5; }
     }
 
-    // conchas nascem perto da Sereia e caem
+    // conchas (Sereia) ou capangas (Fantasma) nascem perto do chefe e caem
     b.spawnIn -= dt;
     if (b.spawnIn <= 0 && enemies.length < 6) {
-      const g = sereiaGeom();
-      enemies.push({
-        x: 40 + Math.random() * (W - 80),
-        y: g.bottom - 20,
-        sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
-        seed: Math.random() * 6.28,
-        kind: 'concha', born: 0
-      });
+      spawnBossMinion();
       b.spawnIn = 1.9 - (1 - b.hp / b.max) * 0.6;
     }
   } else if (b.phase === 'dying') {
@@ -150,24 +187,56 @@ function bossUpdate(dt) {
   return true;
 }
 
+function spawnBossMinion() {
+  const g = bossGeom();
+  enemies.push({
+    x: 40 + Math.random() * (W - 80),
+    y: g.bottom - 20,
+    sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+    seed: Math.random() * 6.28,
+    kind: boss.kind === 'fantasma' ? 'capanga' : 'concha', born: 0
+  });
+}
+
+// Maldição do Capitão Fantasma: uma onda verde varre a tela e TROCA os símbolos de todos os capangas
+function launchCurse() {
+  sfx('pocaoLanca');
+  const g = ghostGeom();
+  curses.push({ t: 0, done: false, x: g.x, y: g.y });
+  // o ataque também chama reforços
+  for (let i = 0; i < 2 && enemies.length < 5; i++) spawnBossMinion();
+}
+function curseHit() {
+  sfx('chefeAviso');
+  curseFlash = 0.4; shake = Math.max(shake, 0.18);
+  let n = 0;
+  for (const e of enemies) {
+    if (e.doomed) continue;
+    const outros = SYMBOLS.filter(s => s !== e.sym);
+    e.sym = outros[Math.floor(Math.random() * outros.length)];
+    e.swap = 0.55; n++;
+  }
+  floaters.push({ x: W / 2, y: H * 0.36, t: 0, text: 'Maldição!', col: '#9BF08A' });
+}
+
 function bossDamage(n) {
   const b = boss;
   if (!b || b.phase !== 'fight') return;
   b.hp = Math.max(0, b.hp - n);
   b.hurt = 0.25;
   sfx('chefeDano');
-  const g = sereiaGeom();
+  const g = bossGeom();
   floaters.push({ x: g.x + (Math.random() - 0.5) * 60, y: g.y - 40, t: 0, text: '-' + n, col: '#FF6B5A' });
   if (b.hp <= 0) bossDie();
 }
 
 function bossDie() {
   const b = boss;
-  b.phase = 'dying'; b.dyingT = 0; b.pose = 'parada';
+  b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'fantasma' ? 'parado' : 'parada';
   sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
-  blurT = 0; potions = [];
-  const g = sereiaGeom();
-  // as conchas que sobraram estouram (sem ouro)
+  blurT = 0; potions = []; curses = []; curseFlash = 0;
+  const g = bossGeom();
+  // as conchas / capangas que sobraram estouram (sem ouro)
   for (const e of enemies) { pops.push({ x: e.x, y: e.y, t: 0 }); shellBurst(e); }
   enemies = [];
   // prêmio: chuva de moedas direto para o baú
@@ -293,22 +362,106 @@ function drawShell(e) {
   ctx.restore();
 }
 
-// fundo da Sereia por cima do fundo normal
+// capanga do Capitão Fantasma: fantasminha marujo com escudo de madeira onde fica o símbolo
+function drawCapanga(e) {
+  const sc = e.born !== undefined ? easeBack(e.born / 0.35) : 1;
+  const w = CAPANGA_W;
+  const temImg = ok(capangaImg);
+  const h = temImg ? w * capangaImg.naturalHeight / capangaImg.naturalWidth : w * 1.15;
+  ctx.save();
+  ctx.translate(e.x, e.y + Math.sin(clock * 2.6 + e.seed) * 4);      // flutua
+  ctx.rotate(Math.sin(clock * 2 + e.seed) * 0.07);
+  ctx.scale(sc, sc);
+  if (temImg) {
+    ctx.drawImage(capangaImg, -w / 2, -h / 2, w, h);
+  } else {
+    // capanga provisório (desenhado por código) até existir assets/images/capanga.png
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#1d2a22';
+    ctx.beginPath(); ctx.arc(0, -h * 0.14, w * 0.4, Math.PI, 0);
+    const b = h * 0.4;
+    ctx.lineTo(w * 0.4, b);
+    for (let i = 0; i < 4; i++) { const x1 = w * 0.4 - (i + 0.5) * w * 0.2, x2 = w * 0.4 - (i + 1) * w * 0.2; ctx.quadraticCurveTo(x1, b + (i % 2 ? -10 : 12), x2, b); }
+    ctx.closePath(); ctx.fillStyle = '#C6E8C8'; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#B03A2E'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, -h * 0.14, w * 0.36, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    ctx.fillStyle = '#1d2a22';
+    ctx.beginPath(); ctx.ellipse(-w * 0.14, -h * 0.17, 6, 8, 0, 0, 7); ctx.ellipse(w * 0.14, -h * 0.17, 6, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9BF08A';
+    ctx.beginPath(); ctx.arc(-w * 0.14, -h * 0.16, 2.4, 0, 7); ctx.arc(w * 0.14, -h * 0.16, 2.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1d2a22'; ctx.fillRect(-9, -h * 0.04, 18, 6);
+    const sh = w * 0.62;                                                        // escudo
+    ctx.fillStyle = '#A8733C'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
+    rrect(-sh / 2, h * CAPANGA_SHIELD - sh * 0.1, sh, sh, 9); ctx.fill(); ctx.stroke();
+  }
+  const sx = temImg ? w * CAPANGA_SHIELD_X : 0;
+  drawSymbolTile(e.sym, sx, h * CAPANGA_SHIELD + (temImg ? 0 : w * 0.21), CAPANGA_TILE);
+  if (e.swap > 0) {                                                              // maldição: anel verde
+    const u = 1 - e.swap / 0.55;
+    if (ok(trocaImg)) {                                     // redemoinho girando por cima do escudo
+      const sz = 62 * (0.75 + 0.55 * u);
+      ctx.save(); ctx.translate(sx, h * CAPANGA_SHIELD); ctx.rotate(u * 5);
+      ctx.globalAlpha = Math.pow(1 - u, 0.7);
+      ctx.drawImage(trocaImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    } else {
+      ctx.globalAlpha = (1 - u) * 0.9; ctx.strokeStyle = '#9BF08A'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(sx, h * CAPANGA_SHIELD, 24 + u * 40, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+// fundo do chefe por cima do fundo normal
 function drawBossBackground() {
-  if (!boss || !sereiaBackgroundReady()) return;
+  if (!boss) return;
+  const gh = boss.kind === 'fantasma';
+  if (gh ? !fantasmaBackgroundReady() : !sereiaBackgroundReady()) return;
   const b = boss;
+  const desenha = (e) => gh ? drawFantasmaBackground(ctx, W, H, b.t, e) : drawSereiaBackground(ctx, W, H, b.t, e);
   if (b.phase === 'out') {
     ctx.globalAlpha = Math.max(0, 1 - b.outT / 1.0);
-    drawSereiaBackground(ctx, W, H, b.t, 1);
+    desenha(1);
     ctx.globalAlpha = 1;
   } else {
-    drawSereiaBackground(ctx, W, H, b.t, b.phase === 'entry' ? b.t / BOSS_ENTRY : 1);
+    desenha(b.phase === 'entry' ? b.t / BOSS_ENTRY : 1);
   }
+}
+
+// Capitão Fantasma (o corpo)
+function drawFantasma() {
+  const b = boss;
+  if (b.phase === 'entry' && b.t < 1.2) return;
+  const P = FANT_POSES[b.pose];
+  if (!ok(P.img)) return;
+  const g = ghostGeom();
+  let x = g.x, y = g.y, alpha = 1;
+  if (b.phase === 'entry') y -= (1 - bossEase((b.t - 1.2) / 1.0)) * 320;
+  if (b.pose === 'preparando') x += Math.sin(clock * 45) * 1.6;
+  if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * (b.hurt / 0.25);
+  if (b.phase === 'dying' || b.phase === 'out') {      // vira fumaça e sobe, sumindo
+    const d = b.phase === 'out' ? 2.6 + b.outT : b.dyingT;
+    y -= d * d * 18; alpha = Math.max(0, 1 - d / 2.6);
+    x += Math.sin(d * 6) * 6;
+  }
+  const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y); ctx.scale(pulse, pulse);
+  // aviso: brilho verde pulsando em volta dele
+  if (b.pose === 'preparando') {
+    const k = 0.5 + 0.5 * Math.sin(b.poseT * 18), r = (90 + k * 24) * g.s * 3;
+    const gr = ctx.createRadialGradient(0, -40, 4, 0, -40, r);
+    gr.addColorStop(0, 'rgba(150,255,140,0.55)'); gr.addColorStop(1, 'rgba(150,255,140,0)');
+    ctx.fillStyle = gr; ctx.fillRect(-r, -40 - r, r * 2, r * 2);
+  }
+  ctx.drawImage(P.img, -P.ax * g.s, -P.ay * g.s, P.img.naturalWidth * g.s, P.img.naturalHeight * g.s);
+  ctx.restore();
 }
 
 function drawSereia() {
   const b = boss;
   if (!b) return;
+  if (b.kind === 'fantasma') { drawFantasma(); return; }
   if (b.phase === 'entry' && b.t < 1.2) return;
   const P = SEREIA_POSES[b.pose];
   if (!ok(P.img)) return;
@@ -349,6 +502,27 @@ function drawSereia() {
 
 // poções no ar e respingos (por cima das conchas)
 function drawBossFX() {
+  for (const cu of curses) {          // onda verde varrendo a tela
+    const u = cu.t / 1.0;
+    ctx.save();
+    if (ok(maldicaoImg)) {
+      const w = W * (0.75 + 0.9 * u), h = w * maldicaoImg.naturalHeight / maldicaoImg.naturalWidth;
+      const y = cu.y + 20 + u * (H - cu.y + h * 0.8);
+      ctx.globalAlpha = Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.3) * 0.95;
+      ctx.translate(W / 2 + (cu.x - W / 2) * (1 - u), y);
+      ctx.rotate(Math.sin(u * 7) * 0.05);
+      ctx.drawImage(maldicaoImg, -w / 2, -h / 2, w, h);
+    } else {
+      ctx.globalAlpha = Math.max(0, 1 - u) * 0.9;
+      ctx.lineCap = 'round';
+      const r = 40 + u * Math.max(W, H) * 1.05;
+      for (const [w, col] of [[34 * (1 - u) + 8, 'rgba(120,255,140,0.35)'], [14 * (1 - u) + 4, '#C8FFB8']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = col;
+        ctx.beginPath(); ctx.arc(cu.x, cu.y, r, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   for (const p of potions) {
     const u = Math.min(p.t / p.dur, 1);
     const x = p.sx + (p.tx - p.sx) * u;
@@ -393,6 +567,7 @@ const LETREIROS = {
   chefe:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#6B2A8A', sub: '#5a3a1a', tail: '#B99A5E' },
   pausa:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#5a2f12', sub: '#5a3a1a', tail: '#B99A5E' },
   fim:    { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#8a1c14', sub: '#5a3a1a', tail: '#B99A5E' },
+  fantasma:{ fill: '#D5E6C6', fill2: '#A9C79C', edge: '#14221a', line: '#3f6a4a', title: '#1f5a34', sub: '#2f4a38', tail: '#86A98A' },
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
 function letreiro(title, sub, u, tema, wobble) {
@@ -450,6 +625,8 @@ function drawBossUI() {
     letreiro('Algo se aproxima...', 'o mar está agitado', Math.min(wt / 3.4, 0.8), 'aviso', true);   // fica aberto até a Sereia chegar
   } else warnStart = -1;
 
+  if (curseFlash > 0) { ctx.fillStyle = 'rgba(120,255,150,' + (0.3 * curseFlash / 0.4) + ')'; ctx.fillRect(0, 0, W, H); }
+
   // névoa roxa enquanto está embaçado
   if (blurMix > 0.02 || potionFlash > 0) {
     const m = blurMix;
@@ -493,12 +670,15 @@ function drawBossUI() {
   ctx.restore();
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
-  bossText('Sereia Traiçoeira', W / 2, by + bh + 20, 16, '#F6EBC8');
+  bossText(b.kind === 'fantasma' ? 'Capitão Fantasma' : 'Sereia Traiçoeira', W / 2, by + bh + 20, 16, '#F6EBC8');
   ctx.restore();
 
   // letreiros
-  if (b.phase === 'entry' || b.t < 3.4) letreiro('Sereia Traiçoeira', 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
-  if (b.phase === 'dying') letreiro('Sereia derrotada!', '+' + BOSS_REWARD + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  if (b.phase === 'entry' || b.t < 3.4) {
+    if (b.kind === 'fantasma') letreiro('Capitão Fantasma', 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
+    else letreiro('Sereia Traiçoeira', 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
+  }
+  if (b.phase === 'dying') letreiro(b.kind === 'fantasma' ? 'Capitão derrotado!' : 'Sereia derrotada!', '+' + BOSS_REWARD + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }

@@ -125,7 +125,7 @@ function popEnemy(t) {
         coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
 
         // concha: estoura em cacos e bolhas (chefes.js)
-        if (t.kind === 'concha') { shellBurst(t); sfx('concha'); } else {
+        if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx('concha'); } else {
         sfx('estouro');
 
         // pedaços do barril voando
@@ -1121,6 +1121,7 @@ function render() {
 
     for (const e of enemies) {
         if (e.kind === 'concha') drawShell(e);
+        else if (e.kind === 'capanga') drawCapanga(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
     drawBalls(); drawSmokes();
