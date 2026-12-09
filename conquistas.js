@@ -101,7 +101,9 @@ function conqDesenhaMedalha(x, y, s, valor, feita) {
     const a = Math.max(0, Math.sin(clock * 2 + valor)) ** 8;
     if (a > 0.05) {
       ctx.globalAlpha = a; ctx.fillStyle = valor === 750 ? '#E8FFF2' : '#F2E8FF';
-      const sx = x + s * 0.2, sy = y - s * 0.02, r = s * 0.12 * (0.5 + a);
+      const pequeno = valor === 750;                                   // esmeralda: brilho bem discreto
+      if (pequeno) ctx.globalAlpha = a * 0.5;
+      const sx = x + s * 0.2, sy = y - s * 0.02, r = s * (pequeno ? 0.05 : 0.12) * (0.5 + a);
       ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.22, sy - r * 0.22); ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r * 0.22, sy + r * 0.22);
       ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.22, sy + r * 0.22); ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.22, sy - r * 0.22); ctx.closePath(); ctx.fill();
       ctx.globalAlpha = 1;
