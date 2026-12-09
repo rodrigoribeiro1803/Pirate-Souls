@@ -172,6 +172,7 @@ function bossDie() {
   }
   floaters.push({ x: g.x, y: g.y - 70, t: 0, text: '+' + BOSS_REWARD, col: '#E0B341' });
   shake = 0.2;
+  capReact('comemorando', 2.4);   // capitão comemora a vitória
 }
 
 function launchPotion() {

@@ -74,6 +74,8 @@ let best = load('pirateBest');
 let wallet = load('pirateGold');
 let current = [];
 let drawing = false;
+let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
+let cannonT = 0, balls = [];     // canhão: tempo da pose "disparo" e balas voando
 
 function restart() {
     enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
@@ -81,6 +83,7 @@ function restart() {
     shake = 0; jump = 0;
     coins = []; shownGold = 0; coinBump = 0;
     resetBoss();   // (chefes.js)
+    capPose = 'idle'; capT = 0; cannonT = 0; balls = [];
 }
 restart();
 
@@ -185,6 +188,8 @@ function hit(sym) {
     wallet += targets.length;
     save('pirateGold', wallet);
     jump = 0.25;
+    capReact('comemorando', 0.55);   // capitão comemora
+    cannonFire(targets);             // canhão atira
     if (boss) bossDamage(targets.length);   // tira vida do chefe
 }
 
@@ -234,6 +239,10 @@ function update(dt) {
     debris = debris.filter(d => d.t < (d.life || 0.9));
     shake = Math.max(0, shake - dt);
     jump = Math.max(0, jump - dt);
+    capT = Math.max(0, capT - dt);
+    cannonT = Math.max(0, cannonT - dt);
+    balls.forEach(b => b.t += dt);
+    balls = balls.filter(b => b.t < b.dur);
 
     // moedas voando até o contador
     coins.forEach(c => c.t += dt);
@@ -265,10 +274,10 @@ function update(dt) {
 
     // velocidade de queda: começa calma e sobe devagar (para de subir em 100 acertos)
     const speed = boss ? H * 0.08 : H * 0.07 + Math.min(gold, 100) * H * 0.0006;
-    const ground = H - DECK_H - 30;
+    const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
     enemies.forEach(e => e.y += speed * dt);
     enemies = enemies.filter(e => {
-        if (e.y > ground) { lives--; shake = 0.35; return false; }
+        if (e.y > ground) { lives--; shake = 0.35; capReact('dano', 0.7); return false; }
         return true;
     });
 
@@ -320,12 +329,99 @@ barrelImg.src = 'assets/images/barril.png';
 // Imagens do navio, do capitão e do baú (ajuste os nomes se precisar)
 const shipImg = new Image();
 shipImg.src = 'assets/images/navio.png';
+// convés novo (vista lateral): se existir, é usado no lugar do navio.png
+const deckImg = new Image();
+deckImg.src = 'assets/images/barco-conves.png';
+const DECK_TARGET_H = 120;     // altura do barco na tela (mexa aqui para mudar o tamanho)
+// ---------- Canhão (esquerda do convés): atira quando você acerta ----------
+const cannonImgs = { parado: new Image(), disparo: new Image() };
+cannonImgs.parado.src = 'assets/images/canhao-parado.png';
+cannonImgs.disparo.src = 'assets/images/canhao-disparo.png';
+const CANNON_H = 104;                    // altura do canhão na tela (inclui a fumaça)
+const CANNON_MUZZLE = { x: 0.69, y: 0.39 };   // boca do canhão (fração da imagem)
+const CANNON_FIRE_TIME = 0.28;
+
+function cannonRect() {
+    const im = cannonImgs.parado;
+    if (!ok(im)) return null;
+    const w = CANNON_H * im.naturalWidth / im.naturalHeight;
+    return { x: 2, y: shipMetrics().deckY + 8 - CANNON_H, w: w, h: CANNON_H };
+}
+function cannonMuzzle() {
+    const r = cannonRect();
+    return r ? { x: r.x + r.w * CANNON_MUZZLE.x, y: r.y + r.h * CANNON_MUZZLE.y } : null;
+}
+function drawCannon() {
+    const r = cannonRect();
+    if (!r) return;
+    const firing = cannonT > 0 && ok(cannonImgs.disparo);
+    ctx.drawImage(firing ? cannonImgs.disparo : cannonImgs.parado, r.x, r.y, r.w, r.h);
+}
+// tiro: uma bala sai da boca do canhão e voa até cada alvo (os 3 mais perto)
+function cannonFire(targets) {
+    const m = cannonMuzzle();
+    if (!m) return;
+    cannonT = CANNON_FIRE_TIME;
+    const list = targets.slice().sort((p, q) => Math.hypot(p.x - m.x, p.y - m.y) - Math.hypot(q.x - m.x, q.y - m.y)).slice(0, 3);
+    for (const t of list) balls.push({ x0: m.x, y0: m.y, x1: t.x, y1: t.y, t: 0, dur: 0.16 });
+}
+function drawBalls() {
+    for (const b of balls) {
+        const u = Math.min(1, b.t / b.dur);
+        const x = b.x0 + (b.x1 - b.x0) * u, y = b.y0 + (b.y1 - b.y0) * u;
+        const tx = b.x0 + (b.x1 - b.x0) * Math.max(0, u - 0.25), ty = b.y0 + (b.y1 - b.y0) * Math.max(0, u - 0.25);
+        ctx.strokeStyle = 'rgba(246,235,200,0.6)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+        ctx.fillStyle = '#2b2b33'; ctx.strokeStyle = '#120a06'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath(); ctx.arc(x - 2, y - 2, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
+const foamImg = new Image();
+foamImg.src = 'assets/images/espuma.png';
+const FOAM_SHOW = 36;          // quantos pixels de espuma aparecem na frente do casco (mais = cobre mais o barco)
+const DECK_STAND = 0.37;       // onde os pés pisam no convés (0 = topo da imagem, 1 = base)
 const capImg = new Image();
 capImg.src = 'assets/images/capitao.png';
 const chestImg = new Image();
 chestImg.src = encodeURI('assets/images/bau do tesouro.png');
 
 const ok = img => img.complete && img.naturalWidth > 0;
+
+// ---------- Capitão com poses (parado, respirando, comemorando, dano) ----------
+const CAP_SPRITE_H = 175;   // altura do capitão na tela (mexa aqui para aumentar/diminuir)
+const capPoses = {};
+for (const n of ['parado1', 'parado2', 'comemorando', 'dano']) {
+    capPoses[n] = new Image();
+    capPoses[n].src = 'assets/images/capitao-' + n + '.png';
+}
+function capReact(pose, secs) { capPose = pose; capT = secs; }
+
+// desenha o capitão; devolve false se as imagens novas ainda não existem
+function drawCaptainSprite(jy) {
+    if (!ok(capPoses.parado1)) return false;
+    const h = CAP_SPRITE_H;
+    const w = h * capPoses.parado1.naturalWidth / capPoses.parado1.naturalHeight;
+    const pose = over ? 'dano' : (capT > 0 ? capPose : 'idle');
+    ctx.save();
+    ctx.translate(W / 2, shipMetrics().deckY - jy);
+    if (pose === 'dano') ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
+    if (pose === 'idle' || !ok(capPoses[pose])) {
+        // respirando: mistura suave entre as duas poses paradas
+        ctx.drawImage(capPoses.parado1, -w / 2, -h, w, h);
+        if (ok(capPoses.parado2)) {
+            ctx.globalAlpha = Math.min(1, Math.max(0, 0.5 + 1.2 * Math.sin(clock * 2.4)));   // fica um tempo em cada pose e só mistura na troca
+            ctx.drawImage(capPoses.parado2, -w / 2, -h, w, h);
+            ctx.globalAlpha = 1;
+        }
+    } else {
+        ctx.drawImage(capPoses[pose], -w / 2, -h, w, h);
+    }
+    ctx.restore();
+    return true;
+}
 
 function drawBackground() {
     // fundo animado (fundo-mar.js): céu, lua, nuvens e mar em movimento
@@ -463,6 +559,13 @@ function drawDeckShape(top) {
 
 // medidas do navio: altura da imagem e linha do chão do convés (onde os pés pisam)
 function shipMetrics() {
+    if (ok(deckImg)) {
+        // preenche a largura; se ficar largo demais, corta as pontas igualmente
+        const s = Math.max((W + 16) / deckImg.naturalWidth, DECK_TARGET_H / deckImg.naturalHeight);
+        const h = deckImg.naturalHeight * s;
+        const top = H - h + 10;            // 10px a mais para baixo: sem fresta quando balança
+        return { deck: true, s: s, w: deckImg.naturalWidth * s, h: h, top: top, deckY: top + h * DECK_STAND };
+    }
     if (ok(shipImg)) {
         const natural = (W + 16) * (shipImg.naturalHeight / shipImg.naturalWidth);
         const h = Math.min(Math.max(natural, SHIP_H * 0.9), SHIP_H * 1.3);
@@ -521,17 +624,22 @@ function drawShip() {
     const m = shipMetrics();
 
     // 1) navio (fundo)
-    if (ok(shipImg)) {
+    if (m.deck) {
+        ctx.drawImage(deckImg, W / 2 - m.w / 2, m.top, m.w, m.h);
+    } else if (ok(shipImg)) {
         ctx.drawImage(shipImg, -8, H - m.h, W + 16, m.h + 16);   // +16: não deixa fresta embaixo quando balança
     } else {
         drawDeckShape(top);
     }
 
-    // 2) baú (na frente da borda, em cima do convés)
+    // 2) baú e canhão (na frente da borda, em cima do convés)
     drawChest();
+    drawCannon();
 
     // 3) capitão (na frente de tudo, com os pés no convés)
-    if (ok(capImg)) {
+    if (drawCaptainSprite(jy)) {
+        // (capitão novo desenhado)
+    } else if (ok(capImg)) {
         const w = CAP_H * (capImg.naturalWidth / capImg.naturalHeight);
         // respirando: estica e encolhe de leve a partir dos pés
         const br = 1 + Math.sin(clock * 2.6) * 0.012;
@@ -545,6 +653,21 @@ function drawShip() {
     }
 
     ctx.restore();
+}
+
+// espuma das ondas na frente do casco: duas camadas balançando em sentidos opostos
+function drawFoam() {
+    if (!ok(foamImg)) return;
+    const fw = W + 90, fh = fw * foamImg.naturalHeight / foamImg.naturalWidth;
+    // camada de trás: espelhada, um pouco mais alta e mais escura
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.translate(W / 2 - Math.sin(clock * 0.8 + 1) * 22, H - FOAM_SHOW - 14 + Math.sin(clock * 1.5 + 2) * 3);
+    ctx.scale(-1, 1);
+    ctx.drawImage(foamImg, -fw / 2, 0, fw, fh);
+    ctx.restore();
+    // camada da frente
+    ctx.drawImage(foamImg, W / 2 - fw / 2 + Math.sin(clock * 0.9) * 22, H - FOAM_SHOW + Math.sin(clock * 1.7) * 3, fw, fh);
 }
 
 // ---------- Menu ----------
@@ -817,12 +940,14 @@ function render() {
     drawBackground();
     drawBossBackground();   // fundo da Sereia (chefes.js)
     drawShip();
+    drawFoam();
     drawSereia();
 
     for (const e of enemies) {
         if (e.kind === 'concha') drawShell(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
+    drawBalls();
     drawBossFX();
 
     for (const d of debris) {
