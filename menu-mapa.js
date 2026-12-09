@@ -184,32 +184,33 @@ function mapaIlhaProvisoria(k, w, h) {
     }
 }
 function mapaPlaca(texto, x, y) {
-    ctx.font = '22px "New Rocker", Georgia, serif';
-    const tw = ctx.measureText(texto).width, w = tw + 34, h = 32;
-    ctx.fillStyle = '#E6D3A0'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    rrect(x - w / 2, y - h / 2, w, h, 8); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.5;
-    rrect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6, 6); ctx.stroke();
+    ctx.font = '30px "New Rocker", Georgia, serif';
+    const tw = ctx.measureText(texto).width, w = Math.max(tw + 52, 128), h = 48;
+    // sombra
+    ctx.fillStyle = 'rgba(30,15,5,0.35)';
+    rrect(x - w / 2 + 2, y - h / 2 + 5, w, h, 14); ctx.fill();
+    // madeira
+    const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    g.addColorStop(0, '#A9743F'); g.addColorStop(1, '#6A4020');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5; ctx.lineJoin = 'round';
+    rrect(x - w / 2, y - h / 2, w, h, 14); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(246,235,200,0.4)'; ctx.lineWidth = 2;
+    rrect(x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10, 10); ctx.stroke();
+    // pregos
+    ctx.fillStyle = '#E8D9A8';
+    for (const px of [x - w / 2 + 11, x + w / 2 - 11]) { ctx.beginPath(); ctx.arc(px, y, 2.4, 0, Math.PI * 2); ctx.fill(); }
+    // texto
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#4a2a10'; ctx.fillText(texto, x, y + 1);
+    ctx.lineWidth = 6; ctx.strokeStyle = '#2a1a10';
+    ctx.strokeText(texto, x, y + 1);
+    ctx.fillStyle = '#FBEFC8'; ctx.fillText(texto, x, y + 1);
 }
 function mapaIlha(k) {
     const d = MAPA_ILHAS[k], r = mapaPos(k), im = mapaImgs[k];
-    const bob = Math.sin(clock * 1.3 + d.fase) * 3.5;
-    const rot = Math.sin(clock * 0.9 + d.fase) * 0.018;
-    const pulso = k === 'play' ? 1 + Math.sin(clock * 3.2) * 0.025 : 1;
-    if (k === 'play') {            // brilho dourado chamando o toque
-        const g = ctx.createRadialGradient(r.x, r.y, 4, r.x, r.y, r.w * 0.75);
-        const a = 0.22 + Math.sin(clock * 3.2) * 0.1;
-        g.addColorStop(0, 'rgba(255,220,120,' + a + ')'); g.addColorStop(1, 'rgba(255,220,120,0)');
-        ctx.fillStyle = g; ctx.fillRect(r.x - r.w, r.y - r.w, r.w * 2, r.w * 2);
-    }
-    ctx.save();
-    ctx.translate(r.x, r.y + bob); ctx.rotate(rot); ctx.scale(pulso, pulso);
-    if (mapaOk(im)) ctx.drawImage(im, -r.w / 2, -r.h / 2, r.w, r.h);
-    else mapaIlhaProvisoria(k, r.w, r.h);
-    ctx.restore();
-    mapaPlaca(d.nome, r.x, r.y + r.h / 2 + 12 + bob);
+    // ilha parada (sem movimento); só as placas são botões bem visíveis
+    if (mapaOk(im)) ctx.drawImage(im, r.x - r.w / 2, r.y - r.h / 2, r.w, r.h);
+    else { ctx.save(); ctx.translate(r.x, r.y); mapaIlhaProvisoria(k, r.w, r.h); ctx.restore(); }
+    mapaPlaca(d.nome, r.x, r.y + r.h / 2 + 16);
 }
 
 // ---------- logo ----------
@@ -217,7 +218,7 @@ function mapaLogo() {
     const lw = Math.min(W * 0.86, 440);
     const lh = ok(logoImg) ? lw * logoImg.naturalHeight / logoImg.naturalWidth : 90;
     const lx = W / 2, ly = Math.max(H * 0.04, 18) + lh / 2;
-    const bob = Math.sin(clock * 1.6) * 5, sc = 1 + Math.sin(clock * 1.1) * 0.012, rot = Math.sin(clock * 0.8) * 0.012;
+    const bob = Math.sin(clock * 1.4) * 2, sc = 1 + Math.sin(clock * 1.1) * 0.004, rot = Math.sin(clock * 0.8) * 0.004;
     ctx.save();
     ctx.translate(lx, ly + bob); ctx.rotate(rot); ctx.scale(sc, sc);
     if (ok(logoImg)) ctx.drawImage(logoImg, -lw / 2, -lh / 2, lw, lh);
@@ -252,7 +253,7 @@ function mapMenuDraw() {
 function mapMenuHit(x, y) {
     for (const k of ['play', 'shop', 'settings']) {
         const r = mapaPos(k);
-        if (x > r.x - r.w / 2 - 8 && x < r.x + r.w / 2 + 8 && y > r.y - r.h / 2 - 8 && y < r.y + r.h / 2 + 46) return k;
+        if (x > r.x - r.w / 2 - 8 && x < r.x + r.w / 2 + 8 && y > r.y - r.h / 2 - 8 && y < r.y + r.h / 2 + 50) return k;
     }
     return null;
 }
