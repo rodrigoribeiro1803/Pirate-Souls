@@ -260,10 +260,11 @@ function update(dt) {
             sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
             seed: Math.random() * 6.28
         });
-        spawnIn = Math.max(0.7, 1.8 - gold * 0.03);
+        spawnIn = Math.max(1.1, 2.4 - Math.min(gold, 100) * 0.013);   // começa devagar e acelera pouco a pouco
     }
 
-    const speed = boss ? H * 0.11 : H * 0.1 + gold * 2;
+    // velocidade de queda: começa calma e sobe devagar (para de subir em 100 acertos)
+    const speed = boss ? H * 0.08 : H * 0.07 + Math.min(gold, 100) * H * 0.0006;
     const ground = H - DECK_H - 30;
     enemies.forEach(e => e.y += speed * dt);
     enemies = enemies.filter(e => {

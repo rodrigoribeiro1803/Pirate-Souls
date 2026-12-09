@@ -5,8 +5,8 @@
 // ======================================================
 
 // ---------- Ajustes (mexa aqui para equilibrar) ----------
-const BOSS_FIRST_AT = 10;    // acertos (ouro) para o 1º chefe aparecer
-const BOSS_GAP = 25;         // ouro entre um chefe e o próximo
+const BOSS_MIN = 40;         // o chefe aparece depois de um número ALEATÓRIO de estouros,
+const BOSS_MAX = 90;         // sorteado entre esses dois valores (vale para o 1º e para os próximos)
 const BOSS_REWARD = 15;      // moedas de prêmio ao derrotar
 const SEREIA_HP = 24;        // vida da Sereia (cada concha destruída tira 1)
 const BOSS_ENTRY = 2.4;      // segundos da entrada com o fundo girando
@@ -32,16 +32,21 @@ const HAND_THROW = { x: 454, y: 185 };      // pose "arremesso"
 // ---------- Estado ----------
 let boss = null;             // chefe ativo (ou null)
 let bossPending = false;     // hora do chefe: barris pararam, esperando a tela limpar
-let nextBossAt = BOSS_FIRST_AT;
+let nextBossAt = 0;
 let potions = [];            // poções voando
 let splashes = [];           // respingos roxos
 let blurT = 0, blurMix = 0;  // tempo restante de embaçado / intensidade suave 0..1
 let potionFlash = 0;
 
+// sorteia em qual estouro o próximo chefe aparece
+function rollBossAt(from) {
+  return from + BOSS_MIN + Math.floor(Math.random() * (BOSS_MAX - BOSS_MIN + 1));
+}
+
 function resetBoss() {
   boss = null; bossPending = false; potions = []; splashes = [];
   blurT = 0; blurMix = 0; potionFlash = 0;
-  nextBossAt = /[?&]boss/.test(location.search) ? 1 : BOSS_FIRST_AT;
+  nextBossAt = /[?&]boss/.test(location.search) ? 1 : rollBossAt(0);   // ?boss no endereço = chefe logo (teste)
 }
 
 const bossEase = u => 1 - Math.pow(1 - Math.min(Math.max(u, 0), 1), 3);
@@ -114,7 +119,7 @@ function bossUpdate(dt) {
 
     // conchas nascem perto da Sereia e caem
     b.spawnIn -= dt;
-    if (b.spawnIn <= 0 && enemies.length < 7) {
+    if (b.spawnIn <= 0 && enemies.length < 6) {
       const g = sereiaGeom();
       enemies.push({
         x: 40 + Math.random() * (W - 80),
@@ -123,7 +128,7 @@ function bossUpdate(dt) {
         seed: Math.random() * 6.28,
         kind: 'concha', born: 0
       });
-      b.spawnIn = 1.5 - (1 - b.hp / b.max) * 0.6;
+      b.spawnIn = 1.9 - (1 - b.hp / b.max) * 0.6;
     }
   } else if (b.phase === 'dying') {
     b.dyingT += dt;
@@ -134,7 +139,7 @@ function bossUpdate(dt) {
     b.outT += dt;
     if (b.outT >= 1.0) {
       boss = null; bossPending = false;
-      nextBossAt = gold + BOSS_GAP;
+      nextBossAt = rollBossAt(gold);
       spawnIn = 1.2;
       return false;
     }
