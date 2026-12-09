@@ -10,10 +10,18 @@
 // onde cada ilha fica no mapa (0 a 1 da largura / altura) e o tamanho dela (fração da largura da tela)
 // -> se a sua imagem do mapa tiver áreas diferentes, é só mexer nestes números
 const MAPA_ILHAS = {
-    play:     { x: 0.33, y: 0.45, w: 0.44, nome: 'Jogar',  img: 'ilha-jogar.png',  fase: 0.0 },
-    shop:     { x: 0.66, y: 0.60, w: 0.42, nome: 'Loja',   img: 'ilha-loja.png',   fase: 2.1 },
-    settings: { x: 0.36, y: 0.79, w: 0.40, nome: 'Ajustes', img: 'ilha-config.png', fase: 4.2 }
+    // mx, my = centro da área vazia do mapa (em pixels da imagem 756x1344); mw = largura da ilha nessa mesma escala
+    // x, y, w = posição de reserva (frações da tela) usada só se o mapa novo não existir
+    play:     { mx: 248, my: 595,  mw: 290, anc: 0.745, x: 0.33, y: 0.45, w: 0.44, nome: 'Jogar',   img: 'ilha-jogar.png',  fase: 0.0 },
+    shop:     { mx: 509, my: 811,  mw: 300, anc: 0.72, x: 0.66, y: 0.60, w: 0.42, nome: 'Loja',    img: 'ilha-loja.png',   fase: 2.1 },
+    settings: { mx: 274, my: 1109, mw: 290, anc: 0.72, x: 0.36, y: 0.79, w: 0.40, nome: 'Ajustes', img: 'ilha-config.png', fase: 4.2 }
 };
+const MAPA_ANCORA = 0.7;   // padrão; cada ilha tem o seu 'anc': altura da imagem (0 topo, 1 base) que fica no centro da área vazia do mapa (a areia/água)
+
+// caminhos do tracejado, em pixels da imagem do mapa (756 x 1344)
+const MAPA_TRILHAS = {"A":[[385.0,607.0],[391.3,607.7],[398.4,607.6],[405.3,606.5],[412.2,604.9],[418.7,602.6],[425.0,600.0],[431.3,597.1],[437.6,594.2],[444.0,591.4],[450.5,588.8],[457.2,586.4],[463.7,584.5],[470.1,583.0],[476.5,581.8],[482.8,581.0],[489.0,580.5],[495.2,580.5],[501.9,580.8],[509.1,581.7],[515.9,582.9],[522.0,584.2],[528.0,586.7],[533.3,590.4],[539.6,596.9],[544.0,601.9],[548.4,607.2],[552.3,612.3],[555.9,617.5],[559.2,623.5],[562.0,629.7],[564.0,635.6],[565.4,641.6],[566.0,648.5],[565.4,655.4],[563.9,662.2],[561.7,668.9],[558.8,675.5],[555.3,682.1],[551.6,687.6],[548.0,688.0]],"B":[[184.0,745.0],[188.2,752.7],[189.6,758.9],[187.6,765.0],[184.0,771.1],[181.1,777.2],[179.1,783.3],[177.9,789.5],[177.3,795.9],[177.3,802.4],[178.2,809.1],[179.8,815.9],[182.2,822.4],[185.3,828.3],[189.0,833.6],[193.3,838.4],[198.2,842.6],[203.3,846.2],[208.5,849.3],[214.6,851.7],[221.1,853.1],[227.5,853.7],[234.6,854.2],[241.8,854.3],[248.2,854.0],[255.9,850.5],[258.7,844.6],[260.9,837.9],[264.1,831.6],[268.0,825.7],[272.3,820.4],[277.0,815.7],[282.0,811.7],[287.0,808.1],[293.0,805.2],[299.3,803.3],[305.2,801.8],[311.5,800.4],[318.4,799.5],[325.5,799.9],[331.9,801.8],[339.4,806.5],[344.3,810.8],[349.3,815.8],[354.4,821.1],[359.2,826.4],[363.7,831.3],[369.6,837.3],[378.9,839.9],[380.0,835.0]],"C":[[258.0,850.0],[259.6,843.3],[254.8,849.2],[253.1,855.9],[252.6,862.0],[253.3,868.9],[254.6,875.5],[256.3,881.4],[258.4,887.8],[260.7,894.3],[263.0,900.5],[265.4,906.0],[268.8,911.9],[273.1,917.1],[277.9,921.3],[283.1,925.4],[288.5,929.2],[294.1,932.7],[299.9,935.9],[305.8,938.8],[311.7,941.2],[317.6,943.3],[323.5,945.2],[331.3,947.5],[339.8,949.4],[346.2,950.5],[354.6,951.7],[360.9,952.5],[367.5,953.3],[374.3,954.1],[381.0,954.9],[387.3,955.6],[393.5,956.2],[400.4,956.8],[407.5,957.2],[414.0,957.6],[420.0,957.9],[428.7,958.5],[435.1,959.2],[443.5,960.3],[452.5,961.9],[458.8,963.2],[465.1,964.8],[471.8,966.6],[478.5,968.8],[484.6,970.9],[493.0,974.4],[498.8,977.8],[503.7,981.4],[508.6,985.4],[513.7,989.8],[518.7,994.2],[523.2,998.5],[527.4,1003.0],[531.5,1008.6],[534.4,1014.3],[536.7,1020.3],[538.7,1026.6],[540.3,1033.0],[541.4,1039.3],[542.0,1045.5],[542.0,1051.7],[541.6,1058.0],[540.7,1064.4],[539.3,1070.6],[537.5,1076.7],[535.1,1082.6],[532.3,1088.2],[529.1,1093.5],[525.5,1098.4],[521.4,1103.1],[517.0,1107.5],[512.2,1111.8],[507.1,1115.7],[501.8,1119.2],[496.5,1122.2],[490.9,1124.8],[485.0,1127.0],[478.7,1128.9],[472.3,1130.4],[465.5,1131.4],[458.4,1132.1],[451.9,1132.6],[445.9,1133.0],[445.0,1133.0]],"D":[[350.0,457.0],[342.9,463.0],[337.2,467.1],[331.1,470.2],[325.0,472.5],[318.7,474.6],[312.5,476.5],[306.4,478.2],[301.0,481.8],[297.3,486.6],[294.1,492.4],[290.8,498.9],[287.7,505.3],[285.0,510.8],[283.0,515.0]]};
+const MAPA_W = 756, MAPA_H = 1344;
+const MAPA_ROSA = { x: 600, y: 1184, s: 200 };   // onde a rosa dos ventos fica no mapa
 
 const mapaImgs = {};
 function mapaLoad(nome, ...alt) {
@@ -24,17 +32,32 @@ function mapaLoad(nome, ...alt) {
     im.src = 'assets/images/' + lista[0];
     return im;
 }
+mapaImgs.rosa = mapaLoad('rosa-dos-ventos.png');
 mapaImgs.fundo = mapaLoad('mapa-fundo.jpg', 'mapa-fundo.png', 'mapa-fundo.jpeg');
 for (const k in MAPA_ILHAS) mapaImgs[k] = mapaLoad(MAPA_ILHAS[k].img);
+mapaImgs.jogarBase = mapaLoad('ilha-jogar-base.png');    // ilha sem o X (o X é desenhado piscando)
+mapaImgs.jogarX = mapaLoad('ilha-jogar-x.png');
+mapaImgs.configBase = mapaLoad('ilha-config-base.png');  // ilha sem a agulha da bússola
+mapaImgs.configAgulha = mapaLoad('ilha-config-agulha.png');
 
 const mapaOk = im => im && im.complete && im.naturalWidth > 0;
 
+// leva um ponto da imagem do mapa para a tela (igual ao desenho do fundo, com o zoom que respira)
+function mapaTx(px, py) {
+    const sc = Math.max(W / MAPA_W, H / MAPA_H);
+    const z = 1 + Math.sin(clock * 0.5) * 0.008 + 0.012;
+    return { x: W / 2 + (px - MAPA_W / 2) * sc * z, y: H / 2 + (py - MAPA_H / 2) * sc * z, k: sc * z };
+}
+
 function mapaPos(k) {
-    const d = MAPA_ILHAS[k];
+    const d = MAPA_ILHAS[k], im = mapaImgs[k];
+    const ar = mapaOk(im) ? im.naturalHeight / im.naturalWidth : 0.7;
+    if (mapaOk(mapaImgs.fundo)) {            // acompanha o mapa (mesmo recorte e zoom do fundo)
+        const c = mapaTx(d.mx, d.my), w = d.mw * c.k, h = w * ar;
+        return { x: c.x, y: c.y - h * ((d.anc || MAPA_ANCORA) - 0.5), w: w, h: h };
+    }
     const w = Math.min(W * d.w, 260);
-    const im = mapaImgs[k];
-    const h = mapaOk(im) ? w * im.naturalHeight / im.naturalWidth : w * 0.7;
-    return { x: W * d.x, y: H * d.y, w: w, h: h };
+    return { x: W * d.x, y: H * d.y, w: w, h: w * ar };
 }
 
 // ---------- fundo ----------
@@ -102,12 +125,48 @@ function bez(c, u) {
     };
 }
 let mapaIntroT = 0;
+// tracejado "andando": as risquinhas correm pelo caminho, como as pegadas do Mapa do Maroto
+function mapaTracejado() {
+    ctx.save();
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    const k = mapaTx(0, 0).k;
+    ctx.strokeStyle = 'rgba(96,102,100,0.92)';
+    ctx.lineWidth = 3.4 * k;
+    ctx.setLineDash([15 * k, 13 * k]);
+    ctx.lineDashOffset = -clock * 22 * k;
+    for (const nome in MAPA_TRILHAS) {
+        const pts = MAPA_TRILHAS[nome];
+        ctx.beginPath();
+        pts.forEach((p, i) => { const q = mapaTx(p[0], p[1]); if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+// rosa dos ventos: balança como uma bússola e, de tempos em tempos, dá uma volta mágica
+function mapaRosa() {
+    const im = mapaImgs.rosa;
+    if (!mapaOk(im)) return;
+    const c = mapaTx(MAPA_ROSA.x, MAPA_ROSA.y), s = MAPA_ROSA.s * c.k;
+    const T = 9, f = (clock % T) / T, spinDur = 0.13;
+    let spin = 0;
+    if (f < spinDur) { const u = f / spinDur; spin = (u * u * (3 - 2 * u)) * Math.PI * 2; }
+    const ang = spin + Math.sin(clock * 0.8) * 0.16 + Math.sin(clock * 2.1) * 0.03;
+    // brilho dourado que pulsa quando ela gira
+    const g = Math.max(0, Math.sin(Math.min(1, f / spinDur) * Math.PI));
+    if (g > 0.02) {
+        const gr = ctx.createRadialGradient(c.x, c.y, s * 0.2, c.x, c.y, s * 0.75);
+        gr.addColorStop(0, 'rgba(255,225,130,' + 0.45 * g + ')'); gr.addColorStop(1, 'rgba(255,225,130,0)');
+        ctx.fillStyle = gr; ctx.fillRect(c.x - s, c.y - s, s * 2, s * 2);
+    }
+    ctx.save();
+    ctx.translate(c.x, c.y); ctx.rotate(ang);
+    ctx.drawImage(im, -s / 2, -s / 2, s, s);
+    ctx.restore();
+}
 function mapaTrilha() {
-    if (mapaOk(mapaImgs.fundo)) {   // o mapa já tem a trilha pintada: só um navio balançando no mar
-        const x = W * 0.2 + Math.sin(clock * 0.5) * 10, y = H * 0.665 + Math.sin(clock * 1.7) * 3;
-        ctx.globalAlpha = 0.5; ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.ellipse(x, y + 8, 22 + Math.sin(clock * 2) * 2, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-        mapaNavio(x, y, Math.sin(clock * 1.9) * 0.06, 1);
+    if (mapaOk(mapaImgs.fundo)) {   // mapa novo (sem tracejado pintado): desenha o tracejado andando + rosa dos ventos
+        mapaTracejado();
+        mapaRosa();
         return;
     }
     const curvas = mapaCurvas();
@@ -128,14 +187,6 @@ function mapaTrilha() {
         ctx.stroke();
     });
     ctx.restore();
-    // navio navegando pela trilha, indo e voltando
-    if (mapaIntroT < 2.2) return;
-    const T = 14, ph = (clock % T) / T, tri = ph < 0.5 ? ph * 2 : (1 - ph) * 2;   // 0..1..0
-    const e = tri * tri * (3 - 2 * tri) * 2;
-    const ci = Math.min(1, Math.floor(e)), u = e - ci;
-    const p = bez(curvas[ci], Math.min(1, u)), q = bez(curvas[ci], Math.min(1, u + 0.02));
-    const dir = (ph < 0.5 ? 1 : -1) * (q.x >= p.x ? 1 : -1);
-    mapaNavio(p.x, p.y + Math.sin(clock * 3) * 1.5, Math.sin(clock * 2.4) * 0.07, dir);
 }
 function mapaNavio(x, y, rot, dir) {
     ctx.save();
@@ -205,20 +256,75 @@ function mapaPlaca(texto, x, y) {
     ctx.strokeText(texto, x, y + 1);
     ctx.fillStyle = '#FBEFC8'; ctx.fillText(texto, x, y + 1);
 }
+// brilhinho de 4 pontas
+function mapaBrilho(x, y, s, a) {
+    if (a <= 0.02) return;
+    ctx.globalAlpha = a; ctx.fillStyle = '#FFF3B8';
+    ctx.beginPath();
+    ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.22, y - s * 0.22); ctx.lineTo(x + s, y); ctx.lineTo(x + s * 0.22, y + s * 0.22);
+    ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.22, y + s * 0.22); ctx.lineTo(x - s, y); ctx.lineTo(x - s * 0.22, y - s * 0.22);
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+}
 function mapaIlha(k) {
-    const d = MAPA_ILHAS[k], r = mapaPos(k), im = mapaImgs[k];
-    // ilha parada (sem movimento); só as placas são botões bem visíveis
-    if (mapaOk(im)) ctx.drawImage(im, r.x - r.w / 2, r.y - r.h / 2, r.w, r.h);
+    const d = MAPA_ILHAS[k], r = mapaPos(k);
+    let im = mapaImgs[k];
+    // versões "sem a parte que mexe" (se ainda não existirem, usa a ilha inteira e não anima)
+    const vJogar = k === 'play' && mapaOk(mapaImgs.jogarBase) && mapaOk(mapaImgs.jogarX);
+    const vConfig = k === 'settings' && mapaOk(mapaImgs.configBase) && mapaOk(mapaImgs.configAgulha);
+    if (vJogar) im = mapaImgs.jogarBase; else if (vConfig) im = mapaImgs.configBase;
+    const natW = mapaOk(mapaImgs[k]) ? mapaImgs[k].naturalWidth : 420;
+    const sc = r.w / natW, ox = r.x - r.w / 2, oy = r.y - r.h / 2;   // converte "pixel da imagem da ilha" -> tela
+    if (mapaOk(im)) ctx.drawImage(im, ox, oy, r.w, r.h);
     else { ctx.save(); ctx.translate(r.x, r.y); mapaIlhaProvisoria(k, r.w, r.h); ctx.restore(); }
+
+    if (vJogar) {                      // o X do tesouro some e aparece
+        const T = 5.4, p = clock % T;
+        const a = p < 0.5 ? p / 0.5 : p < 3.6 ? 1 : p < 4.2 ? 1 - (p - 3.6) / 0.6 : 0;
+        if (a > 0.01) {
+            const xi = mapaImgs.jogarX, cx = ox + (200 + xi.naturalWidth / 2) * sc, cy = oy + (221 + xi.naturalHeight / 2) * sc;
+            const pop = p < 0.5 ? 0.7 + 0.3 * (1 - Math.pow(1 - p / 0.5, 3)) : 1;
+            ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.scale(pop, pop);
+            ctx.drawImage(xi, -xi.naturalWidth * sc / 2, -xi.naturalHeight * sc / 2, xi.naturalWidth * sc, xi.naturalHeight * sc);
+            ctx.restore();
+            if (p < 0.9) mapaBrilho(cx + 18 * sc, cy - 14 * sc, 7 * sc * (1 - p / 0.9), 1 - p / 0.9);
+        }
+    }
+    if (vConfig) {                     // a agulha da bússola procura o norte
+        const ag = mapaImgs.configAgulha, hx = ox + 268 * sc, hy = oy + 200 * sc;
+        const ang = Math.sin(clock * 1.1) * 0.5 + Math.sin(clock * 2.9) * 0.12;
+        ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
+        ctx.drawImage(ag, -ag.naturalWidth * sc / 2, -ag.naturalHeight * sc / 2, ag.naturalWidth * sc, ag.naturalHeight * sc);
+        ctx.restore();
+    }
+    if (k === 'shop' && mapaOk(im)) {  // o baú brilha, solta brilhinhos e uma moeda pula
+        const gx = ox + 178 * sc, gy = oy + 200 * sc;
+        const pulso = 0.5 + 0.5 * Math.sin(clock * 2.2);
+        const gr = ctx.createRadialGradient(gx, gy, 1, gx, gy, 26 * sc);
+        gr.addColorStop(0, 'rgba(255,220,110,' + (0.22 + pulso * 0.2) + ')'); gr.addColorStop(1, 'rgba(255,220,110,0)');
+        ctx.fillStyle = gr; ctx.fillRect(gx - 30 * sc, gy - 30 * sc, 60 * sc, 60 * sc);
+        for (let i = 0; i < 3; i++) {
+            const ph = (clock * 0.7 + i * 0.37) % 1, a = Math.sin(ph * Math.PI);
+            mapaBrilho(gx + (-16 + i * 17) * sc, gy - (6 + 14 * ph + i * 3) * sc, 5.5 * sc * a, a * 0.95);
+        }
+        const hp = (clock % 3.2) / 3.2;      // moeda que pula do baú
+        if (hp < 0.4) {
+            const u = hp / 0.4, cy2 = gy - 4 * sc - Math.sin(u * Math.PI) * 26 * sc;
+            if (typeof drawCoin === 'function') drawCoin(gx + (u - 0.5) * 14 * sc, cy2, 6 * sc * (0.4 + 0.6 * Math.abs(Math.cos(u * 9))));
+        }
+    }
     mapaPlaca(d.nome, r.x, r.y + r.h / 2 + 16);
 }
 
 // ---------- logo ----------
+function mapaLogoGeom() {
+    let lw = Math.min(W * 0.86, 440);
+    let lh = ok(logoImg) ? lw * logoImg.naturalHeight / logoImg.naturalWidth : 90;
+    if (lh > H * 0.17) { const k = H * 0.17 / lh; lw *= k; lh *= k; }   // logo alta demais: encolhe para caber no topo
+    return { lw: lw, lh: lh, lx: W / 2, ly: Math.max(H * 0.04, 18) + lh / 2 };
+}
 function mapaLogo() {
-    const lw = Math.min(W * 0.86, 440);
-    const lh = ok(logoImg) ? lw * logoImg.naturalHeight / logoImg.naturalWidth : 90;
-    const lx = W / 2, ly = Math.max(H * 0.04, 18) + lh / 2;
-    const bob = Math.sin(clock * 1.4) * 2, sc = 1 + Math.sin(clock * 1.1) * 0.004, rot = Math.sin(clock * 0.8) * 0.004;
+    const { lw, lh, lx, ly } = mapaLogoGeom();
+    const bob = 0, sc = 1, rot = 0;   // logo parada (só o brilho pisca)
     ctx.save();
     ctx.translate(lx, ly + bob); ctx.rotate(rot); ctx.scale(sc, sc);
     if (ok(logoImg)) ctx.drawImage(logoImg, -lw / 2, -lh / 2, lw, lh);
@@ -242,34 +348,28 @@ function mapaLogo() {
     ctx.restore();
 }
 
-// ---------- ouro e recorde, como uma plaquinha do mapa ----------
+// ---------- ouro e recorde: escritos a tinta no pergaminho, abaixo do logo (sem caixa, sem sobrepor nada) ----------
 function mapMenuStats() {
-    const w = Math.min(W * 0.84, 330), h = 66, x = W / 2, y = H * 0.225;
+    const G = mapaLogoGeom();
+    const y = G.ly + G.lh / 2 + Math.max(H * 0.038, 26);          // sempre abaixo do logo
     ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.fillStyle = 'rgba(60,30,10,0.3)';
-    rrect(x - w / 2 + 2, y - h / 2 + 5, w, h, 16); ctx.fill();
-    const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-    g.addColorStop(0, '#EFDDA9'); g.addColorStop(1, '#D3B878');
-    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5;
-    rrect(x - w / 2, y - h / 2, w, h, 16); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8;
-    rrect(x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10, 12); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x, y - h / 2 + 12); ctx.lineTo(x, y + h / 2 - 12); ctx.setLineDash([3, 5]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.textBaseline = 'middle';
-    const cell = (cx, label, valor) => {
-        ctx.textAlign = 'center';
-        ctx.font = '16px "New Rocker", Georgia, serif'; ctx.fillStyle = '#6a4220';
-        ctx.fillText(label, cx, y - 15);
-        ctx.font = '28px Rye, "New Rocker", Georgia, serif';
-        ctx.lineWidth = 5; ctx.strokeStyle = '#FBEFC8'; ctx.strokeText(String(valor), cx, y + 12);
-        ctx.fillStyle = '#4a2a10'; ctx.fillText(String(valor), cx, y + 12);
-    };
-    const c1 = x - w / 4, c2 = x + w / 4;
-    cell(c1 + 14, 'Ouro', wallet); cell(c2, 'Recorde', best);
-    ctx.font = '28px Rye, "New Rocker", Georgia, serif';
-    const vw = ctx.measureText(String(wallet)).width;
-    drawCoin(c1 + 14 - Math.max(vw / 2, 22) - 18, y + 6, 14);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const fonte = '22px "New Rocker", Georgia, serif';
+    ctx.font = fonte;
+    const t1 = String(wallet), t2 = 'Recorde  ' + best;
+    const w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width;
+    const coinW = 22, gap = 26;
+    const total = coinW + 6 + w1 + gap + 8 + gap + w2;
+    let x = W / 2 - total / 2;
+    ctx.globalAlpha = 0.92;
+    drawCoin(x + 10, y, 9);                                          // moeda
+    x += coinW + 6;
+    ctx.fillStyle = '#5a3416'; ctx.fillText(t1, x, y + 1);
+    x += w1 + gap;
+    ctx.fillStyle = 'rgba(90,52,22,0.6)';                            // losangulo separador
+    ctx.beginPath(); ctx.moveTo(x + 4, y - 5); ctx.lineTo(x + 8, y); ctx.lineTo(x + 4, y + 5); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
+    x += 8 + gap;
+    ctx.fillStyle = '#5a3416'; ctx.fillText(t2, x, y + 1);
     ctx.restore();
 }
 
@@ -280,12 +380,57 @@ function mapMenuDraw() {
     for (const k of ['shop', 'settings', 'play']) mapaIlha(k);
     mapaLogo();
     mapMenuStats();
+    if (MAPA_AJUSTAR) mapaDesenhaAjuste();
 }
 // toque: devolve 'play' | 'shop' | 'settings' | null
 function mapMenuHit(x, y) {
+    if (MAPA_AJUSTAR) return null;   // no modo ajuste, tocar não abre nada
     for (const k of ['play', 'shop', 'settings']) {
         const r = mapaPos(k);
         if (x > r.x - r.w / 2 - 8 && x < r.x + r.w / 2 + 8 && y > r.y - r.h / 2 - 8 && y < r.y + r.h / 2 + 50) return k;
     }
     return null;
+}
+
+
+// ============================================================
+// MODO AJUSTE: abra o jogo com  ?ajustar  no final do endereço (ex.: .../index.html?ajustar)
+// Arraste cada ilha com o dedo até o lugar certo; os números aparecem na tela.
+// Tire um print e mande para mim, ou copie os números para MAPA_ILHAS.
+// ============================================================
+const MAPA_AJUSTAR = /[?&]ajustar/.test(location.search);
+let mapaArrasta = null;
+if (MAPA_AJUSTAR) {
+    const canvas = document.getElementById('game');
+    canvas.addEventListener('pointerdown', e => {
+        if (state !== 'menu') return;
+        const k = mapaIlhaEm(e.clientX, e.clientY);
+        if (k) mapaArrasta = { k: k, x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener('pointermove', e => {
+        if (!mapaArrasta) return;
+        const d = MAPA_ILHAS[mapaArrasta.k], kk = mapaTx(0, 0).k;
+        d.mx += (e.clientX - mapaArrasta.x) / kk; d.my += (e.clientY - mapaArrasta.y) / kk;
+        mapaArrasta.x = e.clientX; mapaArrasta.y = e.clientY;
+    });
+    const solta = () => { mapaArrasta = null; };
+    canvas.addEventListener('pointerup', solta); canvas.addEventListener('pointercancel', solta);
+}
+function mapaIlhaEm(x, y) {
+    for (const k of ['play', 'shop', 'settings']) {
+        const r = mapaPos(k);
+        if (x > r.x - r.w / 2 && x < r.x + r.w / 2 && y > r.y - r.h / 2 && y < r.y + r.h / 2 + 50) return k;
+    }
+    return null;
+}
+function mapaDesenhaAjuste() {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, H - 74, W, 74);
+    ctx.fillStyle = '#fff'; ctx.font = '12px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('AJUSTAR: arraste as ilhas.  tela ' + W + 'x' + H, 8, H - 58);
+    let y = H - 42;
+    for (const k of ['play', 'shop', 'settings']) {
+        const d = MAPA_ILHAS[k]; ctx.fillText(k + ': mx ' + Math.round(d.mx) + '  my ' + Math.round(d.my) + '  anc ' + d.anc, 8, y); y += 14;
+    }
+    ctx.restore();
 }

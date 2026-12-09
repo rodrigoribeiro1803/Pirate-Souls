@@ -81,6 +81,7 @@ let shake = 0, jump = 0, clock = 0;
 let score = 0, shownScore = 0, scoreBump = 0;   // pontos (o ouro é outra coisa: vai para o baú)
 let best = load('pirateBestPts');
 let paused = false;
+function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
 let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 let wallet = load('pirateGold');
 let current = [];
@@ -124,7 +125,8 @@ function popEnemy(t) {
         coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
 
         // concha: estoura em cacos e bolhas (chefes.js)
-        if (t.kind === 'concha') { shellBurst(t); } else {
+        if (t.kind === 'concha') { shellBurst(t); sfx('concha'); } else {
+        sfx('estouro');
 
         // pedaços do barril voando
         if (barrelImg.complete && barrelImg.naturalWidth) {
@@ -217,13 +219,14 @@ function popEnemy(t) {
 
 // ---------- Controles (toque e mouse) ----------
 canvas.addEventListener('pointerdown', e => {
+    if (typeof Som !== 'undefined') Som.destravar();
     if (state !== 'play') {
         menuTap(e.clientX, e.clientY);
         return;
     }
     if (paused) { pauseTap(e.clientX, e.clientY); return; }
-    if (over) { state = 'menu'; return; }
-    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; drawing = false; current = []; return; }
+    if (over) { state = 'menu'; sfx('toque'); return; }
+    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('toque'); drawing = false; current = []; return; }
     drawing = true;
     current = [{ x: e.clientX, y: e.clientY }];
     canvas.setPointerCapture(e.pointerId);
@@ -235,34 +238,75 @@ function endStroke() {
     if (!drawing) return;
     drawing = false;
     const sym = recognizeSymbol(current);
-    if (sym) hit(sym);
+    if (sym) hit(sym); else if (current.length > 12) sfx('erro');
     ghosts.push({ pts: current, a: 1 });
     current = [];
 }
 canvas.addEventListener('pointerup', endStroke);
 canvas.addEventListener('pointercancel', endStroke);
 
+// ---------- Kit de interface pirata (botões redondos de madeira, textos com contorno) ----------
+const FONTE_TXT = '"New Rocker", Georgia, serif';
+const FONTE_NUM = 'Rye, "New Rocker", Georgia, serif';
+function uiTxt(text, x, y, size, col, contorno, fonte, grossura) {
+    ctx.font = size + 'px ' + (fonte || FONTE_TXT);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = grossura || Math.max(4, size * 0.17);
+    ctx.strokeStyle = contorno || '#2a1a10';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = col || '#F6EBC8';
+    ctx.fillText(text, x, y);
+}
+// botão redondo de madeira com aro de latão
+function uiRedondo(x, y, r, pressionado) {
+    const k = pressionado ? 0.92 : 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(20,10,4,0.4)';
+    ctx.beginPath(); ctx.arc(1.5, 4, r, 0, Math.PI * 2); ctx.fill();                 // sombra
+    const g = ctx.createLinearGradient(0, -r, 0, r);
+    g.addColorStop(0, '#B07A44'); g.addColorStop(1, '#5E381C');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();       // madeira
+    ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, r - 4, 0, Math.PI * 2); ctx.stroke();               // aro dourado
+    ctx.strokeStyle = 'rgba(255,240,200,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r - 4, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke(); // brilho
+    ctx.restore();
+}
+function uiBotaoFechar(x, y, r) {
+    uiRedondo(x, y, r);
+    const d = r * 0.36;
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[r * 0.3, '#2a1a10'], [r * 0.16, '#F6EBC8']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+}
+
 // ---------- Pause ----------
-const PAUSE_BTN = { x: 0, y: 84, r: 17 };   // x é ajustado em baixo (canto direito, abaixo dos corações)
+const PAUSE_BTN = { x: 0, y: 86, r: 18 };   // x é ajustado em baixo (canto direito, abaixo dos corações)
 function pauseButtons() {
     PAUSE_BTN.x = W - 30;
     return { resume: { x: W / 2 - 110, y: H * 0.5, w: 220, h: 56 }, menu: { x: W / 2 - 110, y: H * 0.5 + 72, w: 220, h: 56 } };
 }
 function pauseTap(x, y) {
     const B = pauseButtons();
-    if (inRect(x, y, B.resume)) paused = false;
-    else if (inRect(x, y, B.menu)) { paused = false; state = 'menu'; }
+    if (inRect(x, y, B.resume)) { paused = false; sfx('toque'); }
+    else if (inRect(x, y, B.menu)) { paused = false; state = 'menu'; sfx('toque'); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true;
+    if (document.hidden && typeof Som !== 'undefined') Som.volumeMusica(0); });
 function drawPauseButton() {
     PAUSE_BTN.x = W - 30;
     const b = PAUSE_BTN;
-    ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#C79A5A'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#F6EBC8';
-    ctx.fillRect(b.x - 6, b.y - 7, 4.5, 14); ctx.fillRect(b.x + 1.5, b.y - 7, 4.5, 14);
+    uiRedondo(b.x, b.y, b.r + 3);
+    // duas barras creme com contorno escuro
+    for (const [pad, c] of [[2.2, '#2a1a10'], [0, '#F6EBC8']]) {
+        ctx.fillStyle = c;
+        rrect(b.x - 7.5 - pad, b.y - 8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
+        rrect(b.x + 1.9 - pad, b.y - 8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
+    }
 }
 function woodButton(r, text) {
     const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
@@ -271,10 +315,7 @@ function woodButton(r, text) {
     rrect(r.x, r.y, r.w, r.h, 12); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(246,235,200,0.35)'; ctx.lineWidth = 2;
     rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 8); ctx.stroke();
-    ctx.font = '28px "New Rocker", Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 5; ctx.strokeStyle = '#2a1a10'; ctx.lineJoin = 'round';
-    ctx.strokeText(text, r.x + r.w / 2, r.y + r.h / 2 + 1);
-    ctx.fillStyle = '#F6EBC8'; ctx.fillText(text, r.x + r.w / 2, r.y + r.h / 2 + 1);
+    uiTxt(text, r.x + r.w / 2, r.y + r.h / 2 + 1, 28);
 }
 function drawPauseScreen() {
     ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H);
@@ -343,7 +384,7 @@ function update(dt) {
     coins = coins.filter(c => {
         if (c.t >= COIN_TIME) {
             if (shownGold < gold) shownGold++;
-            coinBump = 0.12; chestOpenT = 0.32;
+            coinBump = 0.12; chestOpenT = 0.32; if (typeof Som !== 'undefined') Som.moeda();
             return false;
         }
         return true;
@@ -371,12 +412,13 @@ function update(dt) {
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
     enemies.forEach(e => e.y += speed * dt);
     enemies = enemies.filter(e => {
-        if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); return false; }
+        if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
         return true;
     });
 
     if (lives <= 0) {
         over = true;
+        setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
         shownGold = gold; shownScore = score;
         if (score > best) {
             best = score;
@@ -478,6 +520,8 @@ function cannonShoot(targets) {
     cannonT = CANNON_LIT + CANNON_FIRE;
     { const m = cannonMuzzle(); smokes.push({ x: m.x, y: m.y - 8, dx: -6, sc: 1, t: -CANNON_LIT }, { x: m.x, y: m.y - 4, dx: 16, sc: 0.7, t: -CANNON_LIT - 0.06 }); }
     capReact('acendendo', CANNON_LIT + 0.05);
+    sfx('pavio');
+    if (typeof setTimeout === 'function') setTimeout(() => { sfx('canhao'); sfx('balaVoo'); }, CANNON_LIT * 1000);
     capQueue = { at: CANNON_LIT, pose: 'tampando', secs: CANNON_FIRE + 0.1 };
     targets.forEach((t, i) => {
         t.doomed = true; t.combo = targets.length;   // vários de uma vez valem mais
@@ -893,11 +937,11 @@ function drawMenuButton(r, label, icon, big) {
 
     let fs = r.h * (big ? 0.34 : 0.3);
     const maxW = r.w * (icon ? 0.46 : 0.66);
-    ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    ctx.font = fs + 'px ' + FONTE_TXT;
     const tw = ctx.measureText(label).width;
     if (tw > maxW) {
         fs *= maxW / tw;
-        ctx.font = 'bold ' + fs + 'px Georgia, serif';
+        ctx.font = fs + 'px ' + FONTE_TXT;
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -914,7 +958,7 @@ function drawMenuStats() {
     if (typeof mapMenuStats === 'function') return;   // no menu em mapa, o ouro e o recorde ficam dentro do mapa (menu-mapa.js)
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = '20px ' + FONTE_TXT;
     if (best > 0) outlined('Recorde: ' + best + ' pontos', W / 2, H - 64);
     const txt = String(wallet);
     const tw = ctx.measureText(txt).width;
@@ -938,18 +982,12 @@ function drawPanel(title) {
         ctx.fill();
         ctx.stroke();
     }
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#3b2a1a';
-    let fs = Math.min(P.w * 0.09, 34);
-    ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    let fs = Math.min(P.w * 0.11, 42);
+    ctx.font = fs + 'px ' + FONTE_TXT;
     const tw = ctx.measureText(title).width;
-    if (tw > P.w * 0.6) {
-        fs *= (P.w * 0.6) / tw;
-        ctx.font = 'bold ' + fs + 'px Georgia, serif';
-    }
-    ctx.fillText(title, P.x + P.w / 2, P.y + P.h * 0.15);
-    drawIcon('fechar', P.x + P.w - 34, P.y + 34, 46);
+    if (tw > P.w * 0.62) fs *= (P.w * 0.62) / tw;
+    uiTxt(title, P.x + P.w / 2, P.y + P.h * 0.15, fs, '#5a2f12', '#F4E6BC', FONTE_TXT, fs * 0.2);
+    uiBotaoFechar(P.x + P.w - 34, P.y + 34, 20);
     return P;
 }
 
@@ -997,7 +1035,7 @@ function drawMenu() {
         } else {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.font = 'bold ' + Math.min(W * 0.12, 60) + 'px Georgia, serif';
+            ctx.font = Math.min(W * 0.12, 60) + 'px ' + FONTE_NUM;
             ctx.lineWidth = 8;
             ctx.strokeStyle = '#3b2a1a';
             ctx.strokeText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
@@ -1014,29 +1052,23 @@ function drawMenu() {
     if (state === 'shop') {
         const P = drawPanel('Loja');
         const cx = P.x + P.w / 2;
-        ctx.fillStyle = '#3b2a1a';
-        ctx.font = 'bold ' + P.w * 0.075 + 'px Georgia, serif';
-        ctx.fillText('Em breve!', cx, P.y + P.h * 0.38);
-        ctx.font = P.w * 0.05 + 'px sans-serif';
-        ctx.fillText('Novidades para o capitão', cx, P.y + P.h * 0.46);
-        ctx.fillText('e para os barris.', cx, P.y + P.h * 0.51);
+        uiTxt('Em breve!', cx, P.y + P.h * 0.38, P.w * 0.1, '#8a1c14', '#F4E6BC', FONTE_TXT, P.w * 0.02);
+        uiTxt('Novidades para o capitão', cx, P.y + P.h * 0.47, P.w * 0.06, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
+        uiTxt('e para os barris.', cx, P.y + P.h * 0.53, P.w * 0.06, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
         const txt = String(wallet);
-        ctx.font = 'bold ' + P.w * 0.06 + 'px sans-serif';
+        ctx.font = P.w * 0.075 + 'px ' + FONTE_NUM;
         const tw = ctx.measureText(txt).width;
         const sx = cx - (30 + tw) / 2;
-        drawCoin(sx + 12, P.y + P.h * 0.64, 12);
+        drawCoin(sx + 12, P.y + P.h * 0.64, 14);
         ctx.textAlign = 'left';
-        ctx.fillText(txt, sx + 32, P.y + P.h * 0.64 + 1);
+        uiTxt(txt, sx + 34 + tw / 2, P.y + P.h * 0.64 + 1, P.w * 0.075, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
     } else if (state === 'settings') {
         const P = drawPanel('Configurações');
         const cx = P.x + P.w / 2;
-        drawIcon(soundOn ? 'som' : 'mudo', cx, P.y + P.h * 0.42, 90);
-        ctx.fillStyle = '#3b2a1a';
-        ctx.textAlign = 'center';
-        ctx.font = 'bold ' + P.w * 0.06 + 'px Georgia, serif';
-        ctx.fillText(soundOn ? 'Som: ligado' : 'Som: desligado', cx, P.y + P.h * 0.55);
-        ctx.font = P.w * 0.04 + 'px sans-serif';
-        ctx.fillText('Toque no ícone para alternar', cx, P.y + P.h * 0.61);
+        uiRedondo(cx, P.y + P.h * 0.42, 52);
+        drawIcon(soundOn ? 'som' : 'mudo', cx, P.y + P.h * 0.42, 62);
+        uiTxt(soundOn ? 'Som: ligado' : 'Som: desligado', cx, P.y + P.h * 0.56, P.w * 0.075, soundOn ? '#2f6a2a' : '#8a1c14', '#F4E6BC', FONTE_TXT, 4);
+        uiTxt('Toque no botão para alternar', cx, P.y + P.h * 0.63, P.w * 0.05, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
     }
 
     ctx.textAlign = 'left';
@@ -1052,14 +1084,14 @@ function menuTap(x, y) {
             const L = menuLayout();
             alvo = inRect(x, y, L.play) ? 'play' : inRect(x, y, L.shop) ? 'shop' : inRect(x, y, L.settings) ? 'settings' : null;
         }
-        if (alvo === 'play') { restart(); state = 'play'; }
-        else if (alvo) state = alvo;
+        if (alvo === 'play') { restart(); state = 'play'; sfx('toque'); }
+        else if (alvo) { state = alvo; sfx('toque'); }
         return;
     }
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
-    if (Math.hypot(x - closeX, y - closeY) < 30 || !inRect(x, y, P)) {
-        state = 'menu';
+    if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
+        state = 'menu'; sfx('toque');
         return;
     }
     if (state === 'settings') {
@@ -1067,6 +1099,7 @@ function menuTap(x, y) {
         if (Math.hypot(x - ix, y - iy) < 50) {
             soundOn = !soundOn;
             save('pirateMute', soundOn ? 0 : 1);
+            if (typeof Som !== 'undefined') { Som.ligarDesligar(); sfx('toque'); }
         }
     }
 }
@@ -1141,7 +1174,7 @@ function render() {
     }
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 24px sans-serif';
+    ctx.font = '26px ' + FONTE_NUM;
     for (const f of floaters) {
         ctx.globalAlpha = 1 - f.t / 0.8;
         const fy = f.y - f.t * 60;
@@ -1174,13 +1207,9 @@ function render() {
     drawStroke(current, '#E0B341', 1);
 
     drawCoin(30, 30, 12 + coinBump * 30);
-    ctx.font = 'bold 22px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#3b2a1a';
-    ctx.strokeText(String(shownGold), 50, 38);
-    ctx.fillStyle = '#F6EBC8';
-    ctx.fillText(String(shownGold), 50, 38);
+    ctx.font = '24px ' + FONTE_NUM;
+    const gw = ctx.measureText(String(shownGold)).width;
+    uiTxt(String(shownGold), 48 + gw / 2, 31, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
     // vidas: coração cheio ou vazio
     const hs = 30, hgap = 6;
     for (let i = 0; i < 3; i++) {
@@ -1191,7 +1220,7 @@ function render() {
             ctx.drawImage(img, hx - hs / 2, 38 - hs / 2 - 6, hs, hs);
         } else if (alive) {
             ctx.textAlign = 'center';
-            ctx.font = '22px sans-serif';
+            ctx.font = '22px ' + FONTE_TXT;
             ctx.fillStyle = '#C0392B';
             ctx.fillText('♥', hx, 38);
         }
@@ -1202,18 +1231,33 @@ function render() {
 
     if (paused) drawPauseScreen();
     if (over) {
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'center';
-        ctx.font = '32px sans-serif';
-        ctx.fillText('Fim de jogo', W / 2, H / 2 - 30);
-        ctx.font = '20px sans-serif';
-        ctx.fillText('Pontos: ' + score, W / 2, H / 2 + 6);
-        ctx.fillText('Ouro: ' + gold + '   •   Recorde: ' + best, W / 2, H / 2 + 34);
-        ctx.font = '16px sans-serif';
-        ctx.fillText('Toque para voltar ao menu', W / 2, H / 2 + 68);
+        ctx.fillStyle = 'rgba(8,14,20,0.66)'; ctx.fillRect(0, 0, W, H);
+        letreiro('Fim de jogo', '', 0.5, 'fim');
+        // cartão de pergaminho com o resultado
+        const cw = Math.min(W * 0.8, 320), ch = 190, cx = W / 2, cy = H * 0.34 + 62 + ch / 2;
+        ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
+        const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
+        gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
+        ctx.fillStyle = gr; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5; ctx.lineJoin = 'round';
+        rrect(cx - cw / 2, cy - ch / 2, cw, ch, 16); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8; rrect(cx - cw / 2 + 6, cy - ch / 2 + 6, cw - 12, ch - 12, 12); ctx.stroke();
+        uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
+        uiTxt(String(score), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
+        if (score > 0 && score >= best) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
+        else uiTxt('Recorde: ' + best, cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
+        drawCoin(cx - 38, cy + ch / 2 - 34, 11);
+        uiTxt(String(gold), cx + 4, cy + ch / 2 - 33, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+        uiTxt('Toque para voltar ao menu', cx, cy + ch / 2 + 34, 20, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
     }
+}
+
+// ---------- Música: qual faixa toca em cada tela ----------
+function musicTick() {
+    if (typeof Som === 'undefined') return;
+    let faixa = 'menu';
+    if (state === 'play') faixa = over ? null : (boss && boss.phase !== 'out' ? 'chefe' : 'jogo');
+    Som.musica(soundOn ? faixa : null);
+    Som.volumeMusica(state === 'play' && paused ? 0.3 : 1);
 }
 
 // ---------- Loop principal ----------
@@ -1222,6 +1266,7 @@ function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     update(dt);
+    musicTick();
     render();
     requestAnimationFrame(loop);
 }

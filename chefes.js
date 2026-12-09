@@ -64,6 +64,7 @@ function startBoss() {
   bossPending = false;
   enemies = [];
   spawnIn = 1;
+  sfx('sereiaEntra');
 }
 
 // posição e tamanho da Sereia na tela
@@ -90,7 +91,7 @@ function bossUpdate(dt) {
   potions = potions.filter(p => !p.done);
 
   if (!boss) {
-    if (!bossPending && gold >= nextBossAt) bossPending = true;
+    if (!bossPending && gold >= nextBossAt) { bossPending = true; sfx('chefeAviso'); }
     if (bossPending && enemies.length === 0) startBoss();
     return bossPending || !!boss;
   }
@@ -154,6 +155,7 @@ function bossDamage(n) {
   if (!b || b.phase !== 'fight') return;
   b.hp = Math.max(0, b.hp - n);
   b.hurt = 0.25;
+  sfx('chefeDano');
   const g = sereiaGeom();
   floaters.push({ x: g.x + (Math.random() - 0.5) * 60, y: g.y - 40, t: 0, text: '-' + n, col: '#FF6B5A' });
   if (b.hp <= 0) bossDie();
@@ -162,6 +164,7 @@ function bossDamage(n) {
 function bossDie() {
   const b = boss;
   b.phase = 'dying'; b.dyingT = 0; b.pose = 'parada';
+  sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
   blurT = 0; potions = [];
   const g = sereiaGeom();
   // as conchas que sobraram estouram (sem ouro)
@@ -178,6 +181,7 @@ function bossDie() {
 }
 
 function launchPotion() {
+  sfx('pocaoLanca');
   const g = sereiaGeom();
   const P = SEREIA_POSES.arremesso;
   const sx = g.x + (HAND_THROW.x - P.ax) * g.s;
@@ -191,6 +195,7 @@ function launchPotion() {
 }
 
 function potionLanded(p) {
+  sfx('pocaoSplash');
   blurT = BLUR_TIME;
   potionFlash = 0.35;
   splashes.push({ x: p.tx, y: p.ty, t: 0 });
@@ -387,6 +392,7 @@ const LETREIROS = {
   aviso:  { fill: '#3a2f55', fill2: '#2a2140', edge: '#1a1226', line: '#C9A0F0', title: '#E8D4FF', sub: '#C9A0F0', tail: '#241a38' },
   chefe:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#6B2A8A', sub: '#5a3a1a', tail: '#B99A5E' },
   pausa:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#5a2f12', sub: '#5a3a1a', tail: '#B99A5E' },
+  fim:    { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#8a1c14', sub: '#5a3a1a', tail: '#B99A5E' },
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
 function letreiro(title, sub, u, tema, wobble) {
