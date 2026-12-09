@@ -174,6 +174,9 @@ const Som = (() => {
             trombone(c, o, t + 1.0, 247, 233, 0.4, 0.3);
             tom(c, o, t + 1.5, { type: 'sawtooth', f: [220, 185, 110], dur: 1.2, vol: 0.3, a: 0.05, lp: 700, q: 3, vib: [6, 9], sustenta: 0.5 });
         },
+        fantasmaEntra: () => { },                // risada do Capitão Fantasma (só toca se existir o arquivo)
+        maldicao: () => { },                     // golpe + onda da Maldição (só toca se existir o arquivo)
+        capangaEstouro: () => { },               // capanga estourando (só toca se existir o arquivo)
         vitoriaVoz: () => { },                   // só toca se existir assets/audio/sfx/vitoriaVoz.mp3
         fimDeJogoVoz: () => { },                 // só toca se existir assets/audio/sfx/fimDeJogoVoz.mp3
         erro: (c, o, t) => tom(c, o, t, { type: 'triangle', f: [260, 170], dur: 0.1, vol: 0.12 }),

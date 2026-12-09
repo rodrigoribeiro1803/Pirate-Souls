@@ -125,7 +125,7 @@ function popEnemy(t) {
         coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
 
         // concha: estoura em cacos e bolhas (chefes.js)
-        if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx('concha'); } else {
+        if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx(t.kind === 'capanga' && typeof Som !== 'undefined' && Som.temAmostra('capangaEstouro') ? 'capangaEstouro' : 'concha'); } else {
         sfx('estouro');
 
         // pedaços do barril voando

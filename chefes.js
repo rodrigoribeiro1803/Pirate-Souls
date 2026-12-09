@@ -90,7 +90,7 @@ function startBoss() {
   bossPending = false;
   enemies = [];
   spawnIn = 1;
-  if (kind === 'sereia') sfx('sereiaEntra');
+  if (kind === 'sereia') sfx('sereiaEntra'); else sfx('fantasmaEntra');   // (a risada só toca se o arquivo existir)
 }
 
 // posição do Capitão Fantasma na tela
@@ -199,15 +199,16 @@ function spawnBossMinion() {
 }
 
 // Maldição do Capitão Fantasma: uma onda verde varre a tela e TROCA os símbolos de todos os capangas
+function temSom(n) { return typeof Som !== 'undefined' && Som.temAmostra(n); }
 function launchCurse() {
-  sfx('pocaoLanca');
+  sfx(temSom('maldicao') ? 'maldicao' : 'pocaoLanca');
   const g = ghostGeom();
   curses.push({ t: 0, done: false, x: g.x, y: g.y });
   // o ataque também chama reforços
   for (let i = 0; i < 2 && enemies.length < 5; i++) spawnBossMinion();
 }
 function curseHit() {
-  sfx('chefeAviso');
+  if (!temSom('maldicao')) sfx('chefeAviso');
   curseFlash = 0.4; shake = Math.max(shake, 0.18);
   let n = 0;
   for (const e of enemies) {
