@@ -3,7 +3,7 @@
 //  Carregue este arquivo ANTES do game.js
 // ======================================================
 
-const SYMBOL_NAMES = ['coracao', 'espiral', 'raio', 'onda', 'gancho'];
+const SYMBOL_NAMES = ['espiral', 'raio', 'onda', 'gancho'];   // coração tirado (difícil de desenhar); para voltar, inclua 'coracao' aqui
 
 // Caminho de cada símbolo (tirado da própria arte), em coordenadas 0 a 1
 const SYMBOL_PATHS = {
