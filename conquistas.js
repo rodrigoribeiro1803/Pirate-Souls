@@ -261,6 +261,15 @@ function livroGeom() {
   };
 }
 
+// números da página em algarismos romanos (I, II, III...): nessa fonte antiga
+// os números comuns têm alturas diferentes; as letras romanas ficam todas do mesmo tamanho
+function romano(n) {
+  const t = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, l] of t) while (n >= v) { out += l; n -= v; }
+  return out;
+}
+
 // quebra o texto em linhas que cabem na largura
 function livroLinhas(texto, maxW) {
   const out = []; let linha = '';
@@ -311,7 +320,7 @@ function livroPaginaEsq(i, G) {
   if (tw > R.w * 0.86) ts *= R.w * 0.86 / tw;
   uiTxt(nome, R.x + R.w / 2, R.y + R.h * 0.72, ts, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
   if (feita) uiTxt(c.fem ? 'Derrotada!' : 'Derrotado!', R.x + R.w / 2, R.y + R.h * 0.8, ts * 0.75, '#FFD54A', '#2a1a10', FONTE_TXT, 3);
-  uiTxt(String(i * 2 + 1), R.x + R.w / 2, R.y + R.h - 16, 13, '#F6EBC8', '#2a1a10', FONTE_LIVRO, 3);
+  uiTxt(romano(i * 2 + 1), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);   // mesmo estilo das páginas pares
 }
 
 // página direita: a história, escrita a tinta num pedaço de papel antigo sobre o cenário
@@ -353,7 +362,7 @@ function livroPaginaDir(i, G) {
   ctx.fillStyle = feita ? '#3a2410' : '#6a5440';
   linhas.forEach((l, n) => ctx.fillText(l, px + (pw - areaW) / 2, top + n * lh));
   ctx.restore();
-  uiTxt(String(i * 2 + 2), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
+  uiTxt(romano(i * 2 + 2), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
 }
 
 // desenha uma página virando (anchorada na lombada; k = 1 aberta, 0 de lado)
