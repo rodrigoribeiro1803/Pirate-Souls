@@ -99,6 +99,7 @@ function restart() {
     shake = 0; jump = 0;
     coins = []; shownGold = 0; coinBump = 0;
     resetBoss();   // (chefes.js)
+    resetGoldMode();   // (modo-ouro.js)
     capPose = 'idle'; capT = 0; cannonT = 0; balls = []; capQueue = null; capShift = 0; smokes = [];
 }
 restart();
@@ -108,6 +109,7 @@ function button() {
 }
 
 function hit(sym) {
+    if (sym === 'losango') { tryHitGold(); return; }   // moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => e.sym === sym && !e.doomed);
     if (targets.length === 0) return;
     jump = 0.25;
@@ -116,13 +118,15 @@ function hit(sym) {
 
 // estoura um inimigo (chamado quando a bola de canhão chega)
 function popEnemy(t) {
+    if (t.kind === 'moedaOuro') { catchGoldCoin(t); return; }   // acertou a moeda: Modo Ouro!
     if (!enemies.includes(t)) return;
     enemies = enemies.filter(e => e !== t);
         pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
         const pts = 1;                     // 1 ponto por barril
         score += pts; scoreBump = 0.18;
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
-        coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
+        const mult = goldMult();   // Modo Ouro: 2 moedas por inimigo (modo-ouro.js)
+        for (let i = 0; i < mult; i++) coins.push({ sx: t.x + i * 14, sy: t.y - i * 10, t: -Math.random() * 0.12 - i * 0.1 });
 
         // concha: estoura em cacos e bolhas (chefes.js)
         if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx(t.kind === 'capanga' && typeof Som !== 'undefined' && Som.temAmostra('capangaEstouro') ? 'capangaEstouro' : 'concha'); } else {
@@ -210,8 +214,8 @@ function popEnemy(t) {
         }
     }   // fim do else (barril)
 
-    gold += 1;
-    wallet += 1;
+    gold += mult;
+    wallet += mult;
     save('pirateGold', wallet);
     capReact('comemorando', 0.55);          // capitão comemora
     if (boss) bossDamage(1);                // tira vida do chefe
@@ -411,6 +415,7 @@ function update(dt) {
     const speed = boss ? H * 0.08 : H * 0.07 + Math.min(gold, 100) * H * 0.0006;
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
     enemies.forEach(e => e.y += speed * dt);
+    goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
         return true;
@@ -1124,6 +1129,7 @@ function render() {
         else if (e.kind === 'capanga') drawCapanga(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
+    drawGoldCoin();   // moeda do Modo Ouro caindo
     drawBalls(); drawSmokes();
     drawBossFX();
 
@@ -1205,6 +1211,7 @@ function render() {
         ctx.restore();
     }
 
+    drawGoldOverlay();   // tela dourada do Modo Ouro
     ghosts.forEach(g => drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)));
     drawStroke(current, '#E0B341', 1);
 
@@ -1230,6 +1237,7 @@ function render() {
 
     drawPauseButton();
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
+    drawGoldTimer();   // contador do Modo Ouro
 
     if (paused) drawPauseScreen();
     if (over) {
