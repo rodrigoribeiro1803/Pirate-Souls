@@ -13,6 +13,14 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// ---------- Fontes piratas (assets/fonts) ----------
+for (const [nome, arq] of [['Rye', 'rye'], ['New Rocker', 'new-rocker']]) {
+    try {
+        const ff = new FontFace(nome, 'url(assets/fonts/' + arq + '.woff2)');
+        ff.load().then(f => document.fonts.add(f)).catch(() => {});
+    } catch (e) {}
+}
+
 // ---------- Salvamento no aparelho ----------
 function load(key) {
     try { return Number(localStorage.getItem(key)) || 0; } catch (e) { return 0; }
@@ -63,14 +71,17 @@ const DECK_H = 110;
 const COIN_TIME = 0.9;   // tempo da moeda até o baú
 const SHIP_H = DECK_H + 20;   // altura da imagem do navio
 const CAP_H = 150;       // altura do capitão
-const CHEST_H = 100;     // altura do baú
+const CHEST_H = 74;      // altura da imagem do baú (as 2 poses têm o mesmo tamanho)
 
 let state = 'menu';
 let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
 let coins = [], shownGold = 0, coinBump = 0;
 let gold = 0, lives = 3, spawnIn = 1, over = false;
 let shake = 0, jump = 0, clock = 0;
-let best = load('pirateBest');
+let score = 0, shownScore = 0, scoreBump = 0;   // pontos (o ouro é outra coisa: vai para o baú)
+let best = load('pirateBestPts');
+let paused = false;
+let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 let wallet = load('pirateGold');
 let current = [];
 let drawing = false;
@@ -83,6 +94,7 @@ let capQueue = null;             // próxima pose do capitão (ex.: tapando os o
 function restart() {
     enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
     gold = 0; lives = 3; spawnIn = 1; over = false;
+    score = 0; shownScore = 0; scoreBump = 0; paused = false; chestOpenT = 0;
     shake = 0; jump = 0;
     coins = []; shownGold = 0; coinBump = 0;
     resetBoss();   // (chefes.js)
@@ -106,7 +118,9 @@ function popEnemy(t) {
     if (!enemies.includes(t)) return;
     enemies = enemies.filter(e => e !== t);
         pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
-        floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+1' });
+        const pts = 10 * (t.combo || 1);
+        score += pts; scoreBump = 0.18;
+        floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
         coins.push({ sx: t.x, sy: t.y, t: -Math.random() * 0.12 });
 
         // concha: estoura em cacos e bolhas (chefes.js)
@@ -207,7 +221,9 @@ canvas.addEventListener('pointerdown', e => {
         menuTap(e.clientX, e.clientY);
         return;
     }
+    if (paused) { pauseTap(e.clientX, e.clientY); return; }
     if (over) { state = 'menu'; return; }
+    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; drawing = false; current = []; return; }
     drawing = true;
     current = [{ x: e.clientX, y: e.clientY }];
     canvas.setPointerCapture(e.pointerId);
@@ -226,10 +242,74 @@ function endStroke() {
 canvas.addEventListener('pointerup', endStroke);
 canvas.addEventListener('pointercancel', endStroke);
 
+// ---------- Pause ----------
+const PAUSE_BTN = { x: 0, y: 84, r: 17 };   // x é ajustado em baixo (canto direito, abaixo dos corações)
+function pauseButtons() {
+    PAUSE_BTN.x = W - 30;
+    return { resume: { x: W / 2 - 110, y: H * 0.5, w: 220, h: 56 }, menu: { x: W / 2 - 110, y: H * 0.5 + 72, w: 220, h: 56 } };
+}
+function pauseTap(x, y) {
+    const B = pauseButtons();
+    if (inRect(x, y, B.resume)) paused = false;
+    else if (inRect(x, y, B.menu)) { paused = false; state = 'menu'; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true; });
+function drawPauseButton() {
+    PAUSE_BTN.x = W - 30;
+    const b = PAUSE_BTN;
+    ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#C79A5A'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#F6EBC8';
+    ctx.fillRect(b.x - 6, b.y - 7, 4.5, 14); ctx.fillRect(b.x + 1.5, b.y - 7, 4.5, 14);
+}
+function woodButton(r, text) {
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, '#9a6a3a'); g.addColorStop(1, '#6a4020');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
+    rrect(r.x, r.y, r.w, r.h, 12); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(246,235,200,0.35)'; ctx.lineWidth = 2;
+    rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 8); ctx.stroke();
+    ctx.font = '28px "New Rocker", Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#2a1a10'; ctx.lineJoin = 'round';
+    ctx.strokeText(text, r.x + r.w / 2, r.y + r.h / 2 + 1);
+    ctx.fillStyle = '#F6EBC8'; ctx.fillText(text, r.x + r.w / 2, r.y + r.h / 2 + 1);
+}
+function drawPauseScreen() {
+    ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H);
+    letreiro('Pausado', '', 0.5, 'chefe');
+    const B = pauseButtons();
+    woodButton(B.resume, 'Continuar'); woodButton(B.menu, 'Menu');
+    ctx.textBaseline = 'alphabetic';
+}
+
+// ---------- Pontuação grande ao fundo ----------
+function drawBigScore() {
+    const txt = String(Math.round(shownScore));
+    let size = Math.min(W * 0.62, 300);
+    ctx.font = size + 'px Rye, "New Rocker", Georgia, serif';
+    const mw = ctx.measureText(txt).width;
+    if (mw > W * 0.9) size *= W * 0.9 / mw;
+    const k = 1 + scoreBump * 0.35;
+    ctx.save();
+    ctx.translate(W / 2, H * 0.4); ctx.scale(k, k);
+    ctx.font = size + 'px Rye, "New Rocker", Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.2 + scoreBump * 0.35;
+    ctx.lineWidth = size * 0.035; ctx.strokeStyle = '#150c06';
+    ctx.strokeText(txt, 0, 0);
+    ctx.fillStyle = '#F2D58A'; ctx.fillText(txt, 0, 0);
+    ctx.restore(); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+}
+
 // ---------- Atualização ----------
 function update(dt) {
+    if (paused) return;
     clock += dt;
     if (state !== 'play') return;
+    shownScore += (score - shownScore) * Math.min(1, dt * 8); if (Math.abs(score - shownScore) < 0.5) shownScore = score;
+    scoreBump = Math.max(0, scoreBump - dt); chestOpenT = Math.max(0, chestOpenT - dt);
 
     pops.forEach(p => p.t += dt);
     pops = pops.filter(p => p.t < 0.4);
@@ -263,7 +343,7 @@ function update(dt) {
     coins = coins.filter(c => {
         if (c.t >= COIN_TIME) {
             if (shownGold < gold) shownGold++;
-            coinBump = 0.12;
+            coinBump = 0.12; chestOpenT = 0.32;
             return false;
         }
         return true;
@@ -297,10 +377,10 @@ function update(dt) {
 
     if (lives <= 0) {
         over = true;
-        shownGold = gold;
-        if (gold > best) {
-            best = gold;
-            save('pirateBest', best);
+        shownGold = gold; shownScore = score;
+        if (score > best) {
+            best = score;
+            save('pirateBestPts', best);
         }
     }
 }
@@ -400,7 +480,7 @@ function cannonShoot(targets) {
     capReact('acendendo', CANNON_LIT + 0.05);
     capQueue = { at: CANNON_LIT, pose: 'tampando', secs: CANNON_FIRE + 0.1 };
     targets.forEach((t, i) => {
-        t.doomed = true;
+        t.doomed = true; t.combo = targets.length;   // vários de uma vez valem mais
         balls.push({ target: t, t: -(CANNON_LIT + i * 0.07), dur: BALL_TIME, done: false });
     });
 }
@@ -430,8 +510,13 @@ const FOAM_SHOW = 36;          // quantos pixels de espuma aparecem na frente do
 const DECK_STAND = 0.37;       // onde os pés pisam no convés (0 = topo da imagem, 1 = base)
 const capImg = new Image();
 capImg.src = 'assets/images/capitao.png';
-const chestImg = new Image();
-chestImg.src = encodeURI('assets/images/bau do tesouro.png');
+const chestOld = new Image();
+chestOld.src = encodeURI('assets/images/bau do tesouro.png');      // baú antigo (usado até existirem os novos)
+const chestNew = new Image(); chestNew.src = 'assets/images/bau-parado.png';
+const chestRecv = new Image(); chestRecv.src = 'assets/images/bau-recebendo.png';
+const CHEST_MOUTH = 0.55;       // altura da boca do baú (0 = chão, 1 = topo) onde as moedas caem
+let chestImg = chestOld;       // vira o baú novo assim que ele carrega
+chestNew.onload = () => { chestImg = chestNew; };
 
 const ok = img => img.complete && img.naturalWidth > 0;
 
@@ -629,18 +714,20 @@ function chestPos() {
 // ponto onde as moedas caem (boca do baú)
 function chestTarget() {
     const cp = chestPos();
-    return { x: cp.x, y: cp.base - CHEST_H * 0.7 };
+    return { x: cp.x, y: cp.base - CHEST_H * CHEST_MOUTH };
 }
 
 function drawChest() {
     const cp = chestPos();
-    const k = 1 + coinBump * 1.2;
+    const recv = chestOpenT > 0 && ok(chestRecv) && chestImg === chestNew;
+    const k = 1 + coinBump * (recv ? 0.5 : 1.2);
     ctx.save();
     ctx.translate(cp.x, cp.base);
     ctx.scale(k, k);
     if (ok(chestImg)) {
-        const w = CHEST_H * (chestImg.naturalWidth / chestImg.naturalHeight);
-        ctx.drawImage(chestImg, -w / 2, -CHEST_H, w, CHEST_H);
+        const im = recv ? chestRecv : chestImg;
+        const w = CHEST_H * (im.naturalWidth / im.naturalHeight);
+        ctx.drawImage(im, -w / 2, -CHEST_H, w, CHEST_H);
     } else {
         ctx.fillStyle = '#9a6a3a';
         ctx.strokeStyle = '#3b2a1a';
@@ -827,7 +914,7 @@ function drawMenuStats() {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.font = 'bold 18px sans-serif';
-    if (best > 0) outlined('Recorde: ' + best + ' de ouro', W / 2, H - 64);
+    if (best > 0) outlined('Recorde: ' + best + ' pontos', W / 2, H - 64);
     const txt = String(wallet);
     const tw = ctx.measureText(txt).width;
     const startX = W / 2 - (28 + tw) / 2;
@@ -895,28 +982,32 @@ function drawMenuBackground() {
 }
 
 function drawMenu() {
-    drawMenuBackground();
-
-    const L = menuLayout();
-
-    // logo (balançando de leve)
-    const bob = Math.sin(clock * 2) * 5;
-    if (ok(logoImg)) {
-        ctx.drawImage(logoImg, L.logo.x, L.logo.y + bob, L.logo.w, L.logo.h);
+    if (typeof mapMenuDraw === 'function') {
+        mapMenuDraw();   // menu em forma de mapa do tesouro (menu-mapa.js)
     } else {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = 'bold ' + Math.min(W * 0.12, 60) + 'px Georgia, serif';
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = '#3b2a1a';
-        ctx.strokeText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
-        ctx.fillStyle = '#E0B341';
-        ctx.fillText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
-    }
+        drawMenuBackground();
 
-    drawMenuButton(L.play, 'Jogar', null, true);
-    drawMenuButton(L.shop, 'Loja', 'loja', false);
-    drawMenuButton(L.settings, 'Configurações', 'config', false);
+        const L = menuLayout();
+
+        // logo (balançando de leve)
+        const bob = Math.sin(clock * 2) * 5;
+        if (ok(logoImg)) {
+            ctx.drawImage(logoImg, L.logo.x, L.logo.y + bob, L.logo.w, L.logo.h);
+        } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold ' + Math.min(W * 0.12, 60) + 'px Georgia, serif';
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#3b2a1a';
+            ctx.strokeText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
+            ctx.fillStyle = '#E0B341';
+            ctx.fillText('Pirate Souls', W / 2, L.logo.y + L.logo.h / 2 + bob);
+        }
+
+        drawMenuButton(L.play, 'Jogar', null, true);
+        drawMenuButton(L.shop, 'Loja', 'loja', false);
+        drawMenuButton(L.settings, 'Configurações', 'config', false);
+    }
     drawMenuStats();
 
     if (state === 'shop') {
@@ -954,10 +1045,14 @@ function drawMenu() {
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
     if (state === 'menu') {
-        const L = menuLayout();
-        if (inRect(x, y, L.play)) { restart(); state = 'play'; }
-        else if (inRect(x, y, L.shop)) state = 'shop';
-        else if (inRect(x, y, L.settings)) state = 'settings';
+        let alvo = null;
+        if (typeof mapMenuHit === 'function') alvo = mapMenuHit(x, y);
+        else {
+            const L = menuLayout();
+            alvo = inRect(x, y, L.play) ? 'play' : inRect(x, y, L.shop) ? 'shop' : inRect(x, y, L.settings) ? 'settings' : null;
+        }
+        if (alvo === 'play') { restart(); state = 'play'; }
+        else if (alvo) state = alvo;
         return;
     }
     const P = panelRect();
@@ -984,6 +1079,7 @@ function render() {
 
     drawBackground();
     drawBossBackground();   // fundo da Sereia (chefes.js)
+    if (state === 'play') drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
     drawFoam();
     drawSereia();
@@ -1100,8 +1196,10 @@ function render() {
         }
     }
 
+    drawPauseButton();
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
 
+    if (paused) drawPauseScreen();
     if (over) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(0, 0, W, H);
@@ -1110,8 +1208,8 @@ function render() {
         ctx.font = '32px sans-serif';
         ctx.fillText('Fim de jogo', W / 2, H / 2 - 30);
         ctx.font = '20px sans-serif';
-        ctx.fillText('Ouro da partida: ' + gold, W / 2, H / 2 + 6);
-        ctx.fillText('Recorde: ' + best, W / 2, H / 2 + 34);
+        ctx.fillText('Pontos: ' + score, W / 2, H / 2 + 6);
+        ctx.fillText('Ouro: ' + gold + '   •   Recorde: ' + best, W / 2, H / 2 + 34);
         ctx.font = '16px sans-serif';
         ctx.fillText('Toque para voltar ao menu', W / 2, H / 2 + 68);
     }

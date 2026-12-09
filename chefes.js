@@ -7,6 +7,7 @@
 // ---------- Ajustes (mexa aqui para equilibrar) ----------
 const BOSS_MIN = 40;         // o chefe aparece depois de um número ALEATÓRIO de estouros,
 const BOSS_MAX = 90;         // sorteado entre esses dois valores (vale para o 1º e para os próximos)
+const BOSS_POINTS = 500;       // pontos por derrotar o chefe
 const BOSS_REWARD = 15;      // moedas de prêmio ao derrotar
 const SEREIA_HP = 24;        // vida da Sereia (cada concha destruída tira 1)
 const BOSS_ENTRY = 2.4;      // segundos da entrada com o fundo girando
@@ -31,6 +32,7 @@ const HAND_THROW = { x: 454, y: 185 };      // pose "arremesso"
 
 // ---------- Estado ----------
 let boss = null;             // chefe ativo (ou null)
+let warnStart = -1;           // quando o aviso 'Algo se aproxima' começou
 let bossPending = false;     // hora do chefe: barris pararam, esperando a tela limpar
 let nextBossAt = 0;
 let potions = [];            // poções voando
@@ -166,7 +168,7 @@ function bossDie() {
   for (const e of enemies) { pops.push({ x: e.x, y: e.y, t: 0 }); shellBurst(e); }
   enemies = [];
   // prêmio: chuva de moedas direto para o baú
-  gold += BOSS_REWARD; wallet += BOSS_REWARD; save('pirateGold', wallet);
+  score += BOSS_POINTS; gold += BOSS_REWARD; wallet += BOSS_REWARD; save('pirateGold', wallet);
   for (let i = 0; i < BOSS_REWARD; i++) {
     coins.push({ sx: g.x + (Math.random() - 0.5) * 120, sy: g.y + (Math.random() - 0.5) * 80, t: -0.3 - i * 0.08 });
   }
@@ -368,39 +370,78 @@ function drawBossFX() {
   }
 }
 
-// texto grande com contorno
-function bossText(text, x, y, size, col) {
-  ctx.font = 'bold ' + size + 'px Georgia, serif';
+// texto grande com contorno (fonte pirata New Rocker, carregada no game.js)
+function bossText(text, x, y, size, col, stroke) {
+  ctx.font = size + 'px "New Rocker", Georgia, serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(5, size * 0.16);
-  ctx.strokeStyle = '#2a1a24';
+  ctx.strokeStyle = stroke || '#2a1a24';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = col || '#F6EBC8';
   ctx.fillText(text, x, y);
 }
 
-function bossBanner(title, sub, u, col) {
-  if (u < 0 || u > 1) return;
-  const sc = easeBack(u / 0.15);
-  const a = u > 0.8 ? (1 - u) / 0.2 : 1;
+// letreiro: faixa de pergaminho com pontas em V que se abre, balança e fecha
+const LETREIROS = {
+  aviso:  { fill: '#3a2f55', fill2: '#2a2140', edge: '#1a1226', line: '#C9A0F0', title: '#E8D4FF', sub: '#C9A0F0', tail: '#241a38' },
+  chefe:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#6B2A8A', sub: '#5a3a1a', tail: '#B99A5E' },
+  vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
+};
+function letreiro(title, sub, u, tema, wobble) {
+  if (u <= 0 || u >= 1) return;
+  const T = LETREIROS[tema] || LETREIROS.chefe;
+  const openU = easeBack(u / 0.18);
+  const closeU = u > 0.84 ? (1 - u) / 0.16 : 1;
+  const size = Math.min(W * 0.095, 40);
   ctx.save();
-  ctx.globalAlpha = a;
-  ctx.translate(W / 2, H * 0.42);
-  ctx.scale(sc, sc);
-  const size = Math.min(W * 0.1, 44);
-  bossText(title, 0, 0, size, col);
-  if (sub) bossText(sub, 0, size * 1.1, size * 0.5, '#F6EBC8');
+  ctx.font = size + 'px "New Rocker", Georgia, serif';
+  const tw = ctx.measureText(title).width;
+  const w = Math.min(Math.max(tw + 110, 240), W - 16);
+  const h = size * 1.55 + (sub ? size * 0.62 : 0) + 20;
+  ctx.globalAlpha = closeU;
+  ctx.translate(W / 2, H * 0.34);
+  ctx.rotate(Math.sin(clock * (wobble ? 3 : 1.2)) * (wobble ? 0.018 : 0.006) - 0.012);
+  ctx.scale(Math.max(0.01, openU), Math.max(0.01, openU) * closeU);
+  const bw = w - 44, x0 = -bw / 2, y0 = -h / 2;
+  // pontas em V, atrás
+  for (const side of [-1, 1]) {
+    const ox = side * bw / 2, ex = side * (w / 2);
+    ctx.beginPath();
+    ctx.moveTo(ox, y0 + 14); ctx.lineTo(ex, y0 + 14);
+    ctx.lineTo(ex - side * 18, y0 + 14 + h / 2); ctx.lineTo(ex, y0 + 14 + h);
+    ctx.lineTo(ox, y0 + 14 + h); ctx.closePath();
+    ctx.fillStyle = T.tail; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = T.edge; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  // faixa principal
+  const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+  g.addColorStop(0, T.fill); g.addColorStop(1, T.fill2);
+  ctx.fillStyle = g; ctx.strokeStyle = T.edge; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.rect(x0, y0, bw, h); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = T.line; ctx.lineWidth = 2; ctx.globalAlpha = closeU * 0.8;
+  ctx.strokeRect(x0 + 7, y0 + 7, bw - 14, h - 14);
+  ctx.globalAlpha = closeU;
+  // texto
+  const ty = sub ? -size * 0.28 : 0;
+  ctx.font = size + 'px "New Rocker", Georgia, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillText(title, 2, ty + 3);
+  ctx.fillStyle = T.title; ctx.fillText(title, 0, ty);
+  if (sub) {
+    ctx.font = size * 0.5 + 'px "New Rocker", Georgia, serif';
+    ctx.fillStyle = T.sub; ctx.fillText(sub, 0, size * 0.78);
+  }
   ctx.restore();
 }
 
 // barra de vida e avisos (por cima de tudo, menos o "fim de jogo")
 function drawBossUI() {
   if (bossPending && !boss) {
-    const k = 0.6 + 0.4 * Math.sin(clock * 6);
-    ctx.globalAlpha = k;
-    bossText('Algo se aproxima...', W / 2, H * 0.4, Math.min(W * 0.075, 32), '#C9A0F0');
-    ctx.globalAlpha = 1;
-  }
+    if (warnStart < 0) warnStart = clock;
+    const wt = clock - warnStart;
+    letreiro('Algo se aproxima...', 'o mar está agitado', Math.min(wt / 3.4, 0.8), 'aviso', true);   // fica aberto até a Sereia chegar
+  } else warnStart = -1;
 
   // névoa roxa enquanto está embaçado
   if (blurMix > 0.02 || potionFlash > 0) {
@@ -449,8 +490,8 @@ function drawBossUI() {
   ctx.restore();
 
   // letreiros
-  if (b.phase === 'entry' || b.t < 3.2) bossBanner('Sereia Traiçoeira', 'Cuidado com a poção!', (b.t - 1.0) / 2.2, '#E8B4F0');
-  if (b.phase === 'dying') bossBanner('Sereia derrotada!', '+' + BOSS_REWARD + ' de ouro', (b.dyingT - 0.4) / 2.2, '#F2C14E');
+  if (b.phase === 'entry' || b.t < 3.4) letreiro('Sereia Traiçoeira', 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
+  if (b.phase === 'dying') letreiro('Sereia derrotada!', '+' + BOSS_REWARD + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
