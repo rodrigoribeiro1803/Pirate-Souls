@@ -294,6 +294,20 @@ const Som = (() => {
     // iPhone: o áudio só liga depois do primeiro toque na tela
     // iPhone: o áudio só liga depois de um toque "de verdade" (soltar o dedo), e o botão lateral de
     // silenciar também cala o Web Audio. Os dois truques abaixo resolvem isso.
+    // iPhone: cada faixa de música só pode tocar depois de ter sido "ligada" por um toque seu.
+    // Então, no primeiro toque, ligamos as três (mudas) e pausamos as que não são a atual.
+    let faixasLiberadas = false;
+    function liberarFaixas() {
+        if (faixasLiberadas || !ac) return;
+        faixasLiberadas = true;
+        ['menu', 'jogo', 'chefe'].forEach(n => {
+            const f = faixa(n);
+            if (f.falhou) return;
+            ligaNo(f);
+            if (f.g) f.g.gain.value = 0;
+            f.el.play().then(() => { if (tocando !== n) f.el.pause(); }).catch(() => { faixasLiberadas = false; });
+        });
+    }
     let mudoEl = null;
     function destravar() {
         const c = criar(); if (!c) return;
@@ -318,6 +332,7 @@ const Som = (() => {
         if (c.state !== 'running') c.resume().catch(() => { });
         // toca um instante de silêncio (truque do iOS)
         try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) { }
+        liberarFaixas();
         if (c.state === 'running' && !destravado) { destravado = true; tocarMusicaPendente(); }
         else if (!destravado) c.resume().then(() => { if (c.state === 'running' && !destravado) { destravado = true; tocarMusicaPendente(); } }).catch(() => { });
     }
@@ -410,5 +425,7 @@ const Som = (() => {
 
     function temAmostra(nome) { const b = amostras[nome]; return !!b && b !== 'nao'; }
 
-    return { vibrar, ligarVibracao, temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
+    function estadoMusica() { return { querendo, tocando, tocandoAgora: Object.keys(faixas).filter(k => faixas[k].el && !faixas[k].el.paused), falhou: Object.keys(faixas).filter(k => faixas[k].falhou) }; }
+
+    return { estadoMusica, vibrar, ligarVibracao, temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
 })();
