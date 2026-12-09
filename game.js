@@ -327,6 +327,8 @@ chestImg.src = encodeURI('assets/images/bau do tesouro.png');
 const ok = img => img.complete && img.naturalWidth > 0;
 
 function drawBackground() {
+    // fundo animado (fundo-mar.js): céu, lua, nuvens e mar em movimento
+    if (drawSeaBackground(ctx, W, H, clock)) return;
     if (bgImg.complete && bgImg.naturalWidth) {
         // fundo parado, preenchendo a tela toda
         const s = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
@@ -509,14 +511,17 @@ function drawShip() {
     const top = H - DECK_H;
     const sx = shake > 0 ? Math.sin(clock * 70) * (shake / 0.35) * 7 : 0;
     ctx.save();
-    ctx.translate(sx, 0);
+    ctx.translate(sx, Math.sin(clock * 1.6) * 3);               // o barco sobe e desce nas ondas
+    ctx.translate(W / 2, H);
+    ctx.rotate(Math.sin(clock * 1.2) * 0.012);                  // e balança de leve
+    ctx.translate(-W / 2, -H);
 
     const jy = jump > 0 ? Math.sin((jump / 0.25) * Math.PI) * 14 : 0;
     const m = shipMetrics();
 
     // 1) navio (fundo)
     if (ok(shipImg)) {
-        ctx.drawImage(shipImg, -8, H - m.h, W + 16, m.h);
+        ctx.drawImage(shipImg, -8, H - m.h, W + 16, m.h + 16);   // +16: não deixa fresta embaixo quando balança
     } else {
         drawDeckShape(top);
     }
@@ -527,7 +532,13 @@ function drawShip() {
     // 3) capitão (na frente de tudo, com os pés no convés)
     if (ok(capImg)) {
         const w = CAP_H * (capImg.naturalWidth / capImg.naturalHeight);
-        ctx.drawImage(capImg, W / 2 - w / 2, m.deckY - CAP_H - jy, w, CAP_H);
+        // respirando: estica e encolhe de leve a partir dos pés
+        const br = 1 + Math.sin(clock * 2.6) * 0.012;
+        ctx.save();
+        ctx.translate(W / 2, m.deckY - jy);
+        ctx.scale(1 / br, br);
+        ctx.drawImage(capImg, -w / 2, -CAP_H, w, CAP_H);
+        ctx.restore();
     } else {
         drawCaptainShape(top, jy);
     }
