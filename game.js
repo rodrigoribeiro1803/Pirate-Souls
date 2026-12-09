@@ -416,6 +416,9 @@ function update(dt) {
         return true;
     });
 
+    // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
+    if (score > best) { best = score; save('pirateBestPts', best); }
+
     if (lives <= 0) {
         over = true;
         setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
