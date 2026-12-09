@@ -33,7 +33,17 @@ const CONQ_CHEFES = [
     fundo: 'fundo-sereia-base.jpg',
     historia: 'Nas noites calmas, um canto doce atravessa a névoa perto dos recifes. Quem escuta esquece o leme, esquece o próprio nome e segue a luz da sua lanterna até as pedras. Poucos voltaram para contar. Enquanto canta, ela lança poções e chama as conchas do fundo do mar. Se ouvir essa melodia... tape os ouvidos. O sorriso é doce, mas os dentes são de tubarão.'
   },
-]
+  {
+    id: 'caranguejo', nome: 'Caranguejo Guardião', img: 'caranguejo-parado.png', cx: 0.5, cy: 0.33, r: 0.22,
+    fundo: 'fundo-caranguejo-base.jpg',
+    historia: 'Numa caverna escondida sob as ondas, um caranguejo ganancioso guarda o maior tesouro dos sete mares. Cada moeda perdida por um navio afundado acaba grudada na sua carapaça. Ele não luta: corre, se esconde e se tranca como um cofre. Encontrá-lo é raro... e quem for rápido sai com os bolsos cheios de ouro.'
+  },
+  {
+    id: 'tubarao', nome: 'Tubarão Acorrentado', img: 'tubarao-parado.png', cx: 0.36, cy: 0.42, r: 0.24,
+    fundo: 'fundo-tubarao-base.jpg',
+    historia: 'Dizem que ele perdeu o olho na luta contra um navio inteiro, e que as correntes no seu corpo são da âncora que tentou prendê-lo. Não adiantou. Desde então, ele patrulha o cemitério de navios, onde os ossos de quem o enfrentou viraram peixes que nadam para ele. Quando a água fica vermelha... é hora de rezar.'
+  },
+];
 
 const conqImgs = {};
 for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-perola-negra']) {

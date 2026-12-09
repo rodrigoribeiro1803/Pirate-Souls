@@ -21,6 +21,34 @@ const CAPANGA_TILE = 38;     // tamanho do símbolo no escudo do capanga
 const CAPANGA_SHIELD = 0.085; // altura do centro do escudo (fração da altura, a partir do centro da imagem) — ajuste se trocar a imagem
 const CAPANGA_SHIELD_X = -0.05; // posição do escudo na horizontal (fração da largura)
 
+// ---------- Caranguejo Guardião (chefe do tesouro: raro, não ataca, foge com o tempo) ----------
+const CARANG_CHANCE = 0.2;    // chance de o chefe sorteado ser o Caranguejo (os outros dividem o resto)
+const CARANG_HP = 20;         // vida (cada moedinha estourada tira 1)
+const CARANG_TEMPO = 25;      // segundos até ele fugir com o tesouro
+const CARANG_REWARD = 50;     // moedas ao derrotar
+const CARANG_POR_MOEDINHA = 3;   // moedas por moedinha estourada (em vez de 1)
+const CARANG_CASCO = [5, 8];  // a cada quantos segundos ele se esconde na carapaça (sorteado)
+const CARANG_CASCO_DUR = 2;   // quanto tempo fica escondido (imune)
+const CARANG_SPAWN = 0.75;    // segundos entre uma moedinha e outra
+const MOEDINHA_W = 112;       // largura da imagem da moedinha (com braços e pernas)
+const MOEDINHA_TILE = 32;     // tamanho do símbolo na moedinha
+const MOEDINHA_FACE = { x: 0.05, y: -0.11 };  // centro da face da moeda, a partir do meio da imagem (fração da largura/altura)
+
+// ---------- Tubarão Acorrentado (bote que engole os esqueletos e cospe de volta) ----------
+const TUBARAO_HP = 32;        // vida (o mais resistente dos chefes)
+const BOTE_INTERVALO = [4.5, 6];   // segundos entre um bote e outro (sorteado)
+const BOTE_IDA_E_VOLTA = true;     // depois de atravessar, ele volta pelo outro lado em outra fileira
+const CUSPE_MULTIPLICA = 2;        // cada esqueleto engolido volta como 2
+const CURA_POR_MORDIDA = 1;        // vida que ele recupera por esqueleto engolido
+const TUB_W0 = 1068;          // largura da pose 'parado' (referência de escala)
+const TUB_COMPR = { parado: 1068, preparando: 1100, bote: 1200 };   // comprimento do corpo em cada imagem (deixa o tubarão do mesmo tamanho em todas)
+const BOTE_TEMPO = 0.9;       // segundos atravessando a tela
+const BOTE_FAIXA = 85;        // altura (px) da faixa que ele engole no bote
+const CUSPIR_DEPOIS = 2;      // segundos até cuspir de volta o que engoliu
+const PEIXE_W = 130;          // largura do esqueleto de peixe
+const PEIXE_TILE = 32;        // tamanho do símbolo nas costelas
+const PEIXE_FACE = { x: -0.005, y: 0.047 };   // centro do espaço do símbolo (fração da largura/altura a partir do meio) — ajuste se trocar a imagem
+
 // ---------- Imagens ----------
 function bossImg(name) { const i = new Image(); i.src = 'assets/images/' + name; return i; }
 const SEREIA_POSES = {
@@ -41,6 +69,15 @@ const maldicaoImg = bossImg('maldicao-onda.png');   // opcional: sem o arquivo, 
 const capangaImg = bossImg('capanga.png');    // opcional: sem o arquivo, desenha um capanga provisório
 const potionImg = bossImg('pocao.png');
 const shellImg = bossImg('concha.png');
+const CARANG_POSES = { parado: bossImg('caranguejo-parado.png'), fugindo: bossImg('caranguejo-fugindo.png'), fechado: bossImg('caranguejo-fechado.png') };
+const TUB_POSES = { parado: bossImg('tubarao-parado.png'), preparando: bossImg('tubarao-preparando.png'), bote: bossImg('tubarao-bote.png') };
+const peixeImg = bossImg('esqueleto-peixe.png');   // opcional: sem o arquivo, desenha um esqueleto provisório
+const CARANG_W0 = 893;       // largura da pose 'parado' (referência de escala)
+const moedinhaImg = bossImg('moeda-perninhas.png');   // opcional: sem o arquivo, desenha uma moeda com perninhas
+const moedinhaImg2 = bossImg('moeda-perninhas-2.png'); // 2º passo da corrida (troca com o 1º)
+const moedinhaCorrida = bossImg('moeda-corrida.png');   // animação de corrida: 10 quadros lado a lado (usada se existir)
+const CORRIDA_QUADROS = 10;
+const CORRIDA_FACE = { x: 0.053, y: -0.135 };            // centro da face em cada quadro, a partir do meio do quadro
 // onde fica a poção na mão (nas imagens originais)
 const POTION_IN_HAND = { x: 63, y: 47 };    // pose "preparando"
 const HAND_THROW = { x: 454, y: 185 };      // pose "arremesso"
@@ -75,22 +112,26 @@ const easeBack = u => { u = Math.min(Math.max(u, 0), 1); const c = 1.70158; retu
 // sorteia o chefe (?boss=fantasma ou ?boss=sereia no endereço força um deles, para teste)
 function pickBossKind() {
   const m = /[?&]boss=(\w+)/.exec(location.search);
-  if (m && (m[1] === 'fantasma' || m[1] === 'sereia')) return m[1];
-  return Math.random() < 0.5 ? 'sereia' : 'fantasma';
+  if (m && ['fantasma', 'sereia', 'caranguejo', 'tubarao'].includes(m[1])) return m[1];
+  if (Math.random() < CARANG_CHANCE) return 'caranguejo';
+  const outros = ['sereia', 'fantasma', 'tubarao'];
+  return outros[Math.floor(Math.random() * outros.length)];
 }
 function startBoss() {
   const kind = pickBossKind();
-  const hp = kind === 'fantasma' ? GHOST_HP : SEREIA_HP;
+  const hp = kind === 'fantasma' ? GHOST_HP : kind === 'caranguejo' ? CARANG_HP : kind === 'tubarao' ? TUBARAO_HP : SEREIA_HP;
   boss = {
     kind: kind, phase: 'entry', t: 0,
     hp: hp, max: hp, shownHp: 0, trail: 0,
-    pose: kind === 'fantasma' ? 'parado' : 'parada', poseT: 0, atkIn: 3.5,
-    hurt: 0, dyingT: 0, outT: 0, spawnIn: 1
+    pose: kind === 'sereia' ? 'parada' : 'parado', poseT: 0, atkIn: 3.5,
+    hurt: 0, dyingT: 0, outT: 0, spawnIn: 1,
+    tempo: CARANG_TEMPO, cascoIn: CARANG_CASCO[0], fleeT: 0, fugiu: false,
+    vermelho: 0, bote: null, engolidos: []
   };
   bossPending = false;
   enemies = [];
   spawnIn = 1;
-  if (kind === 'sereia') sfx('sereiaEntra'); else sfx('fantasmaEntra');   // (a risada só toca se o arquivo existir)
+  if (kind === 'sereia') sfx('sereiaEntra'); else if (kind === 'caranguejo') sfx('caranguejoEntra'); else if (kind === 'tubarao') sfx('tubaraoEntra'); else sfx('fantasmaEntra');   // (a risada só toca se o arquivo existir)
 }
 
 // posição do Capitão Fantasma na tela
@@ -100,7 +141,25 @@ function ghostGeom() {
   const bob = Math.sin(boss.t * 1.8) * 8;
   return { s: s, x: W / 2 + sway, y: 118 + 430 * s + bob, bottom: 118 + 700 * s };
 }
-function bossGeom() { return boss.kind === 'fantasma' ? ghostGeom() : sereiaGeom(); }
+function bossGeom() { return boss.kind === 'fantasma' ? ghostGeom() : boss.kind === 'caranguejo' ? carangGeom() : boss.kind === 'tubarao' ? tubGeom() : sereiaGeom(); }
+
+// posição do Tubarão no alto da tela (nadando de um lado para o outro)
+function tubGeom() {
+  const w = Math.min(W * 0.62, 260), s = w / TUB_W0, h = 845 * s;
+  const sway = Math.sin(boss.t * 0.8) * Math.min(W * 0.16, 70);
+  const bob = Math.sin(boss.t * 1.7) * 7;
+  const y = 120 + h / 2;
+  return { s: s, w: w, h: h, x: W / 2 + sway, y: y + bob, bottom: y + h / 2 };
+}
+
+// posição do Caranguejo: anda de lado de um canto ao outro (caranguejo anda de lado!)
+function carangGeom() {
+  const w = Math.min(W * 0.62, 270), s = w / CARANG_W0, h = 568 * s;
+  const sway = Math.sin(boss.t * 1.3) * Math.min(W * 0.2, 90);
+  const bob = Math.abs(Math.sin(boss.t * 7)) * -4;                 // passinhos
+  const y = 118 + h / 2;
+  return { s: s, w: w, h: h, x: W / 2 + sway, y: y + bob, bottom: y + h / 2 };
+}
 
 // posição e tamanho da Sereia na tela
 function sereiaGeom() {
@@ -141,7 +200,13 @@ function bossUpdate(dt) {
   const b = boss;
   b.t += dt;
   b.hurt = Math.max(0, b.hurt - dt);
+  if (b.kind === 'tubarao') {             // água vermelha: sobe no bote, volta devagar
+    const alvo = b.phase === 'fight' && (b.pose === 'preparando' || b.pose === 'bote') ? 1 : 0;
+    b.vermelho += (alvo - b.vermelho) * Math.min(1, dt * (alvo ? 4 : 1.2));
+  }
   enemies.forEach(e => { if (e.born !== undefined) e.born += dt; });
+  moedinhasFugindo(dt);
+  enemies.forEach(e => { if (e.vx && !e.doomed) { e.x += e.vx * dt; if (e.x < 34 || e.x > W - 34) { e.vx *= -1; e.x = Math.min(W - 34, Math.max(34, e.x)); } } });   // moedinhas correndo de lado
 
   if (b.phase === 'entry') {
     b.shownHp = b.trail = b.max * Math.min(1, Math.max(0, (b.t - 0.6) / 1.2));
@@ -150,6 +215,8 @@ function bossUpdate(dt) {
     b.shownHp += (b.hp - b.shownHp) * Math.min(1, dt * 10);
     b.trail += (b.hp - b.trail) * Math.min(1, dt * 2);
 
+    if (b.kind === 'caranguejo') { carangFight(b, dt); return true; }
+    if (b.kind === 'tubarao') { tubFight(b, dt); return true; }
     // ciclo de ataque: parada -> preparando (aviso) -> ataque
     const gh = b.kind === 'fantasma';
     const P0 = gh ? 'parado' : 'parada', P2 = gh ? 'ataque' : 'arremesso';
@@ -170,6 +237,11 @@ function bossUpdate(dt) {
       spawnBossMinion();
       b.spawnIn = 1.9 - (1 - b.hp / b.max) * 0.6;
     }
+  } else if (b.phase === 'flee') {           // Caranguejo fugindo com o tesouro
+    b.fleeT += dt;
+    b.shownHp += (b.hp - b.shownHp) * Math.min(1, dt * 10);
+    for (const e of enemies) if (!e.fugindo) moedinhaFoge(e, e.y, 1);   // as moedinhas fogem junto com ele
+    if (b.fleeT >= 2.4) { b.phase = 'out'; b.outT = 0; enemies = []; }
   } else if (b.phase === 'dying') {
     b.dyingT += dt;
     b.shownHp += (0 - b.shownHp) * Math.min(1, dt * 10);
@@ -187,14 +259,164 @@ function bossUpdate(dt) {
   return true;
 }
 
+// moedinha que chegou ao chão (ou quando o Caranguejo foge): vira e sai correndo pela borda mais perto
+const MOEDINHA_FUGA_VEL = 300;   // px por segundo correndo
+function moedinhaFoge(e, chao, dir) {
+  if (e.fugindo) return;
+  e.doomed = true;                                    // não pode mais ser acertada
+  e.fugindo = { dir: dir || (e.x < W / 2 ? -1 : 1), t: 0, chao: chao, poeira: 0 };
+  e.vx = 0;
+  if (!dir) {                                          // (quando o Caranguejo foge, todas vão juntas, sem aviso)
+    floaters.push({ x: e.x, y: chao - 40, t: 0, text: 'Fugiu!', col: '#F6EBC8' });
+    sfx('apito');
+  }
+}
+function moedinhasFugindo(dt) {
+  for (const e of enemies) {
+    const f = e.fugindo;
+    if (!f) continue;
+    f.t += dt;
+    const arranque = Math.min(1, f.t / 0.25);          // pega impulso
+    e.x += f.dir * MOEDINHA_FUGA_VEL * arranque * dt;
+    e.y += (f.chao - e.y) * Math.min(1, dt * 10);       // desce até o chão
+    f.poeira -= dt;
+    if (f.poeira <= 0) {                                // nuvenzinhas de poeira atrás
+      f.poeira = 0.07;
+      debris.push({ x: e.x - f.dir * 26, y: e.y + 34, vx: -f.dir * (30 + Math.random() * 40), vy: -15 - Math.random() * 25, g: 0,
+        rot: 0, vr: 0, dw: 12 + Math.random() * 10, dh: 0, col: 'rgba(245,228,190,0.75)', round: true, life: 0.45, t: 0 });
+    }
+  }
+  enemies = enemies.filter(e => !e.fugindo || (e.x > -80 && e.x < W + 80));
+}
+
+// luta do Tubarão: nada -> mostra os dentes (aviso) -> BOTE atravessando a tela -> cospe de volta o que engoliu
+function tubFight(b, dt) {
+  if (b.pose === 'parado') {
+    b.atkIn -= dt;
+    if (b.atkIn <= 0) { b.pose = 'preparando'; b.poseT = 0; sfx('chefeAviso'); }
+  } else if (b.pose === 'preparando') {
+    b.poseT += dt;
+    if (b.poseT >= 1.1) tubBote(b);
+  } else if (b.pose === 'bote') {
+    const B = b.bote;
+    B.t += dt;
+    const u = Math.min(1, B.t / BOTE_TEMPO);
+    const ida = B.dir > 0 ? u : 1 - u;
+    B.x = -B.w * 0.6 + (W + B.w * 1.2) * ida;                        // atravessa (ida: esquerda -> direita; volta: direita -> esquerda)
+    // engole o que estiver na frente da boca, dentro da faixa
+    const boca = B.x + B.dir * B.w * 0.42;
+    for (const e of enemies) {
+      if (e.doomed || Math.abs(e.y - B.y) > BOTE_FAIXA) continue;
+      const naBoca = B.dir > 0 ? (e.x < boca && e.x > boca - B.w * 0.5) : (e.x > boca && e.x < boca + B.w * 0.5);
+      if (naBoca) {
+        e.doomed = true; e.engolido = true;
+        b.engolidos.push({ sym: e.sym });
+        pops.push({ x: e.x, y: e.y, t: 0, rot: 0 });
+        sfx('mordida');
+        if (CURA_POR_MORDIDA > 0 && (B.dir < 0 || !BOTE_IDA_E_VOLTA) && b.hp < b.max) {   // engolir dá vida para ele (só na última passada: a volta)
+          b.hp = Math.min(b.max, b.hp + CURA_POR_MORDIDA);
+          floaters.push({ x: e.x, y: e.y - 30, t: 0, text: '+' + CURA_POR_MORDIDA, col: '#7CF07A' });
+        }
+      }
+    }
+    enemies = enemies.filter(e => !e.engolido);
+    if (u >= 1) {
+      if (B.dir > 0 && BOTE_IDA_E_VOLTA) { tubBote(b, -1); return; }   // volta pelo outro lado
+      b.pose = 'parado'; b.atkIn = BOTE_INTERVALO[0] + Math.random() * (BOTE_INTERVALO[1] - BOTE_INTERVALO[0]);
+      b.cospeIn = b.engolidos.length ? CUSPIR_DEPOIS : 0; b.voltaT = 0;
+    }
+  }
+  if (b.voltaT !== undefined) b.voltaT += dt;
+  // cospe de volta, com símbolos novos (um de cada vez, em leque)
+  if (b.cospeIn > 0) {
+    b.cospeIn -= dt;
+    if (b.cospeIn <= 0 && b.engolidos.length) {
+      shake = Math.max(shake, 0.2);
+      sfx('pocaoSplash');
+      const g = tubGeom();
+      floaters.push({ x: g.x, y: g.bottom, t: 0, text: 'Ptui!', col: '#FF8A7A' });
+      b.cuspir = Math.min(8, b.engolidos.length * CUSPE_MULTIPLICA);   // volta em dobro (no máximo 8)
+      b.cuspidos = 0; b.cuspeT = 0;
+      b.engolidos = [];
+    }
+  }
+  if (b.cuspir > 0) {
+    b.cuspeT -= dt;
+    if (b.cuspeT <= 0) {
+      const g = tubGeom(), n = b.cuspidos;
+      const col = n % 3, lin = Math.floor(n / 3);
+      enemies.push({
+        x: W * (0.2 + col * 0.3) + (lin % 2 ? 1 : -1) * W * 0.06,     // 3 por fileira, espalhados
+        y: g.bottom - 10 + lin * 68,                                  // fileiras bem separadas
+        sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+        seed: Math.random() * 6.28, kind: 'peixe', born: 0
+      });
+      sfx('mordida');
+      b.cuspidos++; b.cuspir--; b.cuspeT = 0.14;
+    }
+  }
+  // esqueletos nascem perto dele
+  b.spawnIn -= dt;
+  if (b.pose !== 'bote' && b.spawnIn <= 0 && enemies.length < 6) {
+    spawnBossMinion();
+    b.spawnIn = 1.45 - (1 - b.hp / b.max) * 0.5;
+  }
+}
+function tubBote(b, dir) {
+  dir = dir || 1;
+  b.pose = 'bote'; b.poseT = 0;
+  // mira na faixa com mais esqueletos (na volta, evita a mesma fileira da ida)
+  const antes = b.bote ? b.bote.y : null;
+  const alvos = enemies.filter(e => !e.doomed && e.y > 170 && e.y < H * 0.62 && (dir > 0 || antes === null || Math.abs(e.y - antes) > BOTE_FAIXA));   // (não passa por cima do capitão)
+  let y = alvos.length ? alvos[Math.floor(Math.random() * alvos.length)].y : H * (0.4 + Math.random() * 0.15);
+  let melhor = -1;
+  for (const e of alvos) { const n = alvos.filter(o => Math.abs(o.y - e.y) < BOTE_FAIXA).length; if (n > melhor) { melhor = n; y = e.y; } }
+  const w = Math.min(W * 0.85, 360);
+  b.bote = { t: 0, x: dir > 0 ? -w : W + w, y: y, w: w, dir: dir };
+  shake = Math.max(shake, 0.25);
+  sfx('bote');
+}
+
+// luta do Caranguejo: relógio de areia, esconde na carapaça, solta moedinhas
+function carangFight(b, dt) {
+  b.tempo -= dt;
+  if (b.tempo <= 0) { carangFoge(); return; }
+  if (b.pose === 'fechado') {
+    b.poseT += dt;
+    if (b.poseT >= CARANG_CASCO_DUR) { b.pose = 'parado'; b.cascoIn = CARANG_CASCO[0] + Math.random() * (CARANG_CASCO[1] - CARANG_CASCO[0]); }
+  } else {
+    b.cascoIn -= dt;
+    if (b.cascoIn <= 0) {
+      b.pose = 'fechado'; b.poseT = 0;
+      sfx('casco');
+      const g = carangGeom();
+      floaters.push({ x: g.x, y: g.y - 30, t: 0, text: 'Escondeu!', col: '#F2C14E' });
+    }
+  }
+  b.spawnIn -= dt;
+  if (b.spawnIn <= 0 && enemies.length < 8) {
+    spawnBossMinion();
+    b.spawnIn = CARANG_SPAWN;
+  }
+}
+function carangFoge() {
+  const b = boss;
+  b.phase = 'fleeStart'; b.phase = 'flee'; b.fleeT = 0; b.pose = 'fugindo'; b.fugiu = true;
+  sfx('apitoBaixo');
+  const g = carangGeom();
+  b.fleeX = g.x;
+}
+
 function spawnBossMinion() {
   const g = bossGeom();
+  const cr = boss.kind === 'caranguejo';
   enemies.push({
-    x: 40 + Math.random() * (W - 80),
+    x: cr ? Math.min(W - 40, Math.max(40, g.x + (Math.random() - 0.5) * g.w * 0.8)) : 40 + Math.random() * (W - 80),
     y: g.bottom - 20,
+    vx: cr ? (Math.random() - 0.5) * 70 : 0,
     sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
     seed: Math.random() * 6.28,
-    kind: boss.kind === 'fantasma' ? 'capanga' : 'concha', born: 0
+    kind: boss.kind === 'fantasma' ? 'capanga' : cr ? 'moedinha' : boss.kind === 'tubarao' ? 'peixe' : 'concha', born: 0
   });
 }
 
@@ -223,6 +445,12 @@ function curseHit() {
 function bossDamage(n) {
   const b = boss;
   if (!b || b.phase !== 'fight') return;
+  if (b.kind === 'caranguejo' && b.pose === 'fechado') {      // escondido na carapaça: imune
+    const g = carangGeom();
+    floaters.push({ x: g.x + (Math.random() - 0.5) * 60, y: g.y - 40, t: 0, text: 'Plin!', col: '#D8D8D8' });
+    sfx('erro');
+    return;
+  }
   b.hp = Math.max(0, b.hp - n);
   b.hurt = 0.25;
   sfx('chefeDano');
@@ -234,19 +462,21 @@ function bossDamage(n) {
 function bossDie() {
   const b = boss;
   conqChefe(b.kind);   // conquista do chefe (conquistas.js)
-  b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'fantasma' ? 'parado' : 'parada';
+  b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'sereia' ? 'parada' : 'parado'; b.bote = null;
   sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
   blurT = 0; potions = []; curses = []; curseFlash = 0;
   const g = bossGeom();
   // as conchas / capangas que sobraram estouram (sem ouro)
-  for (const e of enemies) { pops.push({ x: e.x, y: e.y, t: 0 }); shellBurst(e); }
+  for (const e of enemies) { pops.push({ x: e.x, y: e.y, t: 0 }); if (e.kind === 'moedinha') coinBurst(e); else if (e.kind === 'peixe') boneBurst(e); else shellBurst(e); }
+  b.engolidos = []; b.cospeIn = 0;
   enemies = [];
   // prêmio: chuva de moedas direto para o baú
-  score += BOSS_POINTS; gold += BOSS_REWARD; wallet += BOSS_REWARD; save('pirateGold', wallet);
-  for (let i = 0; i < BOSS_REWARD; i++) {
+  const premio = bossPremio();
+  score += BOSS_POINTS; gold += premio; wallet += premio; save('pirateGold', wallet);
+  for (let i = 0; i < premio; i++) {
     coins.push({ sx: g.x + (Math.random() - 0.5) * 120, sy: g.y + (Math.random() - 0.5) * 80, t: -0.3 - i * 0.08 });
   }
-  floaters.push({ x: g.x, y: g.y - 70, t: 0, text: '+' + BOSS_REWARD, col: '#E0B341' });
+  floaters.push({ x: g.x, y: g.y - 70, t: 0, text: '+' + premio, col: '#E0B341' });
   shake = 0.2;
   capReact('comemorando', 2.4);   // capitão comemora a vitória
 }
@@ -280,6 +510,33 @@ function potionLanded(p) {
     });
   }
   floaters.push({ x: p.tx, y: p.ty - 30, t: 0, text: 'Visão turva!', col: '#C9A0F0' });
+}
+
+function bossPremio() { return boss && boss.kind === 'caranguejo' ? CARANG_REWARD : BOSS_REWARD; }
+
+// moedinha estourando: faíscas douradas
+function coinBurst(t) {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2, v = 100 + Math.random() * 220;
+    debris.push({
+      x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140,
+      rot: 0, vr: 0, dw: 6 + Math.random() * 7, dh: 0,
+      col: Math.random() < 0.6 ? '#FFD54A' : '#FFF3B0', round: true, life: 0.8, t: 0
+    });
+  }
+}
+
+// esqueleto de peixe estourando: ossinhos voando
+function boneBurst(t) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2, v = 100 + Math.random() * 220;
+    debris.push({
+      x: t.x, y: t.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 130,
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 16,
+      dw: 12 + Math.random() * 10, dh: 3 + Math.random() * 3,
+      col: Math.random() < 0.5 ? '#EFE6D2' : '#D8CBB0', life: 0.75, t: 0
+    });
+  }
 }
 
 // concha estourando: cacos rosa e bolhas
@@ -413,13 +670,172 @@ function drawCapanga(e) {
   ctx.restore();
 }
 
+// moedinha com perninhas (inimigo do Caranguejo)
+function drawMoedinha(e) {
+  const sc = e.born !== undefined ? easeBack(e.born / 0.35) : 1;
+  const w = MOEDINHA_W;
+  const temFolha = ok(moedinhaCorrida);
+  const temImg = temFolha || ok(moedinhaImg);
+  const qw = temFolha ? moedinhaCorrida.naturalWidth / CORRIDA_QUADROS : 0;
+  const h = temFolha ? w * moedinhaCorrida.naturalHeight / qw : temImg ? w * moedinhaImg.naturalHeight / moedinhaImg.naturalWidth : w;
+  const face = temFolha ? CORRIDA_FACE : MOEDINHA_FACE;
+  ctx.save();
+  const f = e.fugindo;
+  const ritmo = f ? 18 : 10;                                            // fugindo: perninhas bem mais rápidas
+  ctx.translate(e.x, e.y + Math.abs(Math.sin(clock * ritmo + e.seed)) * (f ? -9 : -4));   // pulinhos correndo
+  if (f) {
+    ctx.rotate(f.dir * 0.22 + Math.sin(clock * ritmo) * 0.05);           // inclina para a frente, apressada
+    ctx.scale(sc * f.dir, sc);                                          // vira para o lado em que foge
+    // tremidinha de susto no começo
+    if (f.t < 0.2) ctx.translate(Math.sin(f.t * 120) * 3, 0);
+  } else {
+    ctx.rotate(Math.sin(clock * 10 + e.seed) * 0.08);
+    ctx.scale(sc, sc);
+  }
+  if (temFolha) {                                          // 10 quadros de corrida em loop
+    const q = Math.floor(clock * (f ? 22 : 13) + e.seed * 5) % CORRIDA_QUADROS;
+    ctx.drawImage(moedinhaCorrida, q * qw, 0, qw, moedinhaCorrida.naturalHeight, -w / 2, -h / 2, w, h);
+  } else if (temImg) {
+    const passo = ok(moedinhaImg2) && Math.floor(clock * (f ? 14 : 8) + e.seed * 3) % 2 === 1;   // alterna os 2 passos: corrida
+    ctx.drawImage(passo ? moedinhaImg2 : moedinhaImg, -w / 2, -h / 2, w, h);
+  } else {
+    // moedinha provisória (código) até existir assets/images/moeda-perninhas.png
+    const r = w * 0.42, pa = Math.sin(clock * 14 + e.seed) * 6;
+    ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-r * 0.4, r * 0.8); ctx.lineTo(-r * 0.5 + pa, r * 1.35);
+    ctx.moveTo(r * 0.4, r * 0.8); ctx.lineTo(r * 0.5 - pa, r * 1.35); ctx.stroke();
+    ctx.fillStyle = '#E0B341'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#B07A1E'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(-r * 0.25, -r * 0.62, 3, 0, 7); ctx.arc(r * 0.25, -r * 0.62, 3, 0, 7); ctx.fill();
+  }
+  if (f && f.dir < 0) ctx.scale(-1, 1);   // desvira só o símbolo (não fica espelhado)
+  drawSymbolTile(e.sym, (f && f.dir < 0 ? -1 : 1) * w * face.x, h * face.y + (temImg ? 0 : 4), MOEDINHA_TILE);
+  ctx.restore();
+}
+
+// esqueleto de peixe (inimigo do Tubarão): nada balançando
+function drawPeixe(e) {
+  const sc = e.born !== undefined ? easeBack(e.born / 0.35) : 1;
+  const w = PEIXE_W;
+  const temImg = ok(peixeImg);
+  const h = temImg ? w * peixeImg.naturalHeight / peixeImg.naturalWidth : w * 0.55;
+  ctx.save();
+  ctx.translate(e.x + Math.sin(clock * 2.2 + e.seed) * 10, e.y);
+  ctx.rotate(Math.sin(clock * 4 + e.seed) * 0.08);
+  ctx.scale(sc, sc);
+  if (temImg) {
+    ctx.drawImage(peixeImg, -w / 2, -h / 2, w, h);
+  } else {
+    // esqueleto provisório (código) até existir assets/images/esqueleto-peixe.png
+    const ab = Math.sin(clock * 8 + e.seed) * 6;
+    ctx.strokeStyle = '#2a1a10'; ctx.fillStyle = '#EFE6D2'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-w * 0.5, -h * 0.35 + ab); ctx.lineTo(-w * 0.3, 0); ctx.lineTo(-w * 0.5, h * 0.35 + ab); ctx.closePath(); ctx.fill(); ctx.stroke();   // rabo
+    ctx.beginPath(); ctx.moveTo(-w * 0.3, 0); ctx.lineTo(w * 0.22, 0); ctx.stroke();                                                                          // espinha
+    for (let i = 0; i < 4; i++) { const x = -w * 0.18 + i * w * 0.1; ctx.beginPath(); ctx.moveTo(x, -h * 0.32); ctx.quadraticCurveTo(x + 6, 0, x, h * 0.32); ctx.stroke(); }   // costelas
+    ctx.beginPath(); ctx.ellipse(w * 0.32, 0, w * 0.17, h * 0.36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();                                              // cabeça
+    ctx.fillStyle = '#E0302A'; ctx.beginPath(); ctx.arc(w * 0.36, -h * 0.08, 4, 0, 7); ctx.fill();
+  }
+  drawSymbolTile(e.sym, w * PEIXE_FACE.x, h * PEIXE_FACE.y, PEIXE_TILE);
+  ctx.restore();
+}
+
+// o bote: tubarão atravessando a tela de lado, por cima de tudo
+function drawTubaraoBote() {
+  const b = boss;
+  if (!b || b.kind !== 'tubarao' || b.pose !== 'bote' || !b.bote) return;
+  const im = TUB_POSES.bote, B = b.bote;
+  if (!ok(im)) return;
+  const iw = B.w * im.naturalWidth / TUB_COMPR.bote, ih = iw * im.naturalHeight / im.naturalWidth;
+  ctx.save(); ctx.translate(B.x, B.y + Math.sin(B.t * 20) * 3);
+  if (B.dir < 0) ctx.scale(-1, 1);                    // na volta, nada virado para a esquerda
+  ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  ctx.restore();
+}
+
+// Tubarão Acorrentado
+function drawTubarao() {
+  const b = boss;
+  if (b.phase === 'entry' && b.t < 1.0) return;
+  const g = tubGeom();
+  // no bote ele atravessa a tela de lado (não aparece lá em cima)
+  if (b.pose === 'bote') return;   // (o bote é desenhado por cima dos esqueletos: drawTubaraoBote)
+  const im = TUB_POSES[b.pose] || TUB_POSES.parado;
+  if (!ok(im)) return;
+  let x = g.x, y = g.y, alpha = 1, rot = 0;
+  if (b.phase === 'entry') y -= (1 - bossEase((b.t - 1.0) / 1.2)) * 360;              // desce nadando
+  if (b.voltaT !== undefined && b.voltaT < 0.6 && b.phase === 'fight') {                 // volta do bote: surge de novo
+    alpha = b.voltaT / 0.6; y -= (1 - bossEase(b.voltaT / 0.6)) * 80;
+  }
+  if (b.pose === 'preparando') x += Math.sin(clock * 50) * 2.5;                           // treme: aviso!
+  if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * (b.hurt / 0.25);
+  if (b.phase === 'dying' || b.phase === 'out') {                                         // vira de barriga e afunda
+    const d = b.phase === 'out' ? 2.6 + b.outT : b.dyingT;
+    rot = Math.min(d / 0.8, 1) * Math.PI; y += d * d * 20; alpha = Math.max(0, 1 - d / 3);
+  }
+  const s = g.w / TUB_COMPR.parado * (TUB_COMPR.parado / (TUB_COMPR[b.pose] || TUB_COMPR.parado));
+  const iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(pulse, pulse);
+  if (b.pose === 'preparando') {                       // aviso: brilho vermelho pulsando
+    const k = 0.5 + 0.5 * Math.sin(b.poseT * 18), r = Math.max(iw, ih) * (0.55 + k * 0.1);
+    const gr = ctx.createRadialGradient(0, 0, 4, 0, 0, r);
+    gr.addColorStop(0, 'rgba(255,60,50,0.45)'); gr.addColorStop(1, 'rgba(255,60,50,0)');
+    ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+  }
+  ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  ctx.restore();
+}
+
+// Caranguejo Guardião
+function drawCaranguejo() {
+  const b = boss;
+  if (b.phase === 'entry' && b.t < 1.0) return;
+  const im = CARANG_POSES[b.pose] || CARANG_POSES.parado;
+  if (!ok(im)) return;
+  const g = carangGeom();
+  let x = g.x, y = g.y, alpha = 1, rot = 0, flip = 1;
+  if (b.phase === 'entry') x = -g.w + (g.x + g.w) * bossEase((b.t - 1.0) / 1.2);   // entra andando de lado
+  if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * (b.hurt / 0.25);
+  if (b.phase === 'flee' || (b.phase === 'out' && b.fugiu)) {                      // corre para fora da tela
+    const d = b.phase === 'out' ? 2.4 + b.outT : b.fleeT;
+    x = (b.fleeX || g.x) + d * d * 120; y = g.y + Math.abs(Math.sin(d * 14)) * -6;
+    if (Math.random() < 0.35) debris.push({ x: x - g.w * 0.3, y: g.bottom - 10, vx: -60, vy: -20, g: 0, rot: 0, vr: 0, dw: 14 + Math.random() * 10, dh: 0, col: 'rgba(240,220,170,0.7)', round: true, life: 0.5, t: 0 });
+  } else if (b.phase === 'dying' || b.phase === 'out') {                           // vira de barriga para cima e afunda
+    const d = b.phase === 'out' ? 2.6 + b.outT : b.dyingT;
+    rot = Math.min(d / 0.6, 1) * Math.PI; y += d * d * 18; alpha = Math.max(0, 1 - d / 3);
+    if (Math.random() < 0.25) coinBurst({ x: x + (Math.random() - 0.5) * g.w * 0.6, y: y });
+  }
+  const s = g.w / im.naturalWidth * (b.pose === 'parado' ? 1 : (im.naturalWidth / CARANG_W0));
+  const iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y + (g.h - ih) / 2);   // pés sempre na mesma altura, qualquer pose
+  ctx.rotate(rot); ctx.scale(pulse * flip, pulse);
+  ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  if (b.pose === 'fechado') {             // brilho metálico de "cofre trancado"
+    const k = 0.5 + 0.5 * Math.sin(clock * 10);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = alpha * (0.15 + k * 0.15);
+    ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+}
+
 // fundo do chefe por cima do fundo normal
 function drawBossBackground() {
   if (!boss) return;
-  const gh = boss.kind === 'fantasma';
-  if (gh ? !fantasmaBackgroundReady() : !sereiaBackgroundReady()) return;
+  const gh = boss.kind === 'fantasma', cr = boss.kind === 'caranguejo', tb = boss.kind === 'tubarao';
+  const pronto = cr ? (typeof caranguejoBackgroundReady === 'function' && caranguejoBackgroundReady())
+    : tb ? (typeof tubaraoBackgroundReady === 'function' && tubaraoBackgroundReady())
+    : gh ? fantasmaBackgroundReady() : sereiaBackgroundReady();
+  if (!pronto) return;
   const b = boss;
-  const desenha = (e) => gh ? drawFantasmaBackground(ctx, W, H, b.t, e) : drawSereiaBackground(ctx, W, H, b.t, e);
+  const desenha = (e) => cr ? drawCaranguejoBackground(ctx, W, H, b.t, e) : tb ? drawTubaraoBackground(ctx, W, H, b.t, e, b.vermelho) : gh ? drawFantasmaBackground(ctx, W, H, b.t, e) : drawSereiaBackground(ctx, W, H, b.t, e);
   if (b.phase === 'out') {
     ctx.globalAlpha = Math.max(0, 1 - b.outT / 1.0);
     desenha(1);
@@ -464,6 +880,8 @@ function drawSereia() {
   const b = boss;
   if (!b) return;
   if (b.kind === 'fantasma') { drawFantasma(); return; }
+  if (b.kind === 'caranguejo') { drawCaranguejo(); return; }
+  if (b.kind === 'tubarao') { drawTubarao(); return; }
   if (b.phase === 'entry' && b.t < 1.2) return;
   const P = SEREIA_POSES[b.pose];
   if (!ok(P.img)) return;
@@ -504,6 +922,7 @@ function drawSereia() {
 
 // poções no ar e respingos (por cima das conchas)
 function drawBossFX() {
+  drawTubaraoBote();
   for (const cu of curses) {          // onda verde varrendo a tela
     const u = cu.t / 1.0;
     ctx.save();
@@ -570,6 +989,8 @@ const LETREIROS = {
   pausa:  { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#5a2f12', sub: '#5a3a1a', tail: '#B99A5E' },
   fim:    { fill: '#E6D3A0', fill2: '#CFB67A', edge: '#2a1a10', line: '#8a5a2a', title: '#8a1c14', sub: '#5a3a1a', tail: '#B99A5E' },
   fantasma:{ fill: '#D5E6C6', fill2: '#A9C79C', edge: '#14221a', line: '#3f6a4a', title: '#1f5a34', sub: '#2f4a38', tail: '#86A98A' },
+  sangue: { fill: '#C9C2B4', fill2: '#9E968A', edge: '#1a0c0c', line: '#7a1a16', title: '#8a1414', sub: '#3a2420', tail: '#7f776c' },
+  tesouro:{ fill: '#F6D77A', fill2: '#D9A33A', edge: '#2a1a10', line: '#8a5a14', title: '#8a1c14', sub: '#5a3a1a', tail: '#B8841E' },
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
 function letreiro(title, sub, u, tema, wobble) {
@@ -577,10 +998,11 @@ function letreiro(title, sub, u, tema, wobble) {
   const T = LETREIROS[tema] || LETREIROS.chefe;
   const openU = easeBack(u / 0.18);
   const closeU = u > 0.84 ? (1 - u) / 0.16 : 1;
-  const size = Math.min(W * 0.095, 40);
+  let size = Math.min(W * 0.095, 40);
   ctx.save();
   ctx.font = size + 'px "New Rocker", Georgia, serif';
-  const tw = ctx.measureText(title).width;
+  let tw = ctx.measureText(title).width;
+  if (tw + 110 > W - 16) { size *= (W - 126) / tw; ctx.font = size + 'px "New Rocker", Georgia, serif'; tw = ctx.measureText(title).width; }   // título longo: letra menor para caber
   const w = Math.min(Math.max(tw + 110, 240), W - 16);
   const h = size * 1.55 + (sub ? size * 0.62 : 0) + 20;
   ctx.globalAlpha = closeU;
@@ -672,15 +1094,44 @@ function drawBossUI() {
   ctx.restore();
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
-  bossText(b.kind === 'fantasma' ? 'Capitão Fantasma' : 'Sereia Traiçoeira', W / 2, by + bh + 20, 16, '#F6EBC8');
+  bossText(b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : 'Sereia Traiçoeira', W / 2, by + bh + 20, 16, '#F6EBC8');
   ctx.restore();
+  if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + 44, alpha);
 
   // letreiros
   if (b.phase === 'entry' || b.t < 3.4) {
     if (b.kind === 'fantasma') letreiro('Capitão Fantasma', 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
+    else if (b.kind === 'caranguejo') letreiro('Caranguejo Guardião', 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
+    else if (b.kind === 'tubarao') letreiro('Tubarão Acorrentado', 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
     else letreiro('Sereia Traiçoeira', 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
   }
-  if (b.phase === 'dying') letreiro(b.kind === 'fantasma' ? 'Capitão derrotado!' : 'Sereia derrotada!', '+' + BOSS_REWARD + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  if (b.phase === 'dying') letreiro(b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  if (b.phase === 'flee') letreiro('Ele fugiu!', 'e levou o resto do tesouro', (b.fleeT - 0.1) / 2.3, 'fim');
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+// relógio de areia do Caranguejo (abaixo do nome): o tempo até ele fugir
+function drawAmpulheta(b, y, alpha) {
+  const frac = Math.max(0, Math.min(1, b.tempo / CARANG_TEMPO));
+  const urg = b.tempo < 6;                       // últimos segundos: fica vermelho e treme
+  const w = Math.min(W * 0.5, 200), h = 14, x = (W - w) / 2 + (urg ? Math.sin(clock * 40) * 1.5 : 0);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // ampulheta desenhada
+  const ax = x - 18, ay = y;
+  ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax - 8, ay - 11); ctx.lineTo(ax + 8, ay - 11); ctx.lineTo(ax, ay); ctx.lineTo(ax + 8, ay + 11); ctx.lineTo(ax - 8, ay + 11); ctx.lineTo(ax, ay); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#E0A82E';
+  ctx.beginPath(); ctx.moveTo(ax - 6 * frac, ay - 9 * frac + 0); ctx.lineTo(ax + 6 * frac, ay - 9 * frac); ctx.lineTo(ax, ay - 1); ctx.closePath(); ctx.fill();          // areia em cima
+  ctx.beginPath(); ctx.moveTo(ax - 7 * (1 - frac), ay + 10); ctx.lineTo(ax + 7 * (1 - frac), ay + 10); ctx.lineTo(ax, ay + 10 - 9 * (1 - frac)); ctx.closePath(); ctx.fill();   // embaixo
+  ctx.fillStyle = '#2a1a10'; ctx.fillRect(ax - 10, ay - 13, 20, 3); ctx.fillRect(ax - 10, ay + 10, 20, 3);
+  // barra de areia
+  ctx.fillStyle = '#3b2a1a'; rrect(x - 3, y - h / 2 - 3, w + 6, h + 6, 8); ctx.fill();
+  ctx.fillStyle = '#1d1410'; rrect(x, y - h / 2, w, h, 6); ctx.fill();
+  ctx.fillStyle = urg ? '#E0533A' : '#E0B341';
+  if (frac > 0.01) { rrect(x, y - h / 2, w * frac, h, 6); ctx.fill(); }
+  ctx.restore();
+  bossText(Math.ceil(b.tempo) + 's', x + w + 22, y + 1, 15, urg ? '#FF8A6A' : '#F6EBC8');
 }

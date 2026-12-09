@@ -125,10 +125,12 @@ function popEnemy(t) {
         const pts = 1;                     // 1 ponto por barril
         score += pts; scoreBump = 0.18;
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
-        const mult = goldMult();   // Modo Ouro: 2 moedas por inimigo (modo-ouro.js)
+        const mult = goldMult() * (t.kind === 'moedinha' ? CARANG_POR_MOEDINHA : 1);   // Modo Ouro: x2 (modo-ouro.js); moedinha do Caranguejo: x3
         for (let i = 0; i < mult; i++) coins.push({ sx: t.x + i * 14, sy: t.y - i * 10, t: -Math.random() * 0.12 - i * 0.1 });
 
         // concha: estoura em cacos e bolhas (chefes.js)
+        if (t.kind === 'peixe') { boneBurst(t); sfx('ossos'); } else
+        if (t.kind === 'moedinha') { coinBurst(t); if (typeof Som !== 'undefined') for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 60); } else
         if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx(t.kind === 'capanga' && typeof Som !== 'undefined' && Som.temAmostra('capangaEstouro') ? 'capangaEstouro' : 'concha'); } else {
         sfx('estouro');
 
@@ -415,9 +417,10 @@ function update(dt) {
     // velocidade de queda: começa calma e sobe devagar (para de subir em 100 acertos)
     const speed = boss ? H * 0.08 : H * 0.07 + Math.min(gold, 100) * H * 0.0006;
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
-    enemies.forEach(e => e.y += speed * dt);
+    enemies.forEach(e => { if (!e.fugindo) e.y += speed * dt; });   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
+        if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
         if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
         return true;
     });
@@ -1136,6 +1139,8 @@ function render() {
     for (const e of enemies) {
         if (e.kind === 'concha') drawShell(e);
         else if (e.kind === 'capanga') drawCapanga(e);
+        else if (e.kind === 'moedinha') drawMoedinha(e);
+        else if (e.kind === 'peixe') drawPeixe(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
     drawGoldCoin();   // moeda do Modo Ouro caindo

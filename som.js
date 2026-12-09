@@ -209,6 +209,35 @@ const Som = (() => {
             ruido(c, o, t, { f: [1200], dur: 0.05, vol: 0.2, q: 1.5 });
             tom(c, o, t + 0.05, { type: 'triangle', f: [420, 700, 380], dur: 0.2, vol: 0.12, vib: [20, 20] });
         },
+        // Tubarão Acorrentado
+        tubaraoEntra: (c, o, t) => {             // rosnado grave subindo + "splash"
+            tom(c, o, t, { type: 'sawtooth', f: [55, 80, 50], dur: 1.2, vol: 0.32, a: 0.05, lp: 380, q: 2, vib: [5, 6] });
+            tom(c, o, t, { type: 'sine', f: [41, 36], dur: 1.2, vol: 0.4, a: 0.05 });
+            ruido(c, o, t + 0.9, { tipo: 'lowpass', f: [2600, 300], dur: 0.5, vol: 0.45 });
+        },
+        bote: (c, o, t) => {                     // "VUUUSH" da água sendo cortada
+            ruido(c, o, t, { f: [400, 2600, 500], dur: 0.7, vol: 0.55, q: 1.2 });
+            tom(c, o, t, { type: 'sawtooth', f: [70, 45], dur: 0.6, vol: 0.2, lp: 300 });
+        },
+        mordida: (c, o, t) => {                  // "NHAC!"
+            ruido(c, o, t, { tipo: 'lowpass', f: [1800, 200], dur: 0.12, vol: 0.5 });
+            tom(c, o, t, { type: 'square', f: [180, 70], dur: 0.1, vol: 0.22, lp: 1200 });
+        },
+        ossos: (c, o, t) => {                    // esqueleto quebrando: "tlec-tlec" de ossinhos
+            for (let i = 0; i < 4; i++) tom(c, o, t + i * 0.035, { type: 'triangle', f: [1200 + Math.random() * 800, 600], dur: 0.04, vol: 0.2 });
+            ruido(c, o, t, { f: [2200], dur: 0.06, vol: 0.25, q: 2 });
+        },
+        // Caranguejo Guardião
+        caranguejoEntra: (c, o, t) => {          // "tlec-tlec-tlec" de patinhas + cascata de moedas
+            for (let i = 0; i < 6; i++) tom(c, o, t + i * 0.08, { type: 'triangle', f: [1400, 900], dur: 0.03, vol: 0.18 });
+            [84, 88, 91, 96, 100].forEach((n, i) => tom(c, o, t + 0.5 + i * 0.06, { type: 'square', f: [nota(n)], dur: 0.12, vol: 0.07, lp: 5000 }));
+            S.boing(c, o, t + 0.35);
+        },
+        casco: (c, o, t) => {                    // se trancou na carapaça: "clanc" metálico
+            tom(c, o, t, { type: 'square', f: [620, 300], dur: 0.12, vol: 0.18, lp: 2500 });
+            tom(c, o, t, { type: 'sine', f: [1900], dur: 0.35, vol: 0.08 });
+            ruido(c, o, t, { tipo: 'highpass', f: [3000], dur: 0.06, vol: 0.2 });
+        },
         // conquistas e livro dos chefes
         conquistas: (c, o, t) => {               // abriu a tela de conquistas: "plin-plin-plin" subindo + brilho de prato
             [72, 76, 79, 84].forEach((n, i) => xilofone(c, o, t + i * 0.07, n, 0.26, 0.4));
