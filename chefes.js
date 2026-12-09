@@ -233,6 +233,7 @@ function bossDamage(n) {
 
 function bossDie() {
   const b = boss;
+  conqChefe(b.kind);   // conquista do chefe (conquistas.js)
   b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'fantasma' ? 'parado' : 'parada';
   sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
   blurT = 0; potions = []; curses = []; curseFlash = 0;

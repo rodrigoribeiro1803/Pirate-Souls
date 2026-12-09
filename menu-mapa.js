@@ -348,29 +348,86 @@ function mapaLogo() {
     ctx.restore();
 }
 
-// ---------- ouro e recorde: escritos a tinta no pergaminho, abaixo do logo (sem caixa, sem sobrepor nada) ----------
+// ---------- ouro, conquistas e recorde: uma faixa abaixo do logo ----------
+// [ coroa + recorde ]  ( troféu )  [ moeda + ouro ]
+function mapaEtiqueta(x, y, w, h) {                     // plaquinha de pergaminho com borda de tinta
+    ctx.save();
+    ctx.fillStyle = 'rgba(60,35,15,0.25)'; rrect(x + 1, y + 3, w, h, h / 2); ctx.fill();   // sombra
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#F3E3B8'); g.addColorStop(1, '#DCC28A');
+    ctx.fillStyle = g; ctx.strokeStyle = '#5a3416'; ctx.lineWidth = 2.5;
+    rrect(x, y, w, h, h / 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,52,22,0.35)'; ctx.lineWidth = 1;
+    rrect(x + 3.5, y + 3.5, w - 7, h - 7, (h - 7) / 2); ctx.stroke();
+    ctx.restore();
+}
+// posição da faixa: dx, dy = deslocamento (em pixels da imagem do mapa) a partir do lugar padrão, logo abaixo do logo
+// -> para mudar, use o modo ajuste (?ajustar) e arraste a faixa
+const MAPA_STATS = { dx: 0, dy: -12 };
+let mapaStatsRect = null;
+// coroa dourada = recorde (se existir assets/images/icone-recorde.png, usa a imagem)
+const recordeImg = new Image(); recordeImg.src = 'assets/images/icone-recorde.png';
+function mapaCoroa(x, y, s) {
+    if (mapaOk(recordeImg)) {   // mantém a proporção da imagem (cabe num quadrado s x s)
+        const k = s * 1.1 / Math.max(recordeImg.naturalWidth, recordeImg.naturalHeight), iw = recordeImg.naturalWidth * k, ih = recordeImg.naturalHeight * k;
+        ctx.drawImage(recordeImg, x - iw / 2, y - ih / 2, iw, ih); return;
+    }
+    const w = s, h = s * 0.72, l = x - w / 2, t = y - h / 2;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(l, t + h * 0.3);                    // ponta esquerda
+    ctx.lineTo(l + w * 0.27, t + h * 0.58);
+    ctx.lineTo(l + w * 0.5, t);                    // ponta do meio
+    ctx.lineTo(l + w * 0.73, t + h * 0.58);
+    ctx.lineTo(l + w, t + h * 0.3);                // ponta direita
+    ctx.lineTo(l + w * 0.9, t + h);
+    ctx.lineTo(l + w * 0.1, t + h);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, t, 0, t + h);
+    g.addColorStop(0, '#FFE07A'); g.addColorStop(1, '#D49A1E');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(42,26,16,0.6)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(l + w * 0.12, t + h * 0.8); ctx.lineTo(l + w * 0.88, t + h * 0.8); ctx.stroke();   // faixa da coroa
+    for (const [px, py, c] of [[0, 0.3, '#C0392B'], [0.5, 0, '#2E86C1'], [1, 0.3, '#C0392B']]) {               // joias nas pontas
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(l + w * px, t + h * py, s * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+}
 function mapMenuStats() {
     const G = mapaLogoGeom();
-    const y = G.ly + G.lh / 2 + Math.max(H * 0.038, 26);          // sempre abaixo do logo
+    const kk = mapaOk(mapaImgs.fundo) ? mapaTx(0, 0).k : 1;
+    const y = G.ly + G.lh / 2 + Math.max(H * 0.045, 30) + MAPA_STATS.dy * kk;   // abaixo do logo (+ ajuste)
+    const cxF = W / 2 + MAPA_STATS.dx * kk;
+    const h = 34, r = 26, folga = 12;                                 // altura das plaquinhas, raio do botão
     ctx.save();
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    const fonte = '22px "New Rocker", Georgia, serif';
+    const fonte = '20px "New Rocker", Georgia, serif';
     ctx.font = fonte;
-    const t1 = String(wallet), t2 = 'Recorde  ' + best;
-    const w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width;
-    const coinW = 22, gap = 26;
-    const total = coinW + 6 + w1 + gap + 8 + gap + w2;
-    let x = W / 2 - total / 2;
-    ctx.globalAlpha = 0.92;
-    drawCoin(x + 10, y, 9);                                          // moeda
-    x += coinW + 6;
-    ctx.fillStyle = '#5a3416'; ctx.fillText(t1, x, y + 1);
-    x += w1 + gap;
-    ctx.fillStyle = 'rgba(90,52,22,0.6)';                            // losangulo separador
-    ctx.beginPath(); ctx.moveTo(x + 4, y - 5); ctx.lineTo(x + 8, y); ctx.lineTo(x + 4, y + 5); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
-    x += 8 + gap;
-    ctx.fillStyle = '#5a3416'; ctx.fillText(t2, x, y + 1);
+    const t1 = String(best), t2 = String(wallet);
+    const w1 = 16 + 22 + 6 + ctx.measureText(t1).width + 16;
+    const w2 = 16 + 22 + 6 + ctx.measureText(t2).width + 16;
+
+    // recorde (à esquerda do botão)
+    const x1 = cxF - r - folga - w1;
+    mapaEtiqueta(x1, y - h / 2, w1, h);
+    ctx.font = fonte; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    mapaCoroa(x1 + 16 + 11, y, 22);
+    ctx.font = fonte; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#4a2a10'; ctx.fillText(t1, x1 + 16 + 22 + 6, y + 1);
+
+    // ouro (à direita do botão)
+    const x2 = cxF + r + folga;
+    mapaEtiqueta(x2, y - h / 2, w2, h);
+    drawCoin(x2 + 16 + 11, y, 10);
+    ctx.font = fonte; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#4a2a10'; ctx.fillText(t2, x2 + 16 + 22 + 6, y + 1);
     ctx.restore();
+
+    // botão das conquistas no meio (conquistas.js)
+    conqDesenhaBotao(cxF, y, r);
+    mapaStatsRect = { x: x1, y: y - r, w: x2 + w2 - x1, h: r * 2 };
 }
 
 // ---------- chamadas usadas pelo game.js ----------
@@ -404,12 +461,17 @@ if (MAPA_AJUSTAR) {
     const canvas = document.getElementById('game');
     canvas.addEventListener('pointerdown', e => {
         if (state !== 'menu') return;
+        const R = mapaStatsRect;
+        if (R && e.clientX > R.x - 10 && e.clientX < R.x + R.w + 10 && e.clientY > R.y - 10 && e.clientY < R.y + R.h + 10) {
+            mapaArrasta = { k: 'stats', x: e.clientX, y: e.clientY }; return;   // a faixa de ouro / conquistas / recorde
+        }
         const k = mapaIlhaEm(e.clientX, e.clientY);
         if (k) mapaArrasta = { k: k, x: e.clientX, y: e.clientY };
     });
     canvas.addEventListener('pointermove', e => {
         if (!mapaArrasta) return;
-        const d = MAPA_ILHAS[mapaArrasta.k], kk = mapaTx(0, 0).k;
+        const d = mapaArrasta.k === 'stats' ? { get mx() { return MAPA_STATS.dx; }, set mx(v) { MAPA_STATS.dx = v; }, get my() { return MAPA_STATS.dy; }, set my(v) { MAPA_STATS.dy = v; } } : MAPA_ILHAS[mapaArrasta.k];
+        const kk = mapaOk(mapaImgs.fundo) ? mapaTx(0, 0).k : 1;
         d.mx += (e.clientX - mapaArrasta.x) / kk; d.my += (e.clientY - mapaArrasta.y) / kk;
         mapaArrasta.x = e.clientX; mapaArrasta.y = e.clientY;
     });
@@ -425,10 +487,11 @@ function mapaIlhaEm(x, y) {
 }
 function mapaDesenhaAjuste() {
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, H - 74, W, 74);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, H - 88, W, 88);
     ctx.fillStyle = '#fff'; ctx.font = '12px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('AJUSTAR: arraste as ilhas.  tela ' + W + 'x' + H, 8, H - 58);
-    let y = H - 42;
+    ctx.fillText('AJUSTAR: arraste as ilhas e a faixa.  tela ' + W + 'x' + H, 8, H - 72);
+    ctx.fillText('faixa: dx ' + Math.round(MAPA_STATS.dx) + '  dy ' + Math.round(MAPA_STATS.dy), 8, H - 56);
+    let y = H - 40;
     for (const k of ['play', 'shop', 'settings']) {
         const d = MAPA_ILHAS[k]; ctx.fillText(k + ': mx ' + Math.round(d.mx) + '  my ' + Math.round(d.my) + '  anc ' + d.anc, 8, y); y += 14;
     }

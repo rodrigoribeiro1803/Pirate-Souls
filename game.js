@@ -394,6 +394,7 @@ function update(dt) {
         return true;
     });
     coinBump = Math.max(0, coinBump - dt);
+    conqUpdate(dt);   // aviso de conquista (conquistas.js)
 
     if (over) return;
 
@@ -423,6 +424,7 @@ function update(dt) {
 
     // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
     if (score > best) { best = score; save('pirateBestPts', best); }
+    conqCheckPontos();   // conquistas de pontos (conquistas.js)
 
     if (lives <= 0) {
         over = true;
@@ -1068,6 +1070,10 @@ function drawMenu() {
         drawCoin(sx + 12, P.y + P.h * 0.64, 14);
         ctx.textAlign = 'left';
         uiTxt(txt, sx + 34 + tw / 2, P.y + P.h * 0.64 + 1, P.w * 0.075, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+    } else if (state === 'conquistas') {
+        conqDesenhaTela();   // (conquistas.js)
+    } else if (state === 'livro') {
+        conqDesenhaLivro();   // livro dos chefes (conquistas.js)
     } else if (state === 'settings') {
         const P = drawPanel('Configurações');
         const cx = P.x + P.w / 2;
@@ -1084,6 +1090,7 @@ function drawMenu() {
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
     if (state === 'menu') {
+        if (conqTocouBotao(x, y)) { state = 'conquistas'; sfx('toque'); return; }   // troféu (conquistas.js)
         let alvo = null;
         if (typeof mapMenuHit === 'function') alvo = mapMenuHit(x, y);
         else {
@@ -1094,12 +1101,14 @@ function menuTap(x, y) {
         else if (alvo) { state = alvo; sfx('toque'); }
         return;
     }
+    if (state === 'livro') { livroTap(x, y); return; }   // livro dos chefes (conquistas.js)
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
     if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
         state = 'menu'; sfx('toque');
         return;
     }
+    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { state = 'livro'; sfx('toque'); return; }
     if (state === 'settings') {
         const ix = P.x + P.w / 2, iy = P.y + P.h * 0.42;
         if (Math.hypot(x - ix, y - iy) < 50) {
@@ -1238,6 +1247,7 @@ function render() {
     drawPauseButton();
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
     drawGoldTimer();   // contador do Modo Ouro
+    conqDesenhaAviso();   // "Conquista desbloqueada!"
 
     if (paused) drawPauseScreen();
     if (over) {
