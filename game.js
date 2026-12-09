@@ -520,8 +520,6 @@ function cannonShoot(targets) {
     cannonT = CANNON_LIT + CANNON_FIRE;
     { const m = cannonMuzzle(); smokes.push({ x: m.x, y: m.y - 8, dx: -6, sc: 1, t: -CANNON_LIT }, { x: m.x, y: m.y - 4, dx: 16, sc: 0.7, t: -CANNON_LIT - 0.06 }); }
     capReact('acendendo', CANNON_LIT + 0.05);
-    sfx('pavio');
-    if (typeof setTimeout === 'function') setTimeout(() => { sfx('canhao'); sfx('balaVoo'); }, CANNON_LIT * 1000);
     capQueue = { at: CANNON_LIT, pose: 'tampando', secs: CANNON_FIRE + 0.1 };
     targets.forEach((t, i) => {
         t.doomed = true; t.combo = targets.length;   // vários de uma vez valem mais
