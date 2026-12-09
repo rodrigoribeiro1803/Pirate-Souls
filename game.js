@@ -1090,7 +1090,7 @@ function drawMenu() {
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
     if (state === 'menu') {
-        if (conqTocouBotao(x, y)) { state = 'conquistas'; sfx('toque'); return; }   // troféu (conquistas.js)
+        if (conqTocouBotao(x, y)) { state = 'conquistas'; sfx('conquistas'); return; }   // troféu (conquistas.js)
         let alvo = null;
         if (typeof mapMenuHit === 'function') alvo = mapMenuHit(x, y);
         else {
@@ -1108,7 +1108,7 @@ function menuTap(x, y) {
         state = 'menu'; sfx('toque');
         return;
     }
-    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { state = 'livro'; sfx('toque'); return; }
+    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { state = 'livro'; sfx('livroAbre'); return; }
     if (state === 'settings') {
         const ix = P.x + P.w / 2, iy = P.y + P.h * 0.42;
         if (Math.hypot(x - ix, y - iy) < 50) {

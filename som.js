@@ -209,6 +209,23 @@ const Som = (() => {
             ruido(c, o, t, { f: [1200], dur: 0.05, vol: 0.2, q: 1.5 });
             tom(c, o, t + 0.05, { type: 'triangle', f: [420, 700, 380], dur: 0.2, vol: 0.12, vib: [20, 20] });
         },
+        // conquistas e livro dos chefes
+        conquistas: (c, o, t) => {               // abriu a tela de conquistas: "plin-plin-plin" subindo + brilho de prato
+            [72, 76, 79, 84].forEach((n, i) => xilofone(c, o, t + i * 0.07, n, 0.26, 0.4));
+            tom(c, o, t + 0.28, { type: 'sine', f: [nota(96)], dur: 0.5, vol: 0.08 });
+            prato(c, o, t + 0.26, 0.6, 0.09);
+        },
+        livroAbre: (c, o, t) => {                // livro velho abrindo: "tum" da capa de couro + folhas + nota misteriosa
+            tom(c, o, t, { type: 'sine', f: [140, 70], dur: 0.18, vol: 0.45, a: 0.003 });
+            ruido(c, o, t, { tipo: 'lowpass', f: [700, 200], dur: 0.12, vol: 0.3 });
+            for (let i = 0; i < 4; i++) ruido(c, o, t + 0.1 + i * 0.06, { tipo: 'bandpass', f: [1200 + i * 500, 3500], dur: 0.12, vol: 0.13, q: 0.8 });
+            tom(c, o, t + 0.25, { type: 'sine', f: [nota(69)], dur: 0.9, vol: 0.09, a: 0.05 });
+            tom(c, o, t + 0.25, { type: 'sine', f: [nota(76)], dur: 0.9, vol: 0.06, a: 0.08 });
+        },
+        folha: (c, o, t) => {                    // virar a página: "fssh" de papel
+            ruido(c, o, t, { tipo: 'bandpass', f: [900, 4200, 1800], dur: 0.28, vol: 0.22, q: 0.7 });
+            ruido(c, o, t + 0.2, { tipo: 'lowpass', f: [800], dur: 0.06, vol: 0.12 });
+        },
         vitoria: (c, o, t) => {                  // fanfarra: tá-tá-tá-TÁÁÁ + prato + xilofone
             [[72, 0], [76, 0.16], [79, 0.32]].forEach(([n, d]) => trompete(c, o, t + d, n, 0.14, 0.2));
             trompete(c, o, t + 0.5, 84, 0.9, 0.26); trompete(c, o, t + 0.5, 79, 0.9, 0.18); trompete(c, o, t + 0.5, 76, 0.9, 0.14);

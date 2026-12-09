@@ -9,6 +9,15 @@
 // ======================================================
 
 const CONQ_PONTOS = [100, 250, 500, 750, 1000];
+// material de cada medalha. Se existir a arte própria (assets/images/medalha-<material>.png), ela é usada;
+// senão, a medalha de ouro é "pintada" no código com o filtro abaixo.
+const CONQ_MATERIAL = {
+  100: { nome: 'Bronze', img: 'medalha-bronze', filtro: 'sepia(1) saturate(2.6) hue-rotate(-22deg) brightness(0.68) contrast(1.15)', txt: '#3a1a06', cont: '#F1C9A0' },
+  250: { nome: 'Prata', img: 'medalha-prata', filtro: 'grayscale(1) brightness(1.18) contrast(1.05)', txt: '#2a2e36', cont: '#F2F4F8' },
+  500: { nome: 'Ouro', img: 'medalha', filtro: 'none', txt: '#7a2a0a', cont: '#FFF1C2' },
+  750: { nome: 'Esmeralda', img: 'medalha-esmeralda', filtro: 'hue-rotate(100deg) saturate(1.8) brightness(0.72) contrast(1.15)', txt: '#073a22', cont: '#C9F7DD' },
+  1000: { nome: 'Pérola Negra', img: 'medalha-perola-negra', filtro: 'grayscale(1) brightness(0.42) contrast(1.4)', txt: '#F4ECFF', cont: '#120c18' },
+};
 
 // Chefes: para colocar um novo (Tubarão, Kraken, Caranguejo...), copie uma linha.
 //  id  = o mesmo 'kind' do chefe no chefes.js
@@ -27,7 +36,7 @@ const CONQ_CHEFES = [
 ]
 
 const conqImgs = {};
-for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado']) {
+for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-perola-negra']) {
   conqImgs[n] = new Image(); conqImgs[n].src = 'assets/images/' + n + '.png';
 }
 for (const c of CONQ_CHEFES) {
@@ -78,17 +87,32 @@ const okc = im => im && im.complete && im.naturalWidth > 0;
 
 // medalha com o número no meio (apagada se ainda não ganhou)
 function conqDesenhaMedalha(x, y, s, valor, feita) {
+  const M = CONQ_MATERIAL[valor] || CONQ_MATERIAL[500];
+  const propria = okc(conqImgs[M.img]);                       // tem arte própria desse material?
+  const im = propria ? conqImgs[M.img] : conqImgs.medalha;
   ctx.save();
   if (!feita) { ctx.globalAlpha = 0.35; ctx.filter = 'grayscale(1)'; }
-  if (okc(conqImgs.medalha)) ctx.drawImage(conqImgs.medalha, x - s / 2, y - s / 2, s, s);
+  else if (!propria && M.filtro !== 'none') ctx.filter = M.filtro;
+  if (okc(im)) ctx.drawImage(im, x - s / 2, y - s / 2, s, s);
   else { ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(x, y + s * 0.1, s * 0.38, 0, Math.PI * 2); ctx.fill(); }
   ctx.filter = 'none';
+  // brilho girando nas duas mais raras
+  if (feita && (valor === 750 || valor === 1000)) {
+    const a = Math.max(0, Math.sin(clock * 2 + valor)) ** 8;
+    if (a > 0.05) {
+      ctx.globalAlpha = a; ctx.fillStyle = valor === 750 ? '#E8FFF2' : '#F2E8FF';
+      const sx = x + s * 0.2, sy = y - s * 0.02, r = s * 0.12 * (0.5 + a);
+      ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.22, sy - r * 0.22); ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r * 0.22, sy + r * 0.22);
+      ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.22, sy + r * 0.22); ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.22, sy - r * 0.22); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
   const txt = String(valor);
   let fs = s * 0.24;
   ctx.font = fs + 'px ' + FONTE_NUM;
   const tw = ctx.measureText(txt).width;
   if (tw > s * 0.44) fs *= (s * 0.44) / tw;
-  uiTxt(txt, x, y + s * 0.11, fs, feita ? '#7a2a0a' : '#5a4a3a', feita ? '#FFF1C2' : '#d8ccb0', FONTE_NUM, Math.max(2, fs * 0.16));
+  uiTxt(txt, x, y + s * 0.11, fs, feita ? M.txt : '#5a4a3a', feita ? M.cont : '#d8ccb0', FONTE_NUM, Math.max(2, fs * 0.16));
   ctx.restore();
 }
 
@@ -139,7 +163,7 @@ function conqDesenhaTela() {
   uiTxt(conqQuantas() + ' / ' + conqTotal(), cx, P.y + P.h * 0.215, P.w * 0.055, '#6a4220', '#F4E6BC', FONTE_NUM, 3);
 
   // pontos: 3 em cima, 2 embaixo
-  uiTxt('Pontos numa partida', cx, P.y + P.h * 0.275, P.w * 0.052, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
+  uiTxt('Façanhas no Mar', cx, P.y + P.h * 0.275, P.w * 0.052, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
   const ms = Math.min(P.w * 0.24, P.h * 0.15);
   const lin = [CONQ_PONTOS.slice(0, 3), CONQ_PONTOS.slice(3)];
   lin.forEach((linha, li) => {
@@ -431,7 +455,7 @@ function livroVirar(dir) {
   const para = livroPag + dir;
   if (para < 0 || para >= CONQ_CHEFES.length) return;
   livroVira = { de: livroPag, para: para, t: 0 };
-  sfx('toque');
+  sfx('folha');
 }
 
 // toques no livro (chamado pelo menuTap do game.js). Devolve true se tratou o toque.
