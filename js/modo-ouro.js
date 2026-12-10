@@ -1,7 +1,7 @@
 // ======================================================
 //  MODO OURO
 //  De vez em quando cai uma moeda dourada com o símbolo LOSANGO.
-//  Acertou o losango? Por 20 segundos cada inimigo destruído
+//  Desenhou o C (de coin) na moeda? Por 20 segundos cada inimigo destruído
 //  dá o DOBRO de moedas e a tela fica dourada.
 //  (carregue ANTES do game.js; usa ctx, W, H, clock, sfx, etc. do game.js)
 // ======================================================
@@ -9,9 +9,9 @@
 // ---------- Ajustes (mexa aqui para equilibrar) ----------
 const OURO_DURACAO = 20;      // segundos de modo ouro
 const OURO_MULT = 2;          // moedas por inimigo durante o modo ouro
-const OURO_PRIMEIRA = [20, 35];   // a 1ª moeda cai entre 20 e 35 segundos de partida
-const OURO_INTERVALO = [35, 60];  // depois, entre 35 e 60 segundos (contando do fim do modo ouro)
-const OURO_VELOCIDADE = 1.4;  // quanto a moeda cai mais rápido que os barris (1.4 = 40% mais rápida)
+const OURO_PRIMEIRA = [60, 90];   // a 1ª moeda cai entre 60 e 90 segundos de partida
+const OURO_INTERVALO = [90, 150]; // depois, entre 90 e 150 segundos (contando do fim do modo ouro)
+const OURO_VELOCIDADE = 1.6;  // quanto a moeda cai mais rápido que os barris (1.6 = 60% mais rápida)
 const OURO_TAMANHO = 62;      // tamanho da moeda na tela (px)
 
 const goldCoinImg = new Image();
@@ -29,7 +29,7 @@ function resetGoldMode() {
   nextGoldIn = sorteio(OURO_PRIMEIRA);
 }
 
-// o losango só é reconhecido quando a moeda está na tela (assim não atrapalha os outros símbolos)
+// o C só é reconhecido quando a moeda está na tela (assim não atrapalha os outros símbolos)
 function goldCoinOnScreen() { return !!goldCoin && !goldCoin.doomed; }
 
 // quantas moedas vale cada inimigo agora
@@ -49,7 +49,7 @@ function goldUpdate(dt, speed, ground) {
   if (!goldCoin && goldModeT === 0) {
     nextGoldIn -= dt;
     if (nextGoldIn <= 0) {
-      goldCoin = { kind: 'moedaOuro', sym: 'losango', x: 50 + Math.random() * (W - 100), y: -50, spin: 0 };
+      goldCoin = { kind: 'moedaOuro', sym: 'moeda', x: 50 + Math.random() * (W - 100), y: -50, spin: 0 };
       nextGoldIn = sorteio(OURO_INTERVALO);
     }
   }
@@ -62,7 +62,7 @@ function goldUpdate(dt, speed, ground) {
   }
 }
 
-// desenhou o losango: o canhão atira na moeda
+// desenhou o C: o canhão atira na moeda
 function tryHitGold() {
   if (!goldCoinOnScreen()) return false;
   jump = 0.25;

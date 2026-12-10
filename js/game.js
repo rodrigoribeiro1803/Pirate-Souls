@@ -84,6 +84,8 @@ let best = load('pirateBestPts');
 let paused = false;
 function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
 let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
+// atalho: index.html?treino abre a tela de Treino de símbolos
+if (new URLSearchParams(location.search).has('treino')) location.replace('treino.html');
 let wallet = load('pirateGold');
 // TESTE: abrir com index.html?ouro=5000 define o seu ouro (tirar antes de publicar o jogo)
 { const q = new URLSearchParams(location.search).get('ouro'); if (q !== null && !isNaN(+q)) { wallet = Math.max(0, Math.floor(+q)); save('pirateGold', wallet); } }
@@ -114,7 +116,7 @@ function button() {
 
 function hit(sym) {
     if (typeof krakenLampiaoHit === 'function') krakenLampiaoHit(sym);   // reacende lampiões do Kraken (kraken.js)
-    if (sym === 'losango') { tryHitGold(); return; }   // moeda do Modo Ouro (modo-ouro.js)
+    if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => e.sym === sym && !e.doomed);
     if (targets.length === 0) return;
     jump = 0.25;
