@@ -1,24 +1,32 @@
 // ======================================================
-//  Fundo animado do mar (a noite de lua cheia)
+//  Fundo animado do mar (mar aberto num dia de sol)
 //  Uso: drawSeaBackground(ctx, W, H, tempo)   (devolve false se as imagens ainda não carregaram)
-//  Camadas: céu parado + brilho da lua pulsando + nuvens deslizando + mar ondulando
+//  Camadas: céu e mar parados + brilho do sol + gaivotas planando + galeão balançando
+//           + nuvens passando + mar ondulando
 // ======================================================
-const SEA_W = 800, SEA_H = 1421;
-const SEA_HORIZON = 772;          // onde começa o mar na imagem original
-const SEA_MOON = [545, 215, 125]; // x, y e raio da lua
-
-// nuvens: posição na imagem, direção do vai-e-vem e tamanho do passeio
-// (as nuvens coladas na borda só andam PARA FORA da borda, para nunca aparecer corte)
-const SEA_CLOUDS = [
-  { x: 0,   y: 102, w: 430, h: 244, dir: -1, amp: 70, speed: 0.30, phase: 0.0 },
-  { x: 500, y: 226, w: 300, h: 217, dir: +1, amp: 80, speed: 0.24, phase: 1.6 },
-  { x: 0,   y: 415, w: 360, h: 184, dir: -1, amp: 60, speed: 0.36, phase: 3.1 },
-  { x: 513, y: 520, w: 287, h: 112, dir: +1, amp: 90, speed: 0.28, phase: 4.7 }
+const SEA_W = 941, SEA_H = 1672;
+const SEA_HORIZON = 918;           // onde começa o mar na imagem
+const SEA_SOL = [155, 135, 95];    // x, y e raio do sol
+// gaivotas e galeão ficam numa folha separada (fundo-mar-pecas.png), já apagados do céu,
+// para poderem se mexer sem deixar "fantasma": [x, y, largura, altura na folha, x, y no cenário]
+const SEA_GAIVOTAS = [
+  [0, 0, 85, 40, 241, 356], [85, 0, 90, 40, 109, 466], [175, 0, 55, 30, 279, 592],
+  [230, 0, 73, 36, 756, 244], [303, 0, 66, 34, 806, 394], [369, 0, 56, 30, 718, 570]
+];
+const SEA_GALEAO = [425, 0, 114, 102, 722, 822];
+// nuvens: altura na imagem, largura, velocidade (px/s, na escala da imagem) e onde começa
+// elas atravessam o céu inteiro devagar e voltam pelo outro lado
+const SEA_NUVENS = [
+  { img: 1, y: 190, w: 430, vel: 9,  ini: 0.15 },
+  { img: 2, y: 420, w: 230, vel: 13, ini: 0.70 },
+  { img: 3, y: 610, w: 380, vel: 7,  ini: 0.45 },
+  { img: 4, y: 300, w: 200, vel: 15, ini: 0.95 }
 ];
 
 function seaLoad(src) { const i = new Image(); i.src = src; return i; }
 const seaBase = seaLoad('assets/images/fundos/fundo-mar-base.jpg');
-SEA_CLOUDS.forEach((c, i) => c.img = seaLoad('assets/images/fundos/fundo-mar-nuvem' + (i + 1) + '.png'));
+const seaPecas = seaLoad('assets/images/fundos/fundo-mar-pecas.png');
+SEA_NUVENS.forEach(c => c.im = seaLoad('assets/images/fundos/fundo-mar-nuvem' + c.img + '.png'));
 const seaOk = img => img.complete && img.naturalWidth > 0;
 
 function drawSeaBackground(ctx, W, H, t) {
@@ -29,41 +37,73 @@ function drawSeaBackground(ctx, W, H, t) {
   ctx.translate((W - SEA_W * s) / 2, (H - SEA_H * s) / 2);
   ctx.scale(s, s);
 
-  // 1) céu, lua e mar parados
+  // 1) céu, sol e mar parados
   ctx.drawImage(seaBase, 0, 0, SEA_W, SEA_H);
 
-  // 2) brilho da lua pulsando
-  const [mx, my, mr] = SEA_MOON;
+  // 2) brilho do sol pulsando (com os raios girando devagar)
+  const [sx, sy, sr] = SEA_SOL;
   const pulse = 0.5 + 0.5 * Math.sin(t * 0.9);
-  const gr = ctx.createRadialGradient(mx, my, mr, mx, my, mr * 2.6);
-  gr.addColorStop(0, 'rgba(255,200,130,' + (0.12 + 0.10 * pulse) + ')');
-  gr.addColorStop(1, 'rgba(255,200,130,0)');
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(sx, sy, sr * 0.8, sx, sy, sr * 3.2);
+  gr.addColorStop(0, 'rgba(255,230,140,' + (0.16 + 0.10 * pulse) + ')');
+  gr.addColorStop(1, 'rgba(255,230,140,0)');
   ctx.fillStyle = gr;
-  ctx.beginPath();                                  // só o anel em volta (a lua em si não clareia)
-  ctx.arc(mx, my, mr * 2.6, 0, Math.PI * 2);
-  ctx.arc(mx, my, mr * 1.03, 0, Math.PI * 2, true);
-  ctx.fill('evenodd');
+  ctx.fillRect(sx - sr * 3.2, sy - sr * 3.2, sr * 6.4, sr * 6.4);
+  ctx.translate(sx, sy); ctx.rotate(t * 0.05);
+  for (let i = 0; i < 10; i++) {
+    ctx.rotate(Math.PI * 2 / 10);
+    const g2 = ctx.createLinearGradient(sr, 0, sr * 4.5, 0);
+    g2.addColorStop(0, 'rgba(255,240,170,' + (0.08 + 0.05 * Math.sin(t * 1.3 + i)) + ')'); g2.addColorStop(1, 'rgba(255,240,170,0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath(); ctx.moveTo(sr, -10); ctx.lineTo(sr * 4.5, -34); ctx.lineTo(sr * 4.5, 34); ctx.lineTo(sr, 10); ctx.closePath(); ctx.fill();
+  }
   ctx.restore();
 
-  // 3) nuvens deslizando devagar
-  for (const c of SEA_CLOUDS) {
-    if (!seaOk(c.img)) continue;
-    const off = c.dir * c.amp * (0.5 + 0.5 * Math.sin(t * c.speed + c.phase));
-    const bob = Math.sin(t * 0.5 + c.phase * 2) * 4;
-    ctx.drawImage(c.img, c.x + off, c.y + bob, c.w, c.h);
+  // 3) gaivotas planando
+  if (seaOk(seaPecas)) SEA_GAIVOTAS.forEach(([fx, fy, fw, fh, x, y], i) => {
+    const dy = Math.sin(t * 1.1 + i * 1.7) * 6, dx = Math.sin(t * 0.6 + i) * 8;
+    const asa = 1 + Math.sin(t * 3 + i * 2) * 0.08;              // bate as asas de leve
+    ctx.drawImage(seaPecas, fx, fy, fw, fh, x + dx + fw * (1 - asa) / 2, y + dy, fw * asa, fh / asa);
+  });
+
+  // 4) nuvens passando (da esquerda para a direita; somem por um lado e voltam pelo outro)
+  for (const c of SEA_NUVENS) {
+    if (!seaOk(c.im)) continue;
+    const w = c.w, h = w * c.im.naturalHeight / c.im.naturalWidth;
+    const volta = SEA_W + w;
+    const x = ((c.ini * volta + t * c.vel) % volta) - w;
+    ctx.drawImage(c.im, x, c.y + Math.sin(t * 0.5 + c.ini * 9) * 4, w, h);
   }
 
-  // 4) mar ondulando: faixas horizontais balançando (mais forte perto de nós)
+  // 5) mar ondulando: faixas horizontais balançando (mais forte perto de nós)
   const sliceH = 5;
-  for (let sy = SEA_HORIZON; sy < SEA_H; sy += sliceH) {
-    const hh = Math.min(sliceH, SEA_H - sy);
-    const k = (sy - SEA_HORIZON) / (SEA_H - SEA_HORIZON);        // 0 no horizonte, 1 embaixo
+  for (let y = SEA_HORIZON; y < SEA_H; y += sliceH) {
+    const hh = Math.min(sliceH, SEA_H - y);
+    const k = (y - SEA_HORIZON) / (SEA_H - SEA_HORIZON);          // 0 no horizonte, 1 embaixo
     const amp = 1 + 12 * k;
-    const dx = Math.sin(t * 0.9 + sy * 0.018) * amp + Math.sin(t * 0.5 + sy * 0.007) * amp * 0.5;
-    const dy = Math.sin(t * 1.1 + sy * 0.011) * 2.2 * k;
-    ctx.drawImage(seaBase, 0, sy, SEA_W, hh, dx - 18, sy + dy, SEA_W + 36, hh + 0.6);
+    const dx = Math.sin(t * 0.9 + y * 0.018) * amp + Math.sin(t * 0.5 + y * 0.007) * amp * 0.5;
+    const dy = Math.sin(t * 1.1 + y * 0.011) * 2.2 * k;
+    ctx.drawImage(seaBase, 0, y, SEA_W, hh, dx - 18, y + dy, SEA_W + 36, hh + 0.6);
+  }
+  // brilho do sol piscando na água
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 14; i++) {
+    const px = (i * 137 + t * 12 * (i % 2 ? 1 : -1)) % SEA_W, py = SEA_HORIZON + 20 + (i * 53) % 260;
+    const a = Math.max(0, Math.sin(t * 2.2 + i * 1.9)) * 0.35;
+    if (a < 0.02) continue;
+    ctx.fillStyle = 'rgba(255,250,210,' + a + ')';
+    ctx.beginPath(); ctx.ellipse((px + SEA_W) % SEA_W, py, 10 + (i % 3) * 6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // 6) galeão no horizonte balançando (por cima do mar, senão as ondas o cortam)
+  if (seaOk(seaPecas)) {
+    const [fx, fy, fw, fh, x, y] = SEA_GALEAO, cx = x + fw / 2, pe = y + fh - 6;
+    ctx.save(); ctx.translate(cx, pe); ctx.rotate(Math.sin(t * 0.8) * 0.03); ctx.translate(0, Math.sin(t * 1.1) * 1.2);
+    ctx.drawImage(seaPecas, fx, fy, fw, fh, x - cx, y - pe, fw, fh);
+    ctx.restore();
   }
 
   ctx.restore();

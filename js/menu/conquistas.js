@@ -48,6 +48,16 @@ const CONQ_CHEFES = [
     fundo: 'fundo-kraken-base.jpg',
     historia: 'No ponto mais fundo do mar, onde a luz do sol nunca chegou, dorme o Kraken. Os marinheiros contam que ele odeia qualquer luz: apaga lanternas, faróis e até as estrelas refletidas na água. Dizem que é preciso arrancar cada um dos seus cinco tentáculos para vencê-lo... e que, enquanto houver um aceso, ainda há esperança.'
   },
+  {
+    id: 'tartaruga', nome: 'Tartaruga-Ilha', fem: true, img: 'tartaruga/tartaruga-parada.png', cx: 0.17, cy: 0.5, r: 0.16,
+    fundo: 'fundo-tartaruga-base.jpg',
+    historia: 'Muitos piratas já enterraram tesouros numa ilhazinha com duas palmeiras... e nunca mais acharam o lugar. Não era culpa do mapa: a ilha era o casco de uma tartaruga tão velha que dormiu por cem anos boiando no mar. Quando ela acorda brava, sacode as palmeiras e joga cocos duros como balas de canhão. Dizem que o baú nas costas dela ainda está cheio.'
+  },
+  {
+    id: 'baleia', nome: 'Baleia Branca', fem: true, img: 'baleia/baleia-parada.png', cx: 0.24, cy: 0.52, r: 0.2,
+    fundo: 'fundo-baleia-base.jpg',
+    historia: 'Nos mares gelados do norte, os baleeiros contam histórias de uma baleia branca como a neve, com o corpo cheio de cicatrizes e arpões quebrados de quem tentou caçá-la. Nenhum navio conseguiu. Ela some no fundo do mar e volta onde ninguém espera, e o seu esguicho derruba marinheiros do convés. Quando o mar ficar calmo demais... segure firme no leme.'
+  },
 ];
 
 const conqImgs = {};

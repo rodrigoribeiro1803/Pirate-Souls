@@ -240,6 +240,47 @@ const Som = (() => {
             ruido(c, o, t, { tipo: 'lowpass', f: [1500, 150], dur: 0.35, vol: 0.55 });
             tom(c, o, t, { type: 'sawtooth', f: [120, 50], dur: 0.7, vol: 0.28, lp: 500, vib: [9, 10] });
         },
+        // Baleia Branca
+        baleiaEntra: (c, o, t) => {              // canto da baleia: gemido longo subindo e descendo
+            tom(c, o, t, { type: 'sine', f: [180, 320, 240, 140], dur: 2.0, vol: 0.28, a: 0.25, vib: [5, 8] });
+            tom(c, o, t + 0.15, { type: 'triangle', f: [90, 160, 120, 70], dur: 1.9, vol: 0.18, a: 0.3, lp: 700 });
+            ruido(c, o, t + 1.4, { tipo: 'lowpass', f: [2200, 300], dur: 0.6, vol: 0.35 });
+        },
+        esguicho: (c, o, t) => {                 // "PFSHHH" do jato d'água
+            ruido(c, o, t, { tipo: 'bandpass', f: [500, 3500, 1800], dur: 0.9, vol: 0.6, q: 0.7 });
+            tom(c, o, t, { type: 'sine', f: [70, 45], dur: 0.4, vol: 0.3 });
+        },
+        mergulho: (c, o, t) => {                 // cauda batendo e afundando
+            ruido(c, o, t, { tipo: 'lowpass', f: [2600, 250], dur: 0.6, vol: 0.55 });
+            for (let i = 0; i < 6; i++) { const f0 = 200 + Math.random() * 250; tom(c, o, t + 0.25 + i * 0.08, { type: 'sine', f: [f0, f0 * 2], dur: 0.08, vol: 0.12 }); }
+        },
+        emerge: (c, o, t) => {                   // volta à tona: "SPLASH" grande
+            tom(c, o, t, { type: 'sine', f: [60, 110], dur: 0.35, vol: 0.35 });
+            ruido(c, o, t + 0.05, { tipo: 'lowpass', f: [4000, 400], dur: 0.7, vol: 0.6 });
+        },
+        bolha: (c, o, t) => {                    // bolha estourando: "plop"
+            const f0 = 500 + Math.random() * 200;
+            tom(c, o, t, { type: 'sine', f: [f0, f0 * 2.6], dur: 0.09, vol: 0.35 });
+            ruido(c, o, t, { tipo: 'highpass', f: [3000], dur: 0.05, vol: 0.15 });
+        },
+        // Tartaruga-Ilha
+        tartarugaEntra: (c, o, t) => {           // tambores de ilha + ondas
+            [0, 0.22, 0.44, 0.58, 0.72].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 140 : 95, 55], dur: 0.25, vol: 0.45 }));
+            ruido(c, o, t + 0.9, { tipo: 'lowpass', f: [1800, 300], dur: 0.8, vol: 0.35 });
+            [67, 71, 74].forEach((n, i) => tom(c, o, t + 1.0 + i * 0.12, { type: 'triangle', f: [nota(n)], dur: 0.35, vol: 0.12 }));
+        },
+        sacode: (c, o, t) => {                   // casco tremendo + folhas das palmeiras
+            tom(c, o, t, { type: 'sawtooth', f: [48, 40], dur: 1.0, vol: 0.3, lp: 260, vib: [14, 6] });
+            ruido(c, o, t, { tipo: 'highpass', f: [2500, 4000], dur: 1.0, vol: 0.25, q: 0.5 });
+        },
+        cocoRacha: (c, o, t) => {                // "CRACK" de casca
+            ruido(c, o, t, { tipo: 'bandpass', f: [2200, 900], dur: 0.12, vol: 0.6, q: 1.5 });
+            tom(c, o, t, { type: 'triangle', f: [420, 180], dur: 0.12, vol: 0.3 });
+        },
+        cocoEstoura: (c, o, t) => {              // "TOC" oco + respingo
+            tom(c, o, t, { type: 'sine', f: [300, 120], dur: 0.16, vol: 0.5 });
+            ruido(c, o, t + 0.04, { tipo: 'lowpass', f: [2500, 500], dur: 0.25, vol: 0.3 });
+        },
         // Tubarão Acorrentado
         tubaraoEntra: (c, o, t) => {             // rosnado grave subindo + "splash"
             tom(c, o, t, { type: 'sawtooth', f: [55, 80, 50], dur: 1.2, vol: 0.32, a: 0.05, lp: 380, q: 2, vib: [5, 6] });
@@ -324,7 +365,7 @@ const Som = (() => {
     // Android: navigator.vibrate. iPhone: o Safari não tem vibração "oficial", mas um interruptor
     // invisível (<input switch>) dá um toque háptico quando é tocado por um gesto do usuário (iOS 17.4+).
     let vibraOn = true, ioLabel = null;
-    const VIBRA = { toque: 12, estouro: 20, concha: 26, chefeDano: 28, vida: 70, pocaoSplash: 40, vitoriaVoz: 60, fimDeJogoVoz: 90, fimDeJogo: 90, vitoria: 60 };
+    const VIBRA = { toque: 12, estouro: 20, concha: 26, bolha: 22, cocoRacha: 18, cocoEstoura: 26, chefeDano: 28, vida: 70, pocaoSplash: 40, vitoriaVoz: 60, fimDeJogoVoz: 90, fimDeJogo: 90, vitoria: 60 };
     function vibrar(ms) {
         if (!vibraOn) return;
         try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch (e) { }
