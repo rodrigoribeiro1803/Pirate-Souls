@@ -279,16 +279,14 @@ function tavPagina(cat, i, G) {
     uiTxt(it.nome, cx, R.y + R.h * 0.575, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 3);
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.25, R.y + R.h * 0.62); ctx.lineTo(R.x + R.w * 0.75, R.y + R.h * 0.62); ctx.stroke();
-    // texto
+    // texto (palavras com número, como "+1" e "12", saem em negrito vermelho para destacar)
     const areaW = R.w * 0.8, top = R.y + R.h * 0.645, areaH = R.h * 0.14;
     let fs = Math.min(R.w * 0.055, 17), linhas, lh;
     for (let k = 0; k < 12; k++) {
-        ctx.font = fs + 'px ' + FONTE_LIVRO; linhas = livroLinhas(it.texto, areaW); lh = fs * 1.3;
+        linhas = tavQuebra(it.texto, areaW, fs); lh = fs * 1.3;
         if (linhas.length * lh <= areaH) break; fs *= 0.93;
     }
-    ctx.save(); ctx.font = fs + 'px ' + FONTE_LIVRO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#3a2410';
-    linhas.forEach((l, n) => ctx.fillText(l, cx, top + n * lh));
-    ctx.restore();
+    linhas.forEach((l, n) => tavLinhaMista(l, cx, top + n * lh, fs));
     // quantos runs tem
     if (it.rum) uiTxt('Você tem: ' + rumEstoque[it.rum], cx, G.comprar.y - 16, Math.min(18, R.w * 0.055), '#7a4a20', '#F4E6BC', FONTE_TXT, 3);
     // botão de comprar
@@ -315,6 +313,39 @@ function tavPagina(cat, i, G) {
     ctx.restore();
     // número da página
     uiTxt('— ' + romano(i + 1) + ' —', cx, R.y + R.h - 14, Math.min(20, R.w * 0.06), '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+}
+
+// número em destaque: fonte grossa, negrito e vermelho escuro
+const tavEhNum = w => /\d/.test(w);
+function tavFonte(w, fs) { return tavEhNum(w) ? (fs * 1.0) + 'px ' + FONTE_NUM : fs + 'px ' + FONTE_LIVRO; }   // números na fonte Rye (a mesma do preço): bem legível
+function tavLargura(palavras, fs) {
+    let w = 0;
+    ctx.font = fs + 'px ' + FONTE_LIVRO; const esp = ctx.measureText(' ').width;
+    palavras.forEach((p, i) => { ctx.font = tavFonte(p, fs); w += ctx.measureText(p).width + (i ? esp : 0); });
+    return w;
+}
+function tavQuebra(texto, maxW, fs) {
+    const out = []; let linha = [];
+    for (const p of texto.split(' ')) {
+        const t = linha.concat(p);
+        if (tavLargura(t, fs) > maxW && linha.length) { out.push(linha); linha = [p]; } else linha = t;
+    }
+    if (linha.length) out.push(linha);
+    return out;
+}
+function tavLinhaMista(palavras, cx, y, fs) {
+    ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = fs + 'px ' + FONTE_LIVRO; const esp = ctx.measureText(' ').width;
+    let x = cx - tavLargura(palavras, fs) / 2;
+    for (const p of palavras) {
+        ctx.font = tavFonte(p, fs);
+        const num = tavEhNum(p);
+        if (num) { ctx.lineWidth = 3; ctx.strokeStyle = '#F4E6BC'; ctx.lineJoin = 'round'; ctx.strokeText(p, x, y - fs * 0.04); }
+        ctx.fillStyle = num ? '#8a1c14' : '#3a2410';
+        ctx.fillText(p, x, y - (num ? fs * 0.04 : 0));
+        x += ctx.measureText(p).width + esp;
+    }
+    ctx.restore();
 }
 
 let tavLivroUltimo = 0;

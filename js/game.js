@@ -76,7 +76,8 @@ const CHEST_H = 74;      // altura da imagem do baú (as 2 poses têm o mesmo ta
 let state = 'menu';
 let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
 let coins = [], shownGold = 0, coinBump = 0;
-let gold = 0, lives = 3, spawnIn = 1, over = false;
+let gold = 0, lives = 3, spawnIn = 1, over = false, overEm = 0;
+const FIM_ESPERA = 0.8;        // segundos depois do fim de jogo até os botões funcionarem
 let shake = 0, jump = 0, clock = 0;
 let score = 0, shownScore = 0, scoreBump = 0;   // pontos (o ouro é outra coisa: vai para o baú)
 let best = load('pirateBestPts');
@@ -234,7 +235,13 @@ canvas.addEventListener('pointerdown', e => {
         return;
     }
     if (paused) { pauseTap(e.clientX, e.clientY); return; }
-    if (over) { state = 'menu'; sfx('toque'); return; }
+    if (over) {                                   // fim de jogo: casinha = menu, seta = jogar de novo
+        if (clock - overEm < FIM_ESPERA) return;  // espera um pouquinho (não aperta sem querer)
+        const FB = fimBotoes(), x = e.clientX, y = e.clientY;
+        if (Math.hypot(x - FB.menu.x, y - FB.menu.y) < FB.menu.r + 12) { state = 'menu'; sfx('toque'); }
+        else if (Math.hypot(x - FB.denovo.x, y - FB.denovo.y) < FB.denovo.r + 12) { restart(); state = 'play'; sfx('toque'); }
+        return;
+    }
     if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('toque'); drawing = false; current = []; return; }
     if (rumTap(e.clientX, e.clientY)) return;   // tocou numa garrafa de rum no convés (rum.js)
     drawing = true;
@@ -434,7 +441,7 @@ function update(dt) {
     conqCheckPontos();   // conquistas de pontos (conquistas.js)
 
     if (lives <= 0) {
-        over = true;
+        over = true; overEm = clock;
         setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
         shownGold = gold; shownScore = score;
         if (score > best) {
@@ -938,6 +945,46 @@ function menuTap(x, y) {
     }
 }
 
+// ---------- botões do fim de jogo ----------
+function fimBotoes() {
+    const ch = 190, cy = H * 0.34 + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
+    return { menu: { x: W / 2 - 70, y: y, r: r }, denovo: { x: W / 2 + 70, y: y, r: r } };
+}
+const iconesFim = { casa: new Image(), denovo: new Image() };
+iconesFim.casa.src = 'assets/images/interface/icone-casa.png';
+iconesFim.denovo.src = 'assets/images/interface/icone-denovo.png';
+function desenhaIconeFim(ic, x, y, r) {
+    const im = iconesFim[ic];
+    if (ok(im)) {                                         // arte do ícone
+        const caixa = r * 1.3, s = caixa / Math.max(im.naturalWidth, im.naturalHeight);
+        const w = im.naturalWidth * s, h = im.naturalHeight * s;
+        ctx.drawImage(im, x - w / 2, y - h / 2 + 1, w, h);
+        return;
+    }
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const k = r / 32;
+    if (ic === 'casa') {                                  // casinha
+        ctx.beginPath();
+        ctx.moveTo(-15 * k, -1 * k); ctx.lineTo(0, -15 * k); ctx.lineTo(15 * k, -1 * k);
+        ctx.lineTo(11 * k, -1 * k); ctx.lineTo(11 * k, 13 * k); ctx.lineTo(-11 * k, 13 * k); ctx.lineTo(-11 * k, -1 * k); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#6A4020'; ctx.beginPath(); ctx.rect(-4 * k, 3 * k, 8 * k, 10 * k); ctx.fill(); ctx.stroke();   // porta
+    } else {                                              // seta em loop
+        const R = 12 * k;
+        ctx.lineWidth = 9 * k; ctx.strokeStyle = '#2a1a10';
+        ctx.beginPath(); ctx.arc(0, 1 * k, R, -Math.PI * 0.35, Math.PI * 1.45); ctx.stroke();
+        ctx.lineWidth = 4.5 * k; ctx.strokeStyle = '#F6EBC8';
+        ctx.beginPath(); ctx.arc(0, 1 * k, R, -Math.PI * 0.35, Math.PI * 1.45); ctx.stroke();
+        // ponta da seta
+        const a = -Math.PI * 0.35, px = Math.cos(a) * R, py = 1 * k + Math.sin(a) * R;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(px + 9 * k, py - 1 * k); ctx.lineTo(px - 3 * k, py - 9 * k); ctx.lineTo(px - 2 * k, py + 7 * k); ctx.closePath();
+        ctx.fillStyle = '#F6EBC8'; ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+}
+
 function render() {
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
@@ -1092,7 +1139,15 @@ function render() {
         else uiTxt('Recorde: ' + best, cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         drawCoin(cx - 38, cy + ch / 2 - 34, 11);
         uiTxt(String(gold), cx + 4, cy + ch / 2 - 33, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
-        uiTxt('Toque para voltar ao menu', cx, cy + ch / 2 + 34, 20, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
+        // botões: casinha (menu) e seta em loop (jogar de novo)
+        const FB = fimBotoes(), on = clock - overEm > FIM_ESPERA;
+        ctx.save(); if (!on) ctx.globalAlpha = 0.5;
+        for (const [b, ic, txt] of [[FB.menu, 'casa', 'Menu'], [FB.denovo, 'denovo', 'Jogar de novo']]) {
+            uiRedondo(b.x, b.y, b.r, false);
+            desenhaIconeFim(ic, b.x, b.y, b.r);
+            uiTxt(txt, b.x, b.y + b.r + 18, 17, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
+        }
+        ctx.restore();
     }
 }
 

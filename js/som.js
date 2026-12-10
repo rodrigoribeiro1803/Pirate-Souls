@@ -386,6 +386,7 @@ const Som = (() => {
             ligaNo(f);
             if (f.g) f.g.gain.value = 0;
             f.el.play().then(() => { if (tocando !== n) f.el.pause(); }).catch(() => { faixasLiberadas = false; });
+            if (LOOPS[n] && f.no) { const e2 = segundo(f); e2.play().then(() => { if (!(f.prep && tocando === n)) e2.pause(); }).catch(() => { }); }   // libera o 2º tocador também (iPhone)
         });
     }
     let mudoEl = null;
@@ -436,14 +437,68 @@ const Som = (() => {
         el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
         const tenta = () => { if (f.i >= EXT.length) { f.falhou = true; return; } el.src = PASTA + 'musica-' + nome + '.' + EXT[f.i]; };
         el.addEventListener('error', () => { f.i++; tenta(); });
+        if (LOOPS[nome]) el.loop = false;        // estas fazem a emenda sozinhas (LOOPS)
+        el.addEventListener('ended', () => { if (LOOPS[nome] && tocando === nome) { el.currentTime = LOOPS[nome].ini; el.play().catch(() => { }); } });
         f.el = el; tenta();
         return f;
     }
     function ligaNo(f) {
         if (f.no || !ac) return;
-        try { f.no = ac.createMediaElementSource(f.el); f.g = ac.createGain(); f.g.gain.value = 0; f.no.connect(f.g); f.g.connect(busMusica); }
+        try {
+            f.no = ac.createMediaElementSource(f.el); f.g = ac.createGain(); f.g.gain.value = 0;
+            f.ga = ac.createGain(); f.no.connect(f.ga); f.ga.connect(f.g); f.g.connect(busMusica);
+            f.ativo = f.el;
+        }
         catch (e) { f.no = null; }
     }
+
+    // ---------- emenda perfeita da música (sem parecer que recomeça) ----------
+    // Em vez de voltar para o 0:00, a música pula de 'fim' para 'ini': dois trechos iguais da música,
+    // então a emenda não se percebe. Usa 2 tocadores: o segundo já começa tocando mudo um pouco antes,
+    // e na hora certa um vira o volume para o outro (como um DJ trocando de disco).
+    const LOOPS = {
+        menu: { ini: 6.32, fim: 83.82 }       // musica-menu.mp3: o trecho em 83.82 s é igual ao de 6.32 s
+    };
+    const LOOP_PREPARA = 1.2;                 // segundos antes do fim para ligar o 2º tocador (mudo)
+    const LOOP_TROCA = 0.08;                  // duração da troca de volume (s)
+    function segundo(f) {                     // 2º tocador da mesma faixa
+        if (f.el2) return f.el2;
+        const el2 = new Audio(); el2.preload = 'auto'; el2.crossOrigin = 'anonymous';
+        el2.src = f.el.currentSrc || f.el.src;
+        try { f.no2 = ac.createMediaElementSource(el2); f.gb = ac.createGain(); f.gb.gain.value = 0; f.no2.connect(f.gb); f.gb.connect(f.g); }
+        catch (e) { f.no2 = null; }
+        f.el2 = el2;
+        return el2;
+    }
+    function pausaFaixa(f) { f.el.pause(); if (f.el2) f.el2.pause(); f.prep = false; }
+    function ganhoDe(f, el) { return el === f.el ? f.ga : f.gb; }
+    setInterval(() => {
+        const f = tocando && faixas[tocando], L = tocando && LOOPS[tocando];
+        if (!f || !L || !f.no || !f.ativo || f.ativo.paused) return;
+        const a = f.ativo, t = a.currentTime;
+        if (t > L.fim + 0.5) { a.currentTime = L.ini; return; }            // (se perdeu a hora, volta direto)
+        const outro = a === f.el ? segundo(f) : f.el;
+        if (!f.no2 && outro !== f.el) return;                              // sem 2º tocador: deixa o loop normal
+        const esperado = L.ini - (L.fim - t);                              // onde o outro deveria estar agora
+        if (!f.prep && t >= L.fim - LOOP_PREPARA && t < L.fim) {
+            ganhoDe(f, outro).gain.value = 0;
+            try { outro.currentTime = Math.max(0, esperado); } catch (e) { }
+            outro.play().catch(() => { });
+            f.prep = true; f.ajustou = false;
+            return;
+        }
+        if (f.prep && !f.ajustou && t >= L.fim - 0.4) {                    // corrige o atraso do play()
+            if (Math.abs(outro.currentTime - esperado) > 0.025) { try { outro.currentTime = esperado; } catch (e) { } }
+            f.ajustou = true;
+        }
+        if (f.prep && t >= L.fim - LOOP_TROCA / 2) {                       // troca de tocador
+            const agora = ac.currentTime, gA = ganhoDe(f, a), gO = ganhoDe(f, outro);
+            gA.gain.cancelScheduledValues(agora); gA.gain.setValueAtTime(gA.gain.value, agora); gA.gain.linearRampToValueAtTime(0, agora + LOOP_TROCA);
+            gO.gain.cancelScheduledValues(agora); gO.gain.setValueAtTime(gO.gain.value, agora); gO.gain.linearRampToValueAtTime(1, agora + LOOP_TROCA);
+            f.ativo = outro; f.prep = false;
+            setTimeout(() => { if (f.ativo !== a) a.pause(); }, LOOP_TROCA * 1000 + 120);
+        }
+    }, 15);
     function tocarMusicaPendente() { musica(querendo, true); }
     function musica(nome, forca) {
         if (!forca && nome === querendo) return;
@@ -459,7 +514,12 @@ const Som = (() => {
             nova = faixa(alvo);
             if (!nova.falhou) {
                 ligaNo(nova);
-                if (nova.el.paused) { try { nova.el.currentTime = 0; } catch (e) { } nova.el.play().catch(() => { }); }
+                if (nova.el.paused && (!nova.el2 || nova.el2.paused)) {
+                    pausaFaixa(nova); nova.ativo = nova.el;
+                    if (nova.ga) { nova.ga.gain.cancelScheduledValues(0); nova.ga.gain.value = 1; }
+                    if (nova.gb) { nova.gb.gain.cancelScheduledValues(0); nova.gb.gain.value = 0; }
+                    try { nova.el.currentTime = 0; } catch (e) { } nova.el.play().catch(() => { });
+                }
             }
         }
         // troca suave (fade) entre as faixas
@@ -472,7 +532,7 @@ const Som = (() => {
             else if (nova && nova.el && !nova.no) nova.el.volume = u * volAlvo;      // (reserva)
             if (u >= 1) {
                 clearInterval(fadeId); fadeId = null;
-                if (antiga && antiga !== nova) antiga.el.pause();
+                if (antiga && antiga !== nova) pausaFaixa(antiga);
             }
         }, 40);
     }
@@ -507,5 +567,5 @@ const Som = (() => {
 
     function estadoMusica() { return { querendo, tocando, tocandoAgora: Object.keys(faixas).filter(k => faixas[k].el && !faixas[k].el.paused), falhou: Object.keys(faixas).filter(k => faixas[k].falhou) }; }
 
-    return { estadoMusica, vibrar, ligarVibracao, temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
+    return { _faixa: n => faixas[n], estadoMusica, vibrar, ligarVibracao, temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
 })();
