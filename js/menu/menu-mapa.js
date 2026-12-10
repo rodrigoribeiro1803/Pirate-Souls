@@ -174,8 +174,8 @@ const MAPA_BICHOS = {
     //            largura (px do mapa), duração (s)
     kraken:  { w: 185, dur: 4.6, tipo: 'sobe' },
     baleia:  { w: 180, dur: 5.2, tipo: 'sobe' },
-    tubarao: { w: 120, dur: 7.0, tipo: 'passa', vel: 70 },
-    navio:   { w: 150, dur: 16,  tipo: 'passa', vel: 52 }
+    tubarao: { w: 150, dur: 4.6, tipo: 'sobe' },
+    navio:   { w: 165, dur: 5.2, tipo: 'sobe' }
 };
 let mapaBicho = null, mapaBichoEspera = 1.2, mapaUltimoBicho = '';
 function mapaSorteiaBicho() {
