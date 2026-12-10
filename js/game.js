@@ -73,7 +73,7 @@ const SHIP_H = DECK_H + 20;   // altura do navio desenhado (reserva enquanto o c
 const CAP_H = 150;       // altura do capitão
 const CHEST_H = 74;      // altura da imagem do baú (as 2 poses têm o mesmo tamanho)
 
-let state = 'menu';
+let state = location.search ? 'menu' : 'abertura';   // abertura: 'Toque para zarpar!' (o 1º toque libera o som no celular)
 let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
 let coins = [], shownGold = 0, coinBump = 0;
 let gold = 0, lives = 3, spawnIn = 1, over = false, overEm = 0;
@@ -922,6 +922,7 @@ function drawPanel(title) {
 }
 
 function drawMenu() {
+    if (state === 'abertura') { drawAbertura(); return; }
     if (state === 'shop') { tavDesenha(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }   // taverna em tela cheia (taverna.js)
     mapMenuDraw();   // menu em forma de mapa do tesouro (menu-mapa.js)
 
@@ -930,20 +931,35 @@ function drawMenu() {
     } else if (state === 'livro') {
         conqDesenhaLivro();   // livro dos chefes (conquistas.js)
     } else if (state === 'settings') {
-        const P = drawPanel('Configurações');
-        const cx = P.x + P.w / 2;
-        uiRedondo(cx, P.y + P.h * 0.42, 52);
-        drawIcon(soundOn ? 'som' : 'mudo', cx, P.y + P.h * 0.42, 62);
-        uiTxt(soundOn ? 'Som: ligado' : 'Som: desligado', cx, P.y + P.h * 0.56, P.w * 0.075, soundOn ? '#2f6a2a' : '#8a1c14', '#F4E6BC', FONTE_TXT, 4);
-        uiTxt('Toque no botão para alternar', cx, P.y + P.h * 0.63, P.w * 0.05, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
+        const P = drawPanel('Ajustes');
+        desenhaAjustes(P);
     }
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 }
 
+// ---------- tela de abertura ----------
+// Os navegadores do celular só deixam tocar som depois do primeiro toque na tela.
+// Por isso o jogo abre aqui: o toque em "Toque para zarpar!" já libera a música.
+function drawAbertura() {
+    mapMenuDraw();
+    ctx.fillStyle = 'rgba(10,6,2,0.68)'; ctx.fillRect(0, 0, W, H);
+    if (ok(logoImg)) {
+        const lw = Math.min(W * 0.82, 380), lh = lw * logoImg.naturalHeight / logoImg.naturalWidth;
+        const bob = Math.sin(clock * 1.6) * 5;
+        ctx.drawImage(logoImg, W / 2 - lw / 2, H * 0.36 - lh / 2 + bob, lw, lh);
+    }
+    const k = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 3.2));            // piscando devagar
+    ctx.save(); ctx.globalAlpha = k;
+    uiTxt('Toque para zarpar!', W / 2, H * 0.66, Math.min(W * 0.085, 34), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
+    if (state === 'abertura') { state = 'menu'; sfx('toque'); return; }   // o toque já destravou o som (pointerdown)
     if (state === 'menu') {
         if (conqTocouBotao(x, y)) { state = 'conquistas'; sfx('conquistas'); return; }   // troféu (conquistas.js)
         const alvo = mapMenuHit(x, y);   // ilha tocada no mapa (menu-mapa.js)
@@ -961,12 +977,54 @@ function menuTap(x, y) {
     }
     if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { state = 'livro'; sfx('livroAbre'); return; }
     if (state === 'settings') {
-        const ix = P.x + P.w / 2, iy = P.y + P.h * 0.42;
-        if (Math.hypot(x - ix, y - iy) < 50) {
+        const A = ajustesGeom(P);
+        if (Math.hypot(x - A.som.x, y - A.som.y) < A.som.r + 8) {
             soundOn = !soundOn;
             save('pirateMute', soundOn ? 0 : 1);
             if (typeof Som !== 'undefined') { Som.ligarDesligar(); sfx('toque'); }
+            return;
         }
+        const b = A.idiomas.find(b => inRect(x, y, b));
+        if (b && b.id !== idioma) { mudaIdioma(b.id); sfx('toque'); }   // (idioma.js)
+    }
+}
+
+// ---------- tela de Ajustes: som + idioma (com bandeirinha) ----------
+function ajustesGeom(P) {
+    const cx = P.x + P.w / 2;
+    const bw = P.w * 0.36, bh = Math.min(P.h * 0.068, 46), gx = P.w * 0.02, gy = P.h * 0.022;
+    const idiomas = IDIOMAS.map((l, i) => {
+        const col = i % 2, lin = Math.floor(i / 2);
+        return { id: l.id, nome: l.nome, bandeira: l.bandeira,
+            x: cx + (col ? gx / 2 : -gx / 2 - bw), y: P.y + P.h * 0.55 + lin * (bh + gy), w: bw, h: bh };
+    });
+    const r = Math.min(P.w * 0.1, 40), sy = P.y + P.h * 0.27;
+    const txtSom = sy + r + P.w * 0.06;                                // o texto fica sempre abaixo do botão
+    return { som: { x: cx, y: sy, r: r }, txtSom: txtSom, txtIdioma: (txtSom + idiomas[0].y) / 2 + 2, idiomas: idiomas };
+}
+function desenhaAjustes(P) {
+    const A = ajustesGeom(P), cx = P.x + P.w / 2;
+    uiRedondo(A.som.x, A.som.y, A.som.r);
+    drawIcon(soundOn ? 'som' : 'mudo', A.som.x, A.som.y, A.som.r * 1.2);
+    uiTxt(soundOn ? 'Som: ligado' : 'Som: desligado', cx, A.txtSom, P.w * 0.06, soundOn ? '#2f6a2a' : '#8a1c14', '#F4E6BC', FONTE_TXT, 4);
+    uiTxt('Idioma', cx, A.txtIdioma, P.w * 0.065, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+    for (const b of A.idiomas) {
+        const sel = b.id === idioma;
+        ctx.save();
+        ctx.fillStyle = sel ? '#F2C14E' : 'rgba(255,246,220,0.55)';
+        ctx.strokeStyle = sel ? '#7a4a14' : 'rgba(90,55,20,0.6)'; ctx.lineWidth = sel ? 3 : 2;
+        rrect(b.x, b.y, b.w, b.h, 9); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        const fh = b.h * 0.52, fw = fh * 1.5;
+        desenhaBandeira(ctx, b.bandeira, b.x + b.h * 0.24, b.y + (b.h - fh) / 2, fw, fh);   // (idioma.js)
+        const tx = b.x + b.h * 0.24 + fw + 6, maxW = b.x + b.w - 6 - tx;
+        ctx.save();
+        let fs = Math.min(b.h * 0.4, 17);
+        ctx.font = fs + 'px ' + FONTE_TXT;
+        const tw = ctx.measureText(b.nome).width;
+        if (tw > maxW) fs *= maxW / tw;
+        uiTxt(b.nome, tx + Math.min(tw, maxW) / 2, b.y + b.h / 2 + 1, fs, sel ? '#4a1a06' : '#4a2a10', sel ? '#FFE9A8' : '#F4E6BC', FONTE_TXT, 3);
+        ctx.restore();
     }
 }
 
@@ -1121,10 +1179,11 @@ function render() {
     ghosts.forEach(g => drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)));
     drawStroke(current, '#E0B341', 1);
 
-    drawCoin(30, 30, 12 + coinBump * 30);
+    const HO = hudOuroPos();
+    drawCoin(HO.x, HO.y, 12 + coinBump * 30);
     ctx.font = '24px ' + FONTE_NUM;
     const gw = ctx.measureText(String(shownGold)).width;
-    uiTxt(String(shownGold), 48 + gw / 2, 31, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
+    uiTxt(String(shownGold), HO.x + 18 + gw / 2, HO.y + 1, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
     // vidas: coração cheio ou vazio
     const hs = 30, hgap = 6;
     const nHearts = Math.max(3, lives);                 // 4º coração aparece com o Rum de Vida (rum.js)
@@ -1176,6 +1235,13 @@ function render() {
         }
         ctx.restore();
     }
+}
+
+// ouro da partida: no canto esquerdo, colado na borda, logo abaixo do sol do fundo (fundo-mar.js)
+function hudOuroPos() {
+    const s = Math.max(W / SEA_W, H / SEA_H);
+    const baseSol = (H - SEA_H * s) / 2 + (SEA_SOL[1] + SEA_SOL[2]) * s;   // pé do sol na tela
+    return { x: 16, y: Math.min(160, Math.max(31, baseSol + 16)) };
 }
 
 // ---------- Música: qual faixa toca em cada tela ----------

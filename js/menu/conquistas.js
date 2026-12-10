@@ -324,8 +324,8 @@ function romano(n) {
 // quebra o texto em linhas que cabem na largura
 function livroLinhas(texto, maxW) {
   const out = []; let linha = '';
-  for (const p of texto.split(' ')) {
-    const t = linha ? linha + ' ' + p : p;
+  for (const p of trPalavras(tr(texto))) {          // traduz antes de quebrar (idioma.js)
+    const t = linha ? linha + trJunta() + p : p;
     if (ctx.measureText(t).width > maxW && linha) { out.push(linha); linha = p; } else linha = t;
   }
   if (linha) out.push(linha);

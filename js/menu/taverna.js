@@ -150,8 +150,8 @@ function tavBalao(txt, x, y, a) {
     ctx.save(); ctx.globalAlpha = a;
     ctx.font = '17px ' + FONTE_TXT;
     const maxW = Math.min(W * 0.38, 150);   // estreito: não cobre o chapéu da prateleira
-    const palavras = txt.split(' '), linhas = []; let l = '';
-    for (const p of palavras) { const t = l ? l + ' ' + p : p; if (ctx.measureText(t).width > maxW && l) { linhas.push(l); l = p; } else l = t; }
+    const palavras = trPalavras(tr(txt)), linhas = []; let l = '';   // traduz antes de quebrar (idioma.js)
+    for (const p of palavras) { const t = l ? l + trJunta() + p : p; if (ctx.measureText(t).width > maxW && l) { linhas.push(l); l = p; } else l = t; }
     linhas.push(l);
     const w = Math.max(...linhas.map(s => ctx.measureText(s).width)) + 26, h = linhas.length * 21 + 16;
     let bx = Math.max(8, Math.min(W - w - 8, x - w * 0.8)), by = y - h - 12;   // cresce para a esquerda (longe das prateleiras)
@@ -320,13 +320,13 @@ const tavEhNum = w => /\d/.test(w);
 function tavFonte(w, fs) { return tavEhNum(w) ? (fs * 1.0) + 'px ' + FONTE_NUM : fs + 'px ' + FONTE_LIVRO; }   // números na fonte Rye (a mesma do preço): bem legível
 function tavLargura(palavras, fs) {
     let w = 0;
-    ctx.font = fs + 'px ' + FONTE_LIVRO; const esp = ctx.measureText(' ').width;
+    ctx.font = fs + 'px ' + FONTE_LIVRO; const esp = trJunta() ? ctx.measureText(' ').width : 0;
     palavras.forEach((p, i) => { ctx.font = tavFonte(p, fs); w += ctx.measureText(p).width + (i ? esp : 0); });
     return w;
 }
 function tavQuebra(texto, maxW, fs) {
     const out = []; let linha = [];
-    for (const p of texto.split(' ')) {
+    for (const p of trPalavras(tr(texto))) {                       // traduz antes de quebrar (idioma.js)
         const t = linha.concat(p);
         if (tavLargura(t, fs) > maxW && linha.length) { out.push(linha); linha = [p]; } else linha = t;
     }
@@ -335,7 +335,7 @@ function tavQuebra(texto, maxW, fs) {
 }
 function tavLinhaMista(palavras, cx, y, fs) {
     ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = fs + 'px ' + FONTE_LIVRO; const esp = ctx.measureText(' ').width;
+    ctx.font = fs + 'px ' + FONTE_LIVRO; const esp = trJunta() ? ctx.measureText(' ').width : 0;
     let x = cx - tavLargura(palavras, fs) / 2;
     for (const p of palavras) {
         ctx.font = tavFonte(p, fs);

@@ -19,6 +19,7 @@ Pirate-Souls/
 ├── style.css           → deixa o canvas em tela cheia
 │
 ├── js/
+│   ├── idioma.js           → os 6 idiomas (tabela de traduções + bandeirinhas)
 │   ├── game.js             → o coração do jogo: loop, barco, capitão, canhão, baú, inimigos, vidas, pontos, telas
 │   ├── conves.js           → enfeites do convés: bandeira no mastro, rolo de corda, gaivota
 │   ├── simbolos.js         → reconhecimento dos símbolos desenhados com o dedo
@@ -63,4 +64,5 @@ Pirate-Souls/
 - **Chefe novo** → código em `js/chefes/`, fundo em `js/fundos/` e adicionar o `<script>` no `index.html`.
 - **Som novo** → `assets/audio/sfx/<nome>.mp3`; ele toca sozinho no lugar do som de código com o mesmo nome.
 - **Não redimensione** as imagens dos chefes, do capitão, do canhão e do baú: o código usa o tamanho delas em pixels para alinhar as partes.
-- `game.js` tem que ser sempre o último script do `index.html`.
+- `game.js` tem que ser sempre o último script do `index.html`, e o `idioma.js` o primeiro.
+- **Texto novo** → escreva em português no código normalmente e acrescente a tradução na tabela do `js/idioma.js` (frase que não estiver na tabela aparece em português).

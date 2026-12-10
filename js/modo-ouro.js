@@ -147,7 +147,7 @@ function drawGoldOverlay() {
 // contador do modo ouro (abaixo do ouro, no canto esquerdo)
 function drawGoldTimer() {
   if (goldModeT <= 0) return;
-  const x = 16, y = 100, w = 112, h = 26;   // abaixo da barra de vida do chefe
+  const x = 6, y = hudOuroPos().y + 20, w = 112, h = 26;   // logo abaixo do ouro (game.js)
   ctx.save();
   ctx.fillStyle = 'rgba(42,26,16,0.75)';
   rrect(x, y, w, h, 13); ctx.fill();
