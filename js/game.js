@@ -85,6 +85,8 @@ let paused = false;
 function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
 let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 let wallet = load('pirateGold');
+// TESTE: abrir com index.html?ouro=5000 define o seu ouro (tirar antes de publicar o jogo)
+{ const q = new URLSearchParams(location.search).get('ouro'); if (q !== null && !isNaN(+q)) { wallet = Math.max(0, Math.floor(+q)); save('pirateGold', wallet); } }
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura

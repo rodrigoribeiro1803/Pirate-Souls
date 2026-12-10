@@ -253,7 +253,7 @@ function conqLivroFechadoRect(P) {
   return { x: P.x + P.w / 2 - w / 2, y: P.y + P.h * 0.66, w: w, h: h };
 }
 function conqDesenhaLivroFechado(L) {
-  const bob = Math.sin(clock * 2) * 2;
+  const bob = 0;   // parado (só o brilhinho pisca)
   const x = L.x, y = L.y + bob, w = L.w, h = L.h;
   if (okc(conqImgs['livro-fechado'])) {   // arte do livro (assets/images/conquistas/livro-fechado.png)
     const im = conqImgs['livro-fechado'], ih = h * 1.08, iw = ih * im.naturalWidth / im.naturalHeight;
