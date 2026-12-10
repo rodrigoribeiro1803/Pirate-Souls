@@ -388,8 +388,9 @@ function update(dt) {
     shake = Math.max(0, shake - dt);
     jump = Math.max(0, jump - dt);
     capT = Math.max(0, capT - dt);
+    if (cannonT > 0 && cannonT - dt <= 0) canhaoFimEm = clock;   // acabou o tiro: começa a fumaça sumir
     cannonT = Math.max(0, cannonT - dt);
-    capShift += (((capPose === 'acendendo' && capT > 0) ? -42 : 0) - capShift) * Math.min(1, dt * 14);   // chega perto do canhão para acender
+    capShift += (((capPose === 'acendendo' && capT > 0) ? (canhaoNovo() ? -18 : -42) : 0) - capShift) * Math.min(1, dt * 14);   // chega perto do canhão para acender
     if (capQueue) { capQueue.at -= dt; if (capQueue.at <= 0) { capReact(capQueue.pose, capQueue.secs); capQueue = null; } }
     balls.forEach(b => b.t += dt);
     smokes.forEach(m => m.t += dt); smokes = smokes.filter(m => m.t < 0.8);
@@ -501,7 +502,22 @@ const CANNON_LIT = 0.14;      // pavio aceso, antes do tiro
 const CANNON_FIRE = 0.32;     // pose de disparo
 const BALL_TIME = 0.36;       // tempo da bola no ar
 
+// ---------- canhão animado (5 quadros: parado, faísca pequena, faísca grande, disparo, fumaça) ----------
+const CANHAO_Q_META = { w: 346, h: 688, mx: 0.486, my: 0.40, bodyH: 415, base: 2 };   // medidas dos quadros
+const CANHAO_Q_CORPO = 92;    // altura do canhão na tela, sem o fogo e a fumaça (px)
+const CANHAO_FUMACA_T = 0.7;  // quanto tempo a fumaça leva para sumir depois do tiro (s)
+const canhaoQ = [];
+for (let i = 1; i <= 5; i++) { canhaoQ[i] = new Image(); canhaoQ[i].src = 'assets/images/barco/canhao-' + i + '.png'; }
+let canhaoFimEm = -9;
+function canhaoNovo() { for (let i = 1; i <= 5; i++) if (!ok(canhaoQ[i])) return false; return true; }
+
 function cannonRect() {
+    if (canhaoNovo()) {
+        const M = CANHAO_Q_META, k = CANHAO_Q_CORPO / M.bodyH, w = M.w * k, h = M.h * k;
+        const corpoW = w * 0.62;                               // largura das rodas (para não sair da tela)
+        const cx = Math.max(corpoW / 2 + 4, W / 2 - 80 - corpoW / 2);
+        return { x: cx - w / 2, y: shipMetrics().deckY + 6 - h + M.base * k, w: w, h: h, novo: true };
+    }
     if (!ok(cannonImgs.parado)) return null;
     const k = CANNON_BODY_H / CANNON_META.bodyH;
     const w = CANNON_META.w * k, h = CANNON_META.h * k;     // as 3 poses têm o mesmo tamanho de imagem
@@ -509,11 +525,25 @@ function cannonRect() {
 }
 function cannonMuzzle() {
     const r = cannonRect();
+    if (r && r.novo) return { x: r.x + r.w * CANHAO_Q_META.mx, y: r.y + r.h * CANHAO_Q_META.my };
     return r ? { x: r.x + r.w * CANNON_META.mx, y: r.y + r.h * CANNON_META.my } : null;
 }
 function drawCannon() {
     const r = cannonRect();
     if (!r) return;
+    if (r.novo) {
+        let q = 1;
+        if (cannonT > CANNON_FIRE) q = Math.floor(clock * 18) % 2 ? 3 : 2;   // pavio faiscando
+        else if (cannonT > 0) q = 4;                                         // disparo
+        ctx.drawImage(canhaoQ[q], r.x, r.y, r.w, r.h);
+        const tf = clock - canhaoFimEm;                                       // fumaça saindo e sumindo
+        if (q === 1 && tf >= 0 && tf < CANHAO_FUMACA_T) {
+            ctx.globalAlpha = 1 - tf / CANHAO_FUMACA_T;
+            ctx.drawImage(canhaoQ[5], r.x, r.y - tf * 18, r.w, r.h);
+            ctx.globalAlpha = 1;
+        }
+        return;
+    }
     let name = 'parado';
     if (cannonT > CANNON_FIRE) name = 'aceso';
     else if (cannonT > 0) name = 'disparo';
@@ -537,7 +567,7 @@ function drawSmokes() {
 function cannonShoot(targets) {
     if (!cannonRect()) { targets.forEach(popEnemy); return; }   // sem a imagem do canhão: estoura na hora
     cannonT = CANNON_LIT + CANNON_FIRE;
-    { const m = cannonMuzzle(); smokes.push({ x: m.x, y: m.y - 8, dx: -6, sc: 1, t: -CANNON_LIT }, { x: m.x, y: m.y - 4, dx: 16, sc: 0.7, t: -CANNON_LIT - 0.06 }); }
+    if (!canhaoNovo()) { const m = cannonMuzzle(); smokes.push({ x: m.x, y: m.y - 8, dx: -6, sc: 1, t: -CANNON_LIT }, { x: m.x, y: m.y - 4, dx: 16, sc: 0.7, t: -CANNON_LIT - 0.06 }); }
     capReact('acendendo', CANNON_LIT + 0.05);
     capQueue = { at: CANNON_LIT, pose: 'tampando', secs: CANNON_FIRE + 0.1 };
     targets.forEach((t, i) => {
@@ -583,10 +613,44 @@ for (const n of ['parado1', 'comemorando', 'dano', 'acendendo', 'tampando']) {  
     capPoses[n] = new Image();
     capPoses[n].src = 'assets/images/capitao/capitao-' + n + '.png';
 }
-function capReact(pose, secs) { capPose = pose; capT = secs; }
+function capReact(pose, secs) { capPose = pose; capT = secs; capDur = secs; }
+let capDur = 1;
+
+// ---------- capitão animado (quadros) ----------
+// assets/images/capitao/capitao-<pose>-<n>.png : todos do mesmo tamanho, pés no meio da base
+const CAP_QUADROS = { parado: 4, comemorando: 3, dano: 3, canhao: 4 };
+const CAP_Q_ALTURA = 175;        // altura do capitão PARADO na tela (px)
+const CAP_Q_META = { w: 418, h: 277, fig: 261, base: 6 };   // medidas dos quadros (fig = altura do capitão parado no quadro)
+const capQ = {};
+for (const p in CAP_QUADROS) for (let i = 1; i <= CAP_QUADROS[p]; i++) {
+    const im = new Image(); im.src = 'assets/images/capitao/capitao-' + p + '-' + i + '.png'; capQ[p + i] = im;
+}
+function capQuadrosProntos() { for (const k in capQ) if (!ok(capQ[k])) return false; return true; }
+// qual quadro mostrar agora
+function capQuadroAtual() {
+    const u = capDur > 0 ? Math.min(0.999, Math.max(0, 1 - capT / capDur)) : 0;   // 0 = começou, 1 = acabou
+    const pega = (pose, seq) => pose + seq[Math.floor(u * seq.length)];
+    if (over) return 'dano2';
+    if (capT > 0) {
+        if (capPose === 'comemorando') return pega('comemorando', [1, 2, 2, 3]);
+        if (capPose === 'dano') return pega('dano', [1, 2, 2, 3]);
+        if (capPose === 'acendendo') return pega('canhao', [1, 2]);
+        if (capPose === 'tampando') return pega('canhao', [3, 3, 3, 4]);
+    }
+    return 'parado1';                                     // parado (sem respirar)
+}
 
 // desenha o capitão; devolve false se as imagens novas ainda não existem
 function drawCaptainSprite(jy) {
+    if (capQuadrosProntos()) {                          // capitão animado (quadros novos)
+        const k = CAP_Q_ALTURA / CAP_Q_META.fig, w = CAP_Q_META.w * k, h = CAP_Q_META.h * k;
+        ctx.save();
+        ctx.translate(W / 2 + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
+        if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
+        ctx.drawImage(capQ[capQuadroAtual()], -w / 2, -h, w, h);
+        ctx.restore();
+        return true;
+    }
     if (!ok(capPoses.parado1)) return false;
     const h = CAP_SPRITE_H;
     const pose = over ? 'dano' : (capT > 0 ? capPose : 'idle');
@@ -761,8 +825,30 @@ function chestTarget() {
     return { x: cp.x, y: cp.base - CHEST_H * CHEST_MOUTH };
 }
 
+// ---------- baú animado (4 quadros: fechado, abrindo, aberto com moedas, moeda caindo) ----------
+const BAU_Q_META = { w: 462, h: 483, corpo: 322, base: 2 };   // medidas dos quadros (corpo = altura do baú fechado)
+const BAU_Q_CORPO = 70;       // altura do baú fechado na tela (px)
+const bauQ = [];
+for (let i = 1; i <= 4; i++) { bauQ[i] = new Image(); bauQ[i].src = 'assets/images/barco/bau-' + i + '.png'; }
+let bauAbre = 0, bauUltimo = null;   // 0 = fechado, 1 = aberto
+function bauNovo() { for (let i = 1; i <= 4; i++) if (!ok(bauQ[i])) return false; return true; }
+
 function drawChest() {
     const cp = chestPos();
+    if (bauNovo()) {
+        const dt = bauUltimo === null ? 0 : Math.min(0.1, Math.max(0, clock - bauUltimo)); bauUltimo = clock;
+        const vindo = coins.some(c => c.t > COIN_TIME * 0.35);     // moeda já no meio do caminho
+        const alvo = (chestOpenT > 0 || vindo) ? 1 : 0;            // abre antes da moeda chegar
+        bauAbre += Math.sign(alvo - bauAbre) * Math.min(Math.abs(alvo - bauAbre), dt * (alvo ? 9 : 4));
+        let q = bauAbre < 0.2 ? 1 : bauAbre < 0.75 ? 2 : 3;
+        if (q === 3 && coinBump > 0.04) q = 4;                      // moeda caindo dentro
+        const M = BAU_Q_META, k = BAU_Q_CORPO / M.corpo, w = M.w * k, h = M.h * k;
+        const pula = q === 4 ? 1 + coinBump * 0.6 : 1;
+        ctx.save(); ctx.translate(cp.x, cp.base + M.base * k); ctx.scale(pula, pula);
+        ctx.drawImage(bauQ[q], -w / 2, -h, w, h);
+        ctx.restore();
+        return;
+    }
     const recv = chestOpenT > 0 && ok(chestRecv) && chestImg === chestNew;
     const k = 1 + coinBump * (recv ? 0.5 : 1.2);
     ctx.save();
@@ -806,6 +892,8 @@ function drawShip() {
         drawDeckShape(top);
     }
 
+    drawConves(m);   // bandeira, lampião, corda e gaivota (conves.js)
+
     // 2) baú e canhão (na frente da borda, em cima do convés)
     drawChest();
     drawCannon();
@@ -817,18 +905,38 @@ function drawShip() {
 }
 
 // espuma das ondas na frente do casco: duas camadas balançando em sentidos opostos
+// mar na frente do navio: 3 faixas de ondas (trás, meio, frente) correndo em sentidos diferentes.
+// Cada faixa se repete espelhada lado a lado, assim emenda sem costura e nunca acaba.
+const MAR_CAMADAS = [
+    //  arquivo           sobe (px)  velocidade (px/s)  balanço (px)
+    { img: 'mar-tras',   sobe: 16,  vel: -10,          bal: 3, fase: 0 },
+    { img: 'mar-meio',   sobe: 8,   vel: 16,           bal: 4, fase: 2 },
+    { img: 'mar-frente', sobe: 0,   vel: -26,          bal: 3, fase: 4 }
+];
+const MAR_ALTURA = 46;          // quanto da faixa da frente aparece acima do fim da tela (px)
+for (const c of MAR_CAMADAS) { c.im = new Image(); c.im.src = 'assets/images/barco/' + c.img + '.png'; }
 function drawFoam() {
-    if (!ok(foamImg)) return;
-    const fw = W + 90, fh = fw * foamImg.naturalHeight / foamImg.naturalWidth;
-    // camada de trás: espelhada, um pouco mais alta e mais escura
-    ctx.save();
-    ctx.globalAlpha = 0.95;
-    ctx.translate(W / 2 - Math.sin(clock * 0.8 + 1) * 22, H - FOAM_SHOW - 14 + Math.sin(clock * 1.5 + 2) * 3);
-    ctx.scale(-1, 1);
-    ctx.drawImage(foamImg, -fw / 2, 0, fw, fh);
-    ctx.restore();
-    // camada da frente
-    ctx.drawImage(foamImg, W / 2 - fw / 2 + Math.sin(clock * 0.9) * 22, H - FOAM_SHOW + Math.sin(clock * 1.7) * 3, fw, fh);
+    const prontas = MAR_CAMADAS.every(c => ok(c.im));
+    if (!prontas) {                                     // (reserva: espuma antiga)
+        if (!ok(foamImg)) return;
+        const fw = W + 90, fh = fw * foamImg.naturalHeight / foamImg.naturalWidth;
+        ctx.drawImage(foamImg, W / 2 - fw / 2 + Math.sin(clock * 0.9) * 22, H - FOAM_SHOW + Math.sin(clock * 1.7) * 3, fw, fh);
+        return;
+    }
+    const tw = Math.max(W * 1.25, 420);                 // largura de cada pedaço na tela
+    for (const c of MAR_CAMADAS) {
+        const im = c.im, th = tw * im.naturalHeight / im.naturalWidth;
+        const y = H - MAR_ALTURA - c.sobe + Math.sin(clock * 1.3 + c.fase) * c.bal;
+        const per = tw * 2, off = (((clock * c.vel) % per) + per) % per;
+        for (let k = -2; ; k++) {
+            const x = off + k * tw - tw;
+            if (x > W) break;
+            if (x + tw < 0) continue;
+            if (((k % 2) + 2) % 2 === 1) {              // pedaço espelhado
+                ctx.save(); ctx.translate(x + tw, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, tw, th); ctx.restore();
+            } else ctx.drawImage(im, x, y, tw, th);
+        }
+    }
 }
 
 // ---------- Menu ----------
