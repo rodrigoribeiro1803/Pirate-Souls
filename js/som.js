@@ -170,6 +170,10 @@ const Som = (() => {
         gole: (c, o, t) => {                     // "glub glub"
             for (let i = 0; i < 3; i++) tom(c, o, t + i * 0.14, { type: 'sine', f: [260, 120], dur: 0.12, vol: 0.32, lp: 900 });
         },
+        raio: (c, o, t) => {                     // estalo elétrico
+            ruido(c, o, t, { f: [4000, 1200], dur: 0.18, vol: 0.28, q: 1.5 });
+            tom(c, o, t, { type: 'sawtooth', f: [1400, 300], dur: 0.14, vol: 0.12, lp: 3500 });
+        },
         hic: (c, o, t) => tom(c, o, t, { type: 'triangle', f: [500, 1100, 700], dur: 0.16, vol: 0.25, lp: 2500 }),
         // dano e fim
         vida: (c, o, t) => {                     // perdeu uma vida: "bonk" + "uóóó" de trombone

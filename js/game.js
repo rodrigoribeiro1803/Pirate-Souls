@@ -385,7 +385,7 @@ function update(dt) {
     balls.forEach(b => b.t += dt);
     smokes.forEach(m => m.t += dt); smokes = smokes.filter(m => m.t < 0.8);
     for (const b of balls) {
-        if (!b.done && b.t >= b.dur) { b.done = true; popEnemy(b.target); }   // a bola chegou: estoura
+        if (!b.done && b.t >= b.dur) { b.done = true; popEnemy(b.target); rumVigorEncadeia(b.target); }   // a bola chegou: estoura
     }
     balls = balls.filter(b => !b.done);
 
@@ -949,7 +949,6 @@ function render() {
     drawBossBackground();   // fundo da Sereia (chefes.js)
     if (state === 'play') drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
-    rumDesenhaConves();   // garrafas de rum perto do canhão (rum.js)
     drawFoam();
     drawSereia();
 
@@ -1044,7 +1043,7 @@ function render() {
     }
 
     drawGoldOverlay();   // tela dourada do Modo Ouro
-    rumDesenhaEfeitos();   // câmera lenta do Rum do Tempo (rum.js)
+    rumDesenhaEfeitos();   // câmera lenta do Rum de Tempo (rum.js)
     ghosts.forEach(g => drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)));
     drawStroke(current, '#E0B341', 1);
 
@@ -1054,9 +1053,10 @@ function render() {
     uiTxt(String(shownGold), 48 + gw / 2, 31, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
     // vidas: coração cheio ou vazio
     const hs = 30, hgap = 6;
-    for (let i = 0; i < 3; i++) {
+    const nHearts = Math.max(3, lives);                 // 4º coração aparece com o Rum de Vida (rum.js)
+    for (let i = 0; i < nHearts; i++) {
         const hx = W - 16 - hs / 2 - i * (hs + hgap);   // da direita para a esquerda
-        const alive = (2 - i) < lives;                  // as vidas somem da direita para a esquerda
+        const alive = (nHearts - 1 - i) < lives;        // as vidas somem da direita para a esquerda
         const img = alive ? heartFullImg : heartEmptyImg;
         if (ok(img)) {
             ctx.drawImage(img, hx - hs / 2, 38 - hs / 2 - 6, hs, hs);
@@ -1069,6 +1069,7 @@ function render() {
     }
 
     drawPauseButton();
+    rumDesenhaConves();   // botões dos runs no casco (rum.js)
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
     drawGoldTimer();   // contador do Modo Ouro
     conqDesenhaAviso();   // "Conquista desbloqueada!"
@@ -1109,7 +1110,7 @@ let last = performance.now();
 function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    update(rumTick(dt));   // Rum do Tempo deixa o jogo em câmera lenta (rum.js)
+    update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
     musicTick();
     render();
     requestAnimationFrame(loop);

@@ -3,8 +3,9 @@
 //  Garrafas compradas na Taverna. Ficam no convés, perto do canhão.
 //  Toque na garrafa e o capitão bebe na hora:
 //    Rum de Vida  -> +1 coração
-//    Rum do Tempo -> câmera lenta por alguns segundos
+//    Rum de Tempo -> câmera lenta por alguns segundos
 //    Rum de Ouro  -> ouro em dobro por alguns segundos (x4 junto com o Modo Ouro)
+//    Rum de Vigor -> cada inimigo estourado solta um raio que estoura o mais próximo
 //  Só dá para tomar 1 de cada tipo por partida.
 //  (carregue ANTES do game.js; usa ctx, W, H, clock, lives, sfx... do game.js)
 // ======================================================
@@ -12,15 +13,18 @@
 // ---------- Ajustes (mexa aqui para equilibrar) ----------
 const RUNS = {
     vida:  { nome: 'Rum de Vida',  efeito: '+1 coração',          preco: 150, cor: '#B3261E', cor2: '#E25B4A', simbolo: 'coracao' },
-    tempo: { nome: 'Rum do Tempo', efeito: '8 s em câmera lenta', preco: 200, cor: '#1F4E8C', cor2: '#4F8BD6', simbolo: 'ampulheta' },
-    ouro:  { nome: 'Rum de Ouro',  efeito: '20 s de ouro x2',     preco: 250, cor: '#B9801A', cor2: '#F2C14E', simbolo: 'moeda' }
+    tempo: { nome: 'Rum de Tempo', efeito: '8 s em câmera lenta', preco: 200, cor: '#1F4E8C', cor2: '#4F8BD6', simbolo: 'ampulheta' },
+    ouro:  { nome: 'Rum de Ouro',  efeito: '20 s de ouro x2',     preco: 250, cor: '#B9801A', cor2: '#F2C14E', simbolo: 'moeda' },
+    vigor: { nome: 'Rum de Vigor', efeito: '12 s de raios em cadeia', preco: 300, cor: '#1E7A2E', cor2: '#5BD06A', simbolo: 'raio' }
 };
-const RUM_ORDEM = ['vida', 'tempo', 'ouro'];
+const RUM_VIDA_MAX = 4;         // com o Rum de Vida dá para ficar com até 4 corações
+const RUM_ORDEM = ['vida', 'tempo', 'ouro', 'vigor'];
 const RUM_TEMPO_DUR = 8;        // segundos de câmera lenta
 const RUM_TEMPO_VEL = 0.5;      // velocidade do jogo na câmera lenta (0.5 = metade)
 const RUM_OURO_DUR = 20;        // segundos de ouro em dobro
 const RUM_OURO_MULT = 2;
-const RUM_GARRAFA_H = 46;       // altura das garrafinhas no convés (px)
+const RUM_VIGOR_DUR = 12;       // segundos de raios em cadeia
+const RUM_RAIO_T = 0.14;        // quanto o raio demora para chegar no próximo inimigo
 
 // arte (opcional): assets/images/taverna/rum-vida.png, rum-tempo.png, rum-ouro.png
 // sem a arte, a garrafa é desenhada pelo código
@@ -34,14 +38,17 @@ for (const t of RUM_ORDEM) { try { rumEstoque[t] = Number(localStorage.getItem('
 function rumSalva(t) { try { localStorage.setItem('pirateRum_' + t, rumEstoque[t]); } catch (e) { } }
 
 // ---------- estado da partida ----------
-let rumUsado = {}, rumTempoT = 0, rumOuroT = 0, rumGole = null;   // rumGole: animação do gole
-function rumReset() { rumUsado = {}; rumTempoT = 0; rumOuroT = 0; rumGole = null; }
+let rumUsado = {}, rumTempoT = 0, rumOuroT = 0, rumVigorT = 0, rumGole = null;   // rumGole: animação do gole
+let rumRaios = [];             // raios do Rum de Vigor: { de: {x,y}, alvo, t, feito }
+function rumReset() { rumUsado = {}; rumTempoT = 0; rumOuroT = 0; rumVigorT = 0; rumGole = null; rumRaios = []; }
 
 // chamado pelo loop do game.js com o tempo real; devolve o tempo que o jogo deve andar
 function rumTick(dt) {
     if (state !== 'play' || paused || over) return dt;
     rumTempoT = Math.max(0, rumTempoT - dt);
     rumOuroT = Math.max(0, rumOuroT - dt);
+    rumVigorT = Math.max(0, rumVigorT - dt);
+    rumRaiosTick(dt);
     if (rumGole) { rumGole.t += dt; if (rumGole.t > 1.1) rumGole = null; }
     return rumTempoT > 0 ? dt * RUM_TEMPO_VEL : dt;
 }
@@ -50,19 +57,24 @@ function rumOuroMult() { return rumOuroT > 0 ? RUM_OURO_MULT : 1; }
 // dá para tomar agora?
 function rumPode(t) {
     if (rumEstoque[t] <= 0 || rumUsado[t]) return false;
-    if (t === 'vida' && lives >= 3) return false;
+    if (t === 'vida' && lives >= RUM_VIDA_MAX) return false;
     return true;
 }
 
-// onde fica cada garrafa no convés (na frente do canhão)
-function rumPosConves(i) {
-    const c = cannonRect();
-    const base = shipMetrics().deckY + 10;
-    const gap = RUM_GARRAFA_H * 0.62;
-    const x0 = c ? c.x + c.w * 0.5 - gap : 40;
-    return { x: x0 + i * gap, y: base };
+// ---------- seletor de rum: um botão grande com o rum escolhido + uma bolinha de seta para trocar ----------
+const RUM_BOTAO_R = 30;          // raio do botão principal (px)
+const RUM_SETA_R = 15;           // raio da bolinha de seta
+let rumSel = 0;                  // qual rum está escolhido (entre os que você tem)
+// só entram os runs que você tem (ou que já tomou nesta partida)
+function rumVisiveis() { return RUM_ORDEM.filter(t => rumEstoque[t] > 0 || rumUsado[t]); }
+function rumAtual() { const v = rumVisiveis(); if (!v.length) return null; rumSel = ((rumSel % v.length) + v.length) % v.length; return v[rumSel]; }
+function rumGeom() {
+    const r = RUM_BOTAO_R;
+    const b = { x: 16 + r, y: H - r - 16, r: r };
+    return { botao: b, seta: { x: b.x + r + RUM_SETA_R + 6, y: b.y + r * 0.35, r: RUM_SETA_R } };
 }
-
+function rumAtivo(t) { return (t === 'tempo' && rumTempoT > 0) || (t === 'ouro' && rumOuroT > 0) || (t === 'vigor' && rumVigorT > 0); }
+function rumResto(t) { return t === 'tempo' ? rumTempoT / RUM_TEMPO_DUR : t === 'ouro' ? rumOuroT / RUM_OURO_DUR : rumVigorT / RUM_VIGOR_DUR; }
 // ---------- desenho de uma garrafa (arte ou código) ----------
 // (x, y) = centro da base; h = altura
 function rumDesenhaGarrafa(t, x, y, h, apagada) {
@@ -120,6 +132,10 @@ function rumDesenhaSimbolo(s, x, y, r) {
         ctx.fillStyle = '#E8C46A';
         ctx.beginPath(); ctx.moveTo(-r * 0.7, -r); ctx.lineTo(r * 0.7, -r); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-r * 0.7, r); ctx.lineTo(r * 0.7, r); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (s === 'raio') {
+        ctx.fillStyle = '#D8E83A';
+        ctx.beginPath(); ctx.moveTo(r * 0.3, -r); ctx.lineTo(-r * 0.6, r * 0.15); ctx.lineTo(0, r * 0.15); ctx.lineTo(-r * 0.3, r);
+        ctx.lineTo(r * 0.6, -r * 0.15); ctx.lineTo(0, -r * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
         ctx.fillStyle = '#F2C14E';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -128,39 +144,81 @@ function rumDesenhaSimbolo(s, x, y, r) {
     ctx.restore();
 }
 
-// ---------- no convés ----------
+// ---------- seletor no casco ----------
+let rumTrocaT = 0;               // animação de troca (a garrafa entra deslizando)
 function rumDesenhaConves() {
-    for (let i = 0; i < RUM_ORDEM.length; i++) {
-        const t = RUM_ORDEM[i], p = rumPosConves(i);
-        const qtd = rumEstoque[t], pode = rumPode(t);
-        const ativo = (t === 'tempo' && rumTempoT > 0) || (t === 'ouro' && rumOuroT > 0);
-        if (qtd <= 0 && !rumUsado[t]) continue;              // não tem: não mostra
-        let h = RUM_GARRAFA_H, rot = 0, dy = 0;
-        if (rumGole && rumGole.tipo === t) {                  // pula, vira e volta
-            const u = rumGole.t / 1.1;
-            dy = -Math.sin(Math.min(1, u * 2) * Math.PI) * 18;
-            rot = Math.sin(u * Math.PI) * -0.9;
-        }
-        ctx.save();
-        ctx.translate(p.x, p.y + dy); ctx.rotate(rot);
-        if (ativo) {                                          // brilho em volta enquanto está valendo
-            const resto = t === 'tempo' ? rumTempoT / RUM_TEMPO_DUR : rumOuroT / RUM_OURO_DUR;
-            const g = ctx.createRadialGradient(0, -h * 0.5, 0, 0, -h * 0.5, h * 0.8);
-            g.addColorStop(0, 'rgba(255,230,140,0.55)'); g.addColorStop(1, 'rgba(255,230,140,0)');
-            ctx.fillStyle = g; ctx.fillRect(-h, -h * 1.3, h * 2, h * 1.6);
-            ctx.strokeStyle = '#FFE08A'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * resto); ctx.stroke();
-        }
-        rumDesenhaGarrafa(t, 0, 0, h, !pode && !ativo);
-        ctx.restore();
-        if (qtd > 0 && !rumUsado[t]) {                        // quantas tem
-            ctx.font = 'bold 13px ' + FONTE_NUM;
-            uiTxt('x' + qtd, p.x + h * 0.22, p.y - 3, 13, '#F6EBC8', '#2a1a10', FONTE_NUM, 3.5);
-        }
+    const vis = rumVisiveis(), t = rumAtual();
+    if (!t) return;
+    const G = rumGeom(), p = G.botao, r = p.r;
+    rumTrocaT = Math.max(0, rumTrocaT - 1 / 60);
+    const pode = rumPode(t), ativo = rumAtivo(t);
+
+    // runs que estão valendo agora (mas não estão escolhidos): mostradores pequenos em cima
+    let k = 0;
+    for (const o of RUM_ORDEM) {
+        if (o === t || !rumAtivo(o)) continue;
+        const mx = p.x - r * 0.4 + k * 30, my = p.y - r - 22; k++;
+        ctx.fillStyle = 'rgba(20,10,4,0.55)'; ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFE08A'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(mx, my, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rumResto(o)); ctx.stroke();
+        rumDesenhaGarrafa(o, mx, my + 9, 19, false);
+    }
+
+    // botão principal
+    let rot = 0, dy = 0, esc = 1;
+    if (rumGole && rumGole.tipo === t) {                        // a garrafa pula e vira
+        const u = rumGole.t / 1.1;
+        dy = -Math.sin(Math.min(1, u * 2) * Math.PI) * 22;
+        rot = Math.sin(u * Math.PI) * -0.9;
+        esc = 1 + Math.sin(Math.min(1, u * 2) * Math.PI) * 0.15;
+    }
+    ctx.save();
+    if (!pode && !ativo) ctx.globalAlpha = 0.5;
+    uiRedondo(p.x, p.y, r, false);
+    if (ativo) {
+        const pul = 0.6 + 0.4 * Math.sin(clock * 8);
+        ctx.strokeStyle = 'rgba(255,230,140,' + pul + ')'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rumResto(t)); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(p.x, p.y, r - 3, 0, Math.PI * 2); ctx.clip();   // a garrafa entra deslizando por dentro do botão
+    const desliza = rumTrocaT > 0 ? (rumTrocaT / 0.2) * r * 1.6 : 0;
+    ctx.translate(p.x + desliza, p.y + r * 0.72 + dy); ctx.rotate(rot); ctx.scale(esc, esc);
+    if (!pode && !ativo) ctx.filter = 'grayscale(1)';
+    rumDesenhaGarrafa(t, 0, 0, r * 1.65, false);
+    ctx.filter = 'none';
+    ctx.restore();
+    if (rumEstoque[t] > 0) {                                    // quantas garrafas desse rum
+        const bx = p.x + r * 0.74, by = p.y - r * 0.74;
+        ctx.fillStyle = '#8a1c14'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(bx, by, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        uiTxt(String(rumEstoque[t]), bx, by + 1, 13, '#FBEFC8', '#2a1a10', FONTE_NUM, 3);
+    }
+    if (rumUsado[t] && !ativo) uiTxt('✔', p.x, p.y + 1, r * 0.9, '#9BE07A', '#2a1a10', FONTE_TXT, 4);
+
+    // bolinha de seta (só se tiver mais de um rum para escolher)
+    if (vis.length > 1) {
+        const s = G.seta;
+        uiRedondo(s.x, s.y, s.r, false);
+        ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(s.x + 6, s.y); ctx.lineTo(s.x - 4, s.y - 6.5); ctx.lineTo(s.x - 4, s.y + 6.5); ctx.closePath();
+        ctx.stroke(); ctx.fill();
+        // pontinhos: qual está escolhido
+        vis.forEach((o, n) => {
+            ctx.fillStyle = n === rumSel ? '#FFE08A' : 'rgba(246,235,200,0.45)';
+            ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(p.x - (vis.length - 1) * 5 + n * 10, p.y + r + 9, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
     }
 }
-// tinta azulada da câmera lenta
+// tinta azulada da câmera lenta + raios do Rum de Vigor
 function rumDesenhaEfeitos() {
+    rumDesenhaRaios();
+    if (rumVigorT > 0) {                                      // brilho verde nas bordas
+        const a = Math.min(1, rumVigorT * 2, (RUM_VIGOR_DUR - rumVigorT) * 4) * 0.16 * (0.8 + 0.2 * Math.sin(clock * 10));
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7);
+        g.addColorStop(0, 'rgba(90,220,90,0)'); g.addColorStop(1, 'rgba(90,220,90,' + a * 2 + ')');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
     if (rumTempoT > 0) {
         const a = Math.min(1, rumTempoT * 2, (RUM_TEMPO_DUR - rumTempoT) * 4) * 0.22;
         const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7);
@@ -169,17 +227,18 @@ function rumDesenhaEfeitos() {
     }
 }
 
-// toque no convés: tomou um rum?
+// toques: seta troca o rum, botão grande toma o rum escolhido
 function rumTap(x, y) {
-    for (let i = 0; i < RUM_ORDEM.length; i++) {
-        const t = RUM_ORDEM[i], p = rumPosConves(i);
-        if (rumEstoque[t] <= 0 && !rumUsado[t]) continue;
-        const h = RUM_GARRAFA_H;
-        if (Math.abs(x - p.x) < h * 0.34 && y > p.y - h - 14 && y < p.y + 16) {
-            if (rumPode(t)) rumBebe(t);
-            else sfx('erro');
-            return true;                                      // tocou na garrafa: não vira rabisco
-        }
+    const t = rumAtual();
+    if (!t) return false;
+    const G = rumGeom(), vis = rumVisiveis();
+    if (vis.length > 1 && Math.hypot(x - G.seta.x, y - G.seta.y) < G.seta.r + 10) {
+        rumSel = (rumSel + 1) % vis.length; rumTrocaT = 0.2; sfx('toque');
+        return true;
+    }
+    if (Math.hypot(x - G.botao.x, y - G.botao.y) < G.botao.r + 8) {
+        if (rumPode(t)) rumBebe(t); else sfx('erro');
+        return true;                                            // tocou no botão: não vira rabisco
     }
     return false;
 }
@@ -191,16 +250,67 @@ function rumBebe(t) {
     sfx('gole');
     setTimeout(() => sfx('hic'), 650);
     capReact('comemorando', 0.9);
-    const p = rumPosConves(RUM_ORDEM.indexOf(t));
     if (t === 'vida') {
-        lives = Math.min(3, lives + 1);
+        lives = Math.min(RUM_VIDA_MAX, lives + 1);
         floaters.push({ x: W - 60, y: 70, t: 0, text: '+1 ♥', col: '#E25B4A' });
     } else if (t === 'tempo') {
         rumTempoT = RUM_TEMPO_DUR;
         floaters.push({ x: W / 2, y: H * 0.3, t: 0, text: 'Câmera lenta!', col: '#8FC1FF' });
-    } else {
+    } else if (t === 'ouro') {
         rumOuroT = RUM_OURO_DUR;
         floaters.push({ x: W / 2, y: H * 0.3, t: 0, text: 'Ouro em dobro!', col: '#F2C14E' });
+    } else {
+        rumVigorT = RUM_VIGOR_DUR;
+        floaters.push({ x: W / 2, y: H * 0.3, t: 0, text: 'Raios em cadeia!', col: '#9BF07A' });
     }
     floaters.push({ x: W / 2 + 40, y: shipMetrics().deckY - 150, t: 0, text: 'hic!', col: '#F6EBC8' });
+}
+
+// ---------- Rum de Vigor: raio em cadeia ----------
+// chamado pelo game.js quando a bola do canhão estoura um inimigo
+function rumVigorEncadeia(t) {
+    if (rumVigorT <= 0 || !t) return;
+    let melhor = null, dist = Infinity;
+    for (const e of enemies) {                                  // o inimigo mais perto de quem estourou
+        if (e === t || e.doomed || e.kind === 'moedaOuro') continue;
+        const d = Math.hypot(e.x - t.x, e.y - t.y);
+        if (d < dist) { dist = d; melhor = e; }
+    }
+    if (!melhor) return;
+    melhor.doomed = true;                                       // já está marcado: ninguém mais mira nele
+    rumRaios.push({ de: { x: t.x, y: t.y }, alvo: melhor, t: 0, feito: false, seed: Math.random() * 100 });
+    sfx('raio');
+}
+function rumRaiosTick(dt) {
+    for (const r of rumRaios) {
+        r.t += dt;
+        if (!r.feito && r.t >= RUM_RAIO_T) { r.feito = true; popEnemy(r.alvo); }   // o raio chegou: estoura (e não pula de novo)
+    }
+    rumRaios = rumRaios.filter(r => r.t < RUM_RAIO_T + 0.3);
+}
+// linha de raio em zigue-zague
+function rumRaioLinha(x1, y1, x2, y2, seed, larg, cor) {
+    const n = 7, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.lineJoin = 'miter'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    for (let i = 1; i < n; i++) {
+        const u = i / n, o = Math.sin(seed + i * 12.9898 + Math.floor(clock * 30)) * 14;
+        ctx.lineTo(x1 + dx * u + nx * o, y1 + dy * u + ny * o);
+    }
+    ctx.lineTo(x2, y2); ctx.stroke();
+}
+function rumDesenhaRaios() {
+    if (!rumRaios.length) return;
+    ctx.save();
+    for (const r of rumRaios) {
+        const chega = Math.min(1, r.t / RUM_RAIO_T);
+        const x2 = r.de.x + (r.alvo.x - r.de.x) * chega, y2 = r.de.y + (r.alvo.y - r.de.y) * chega;
+        const a = r.t < RUM_RAIO_T ? 1 : Math.max(0, 1 - (r.t - RUM_RAIO_T) / 0.3);
+        ctx.globalAlpha = a;
+        ctx.shadowColor = '#7CFF6A'; ctx.shadowBlur = 16;
+        rumRaioLinha(r.de.x, r.de.y, x2, y2, r.seed, 7, 'rgba(120,255,110,0.55)');
+        ctx.shadowBlur = 0;
+        rumRaioLinha(r.de.x, r.de.y, x2, y2, r.seed, 2.5, '#F4FFB0');
+    }
+    ctx.restore();
 }

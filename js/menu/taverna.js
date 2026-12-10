@@ -10,9 +10,9 @@
 const TAV_W = 756, TAV_H = 1344;       // tamanho da imagem de fundo
 // posições em pixels do fundo (756x1344)
 const TAV = {
-    navio:   { x: 425, y: 400, w: 170 },             // em cima da prateleira de cima (y = tampo da prateleira)
-    chapeu:  { x: 470, y: 540, w: 150 },             // prateleira do meio
-    runs:    { x: 505, y: 682, h: 100, gap: 60 },    // prateleira de baixo (3 garrafas)
+    navio:   { x: 515, y: 400, w: 170 },             // em cima da prateleira de cima (y = tampo da prateleira)
+    chapeu:  { x: 425, y: 540, w: 150 },             // prateleira do meio
+    runs:    { x: 520, y: 682, h: 112, gap: 0 },    // prateleira de baixo (3 garrafas)
     polvo:   { x: 285, y: 790, w: 320 },
     placa:   { x: 400, y: 905 },             // placa "Taverna" na frente do balcão             // y = linha do balcão (o polvo some atrás dela)
     lampiao: { x: 378, y: 205 },
@@ -28,7 +28,7 @@ const TAV_FALAS = [
 ];
 
 const tavImgs = {};
-for (const n of ['taverna-fundo.jpg', 'prateleira-navio.png', 'prateleira-chapeu.png', 'taverneiro-parado.png', 'taverneiro-acenando.png']) {
+for (const n of ['taverna-fundo.jpg', 'prateleira-navio.png', 'prateleira-chapeu.png', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png']) {
     tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n;
 }
 const tavOk = im => im && im.complete && im.naturalWidth > 0;
@@ -62,7 +62,7 @@ function tavLuz(x, y, r, a) {
 // retângulos tocáveis de cada prateleira (na tela)
 function tavAlvos() {
     const n = tavTx(TAV.navio.x, TAV.navio.y), c = tavTx(TAV.chapeu.x, TAV.chapeu.y), r = tavTx(TAV.runs.x, TAV.runs.y);
-    const nw = TAV.navio.w * n.k, cw = TAV.chapeu.w * c.k, rw = (TAV.runs.gap * 2 + 60) * r.k;
+    const nw = TAV.navio.w * n.k, cw = TAV.chapeu.w * c.k, rw = 110 * r.k;
     return {
         navios:   { x: n.x - nw / 2, y: n.y - nw * 0.85, w: nw, h: nw * 0.9 },
         capitaes: { x: c.x - cw / 2, y: c.y - cw * 0.9, w: cw, h: cw * 0.95 },
@@ -96,11 +96,13 @@ function tavDesenha() {
     // chapéu
     { const c = tavTx(TAV.chapeu.x, TAV.chapeu.y), im = tavImgs['prateleira-chapeu.png'];
       if (tavOk(im)) { const w = TAV.chapeu.w * c.k, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, c.x - w / 2, c.y - h + 6 * c.k, w, h); } }
-    // runs
-    RUM_ORDEM.forEach((t, i) => {
-        const r = tavTx(TAV.runs.x + (i - 1) * TAV.runs.gap, TAV.runs.y);
-        rumDesenhaGarrafa(t, r.x, r.y + 2 * r.k, TAV.runs.h * r.k * (1 + Math.sin(clock * 2 + i) * 0.01), false);
-    });
+    // runs: garrafa misteriosa (coringa) representando todos os runs
+    { const r = tavTx(TAV.runs.x, TAV.runs.y), h = TAV.runs.h * r.k, im = tavImgs['rum-misterio.png'];
+      if (tavOk(im)) {
+          const w = h * im.naturalWidth / im.naturalHeight;
+          tavLuz(r.x, r.y - h * 0.5, h * 0.6, 0.08 + 0.03 * Math.sin(clock * 2));   // leve brilho mágico
+          ctx.drawImage(im, r.x - w / 2, r.y + 2 * r.k - h, w, h);
+      } else rumDesenhaGarrafa('ouro', r.x, r.y + 2 * r.k, h, false); }
     brilho(A.navios, 0); brilho(A.capitaes, 0.33); brilho(A.runs, 0.66);
 
     // placas das prateleiras
@@ -147,12 +149,12 @@ function tavOuro() {
 function tavBalao(txt, x, y, a) {
     ctx.save(); ctx.globalAlpha = a;
     ctx.font = '17px ' + FONTE_TXT;
-    const maxW = Math.min(W * 0.62, 240);
+    const maxW = Math.min(W * 0.38, 150);   // estreito: não cobre o chapéu da prateleira
     const palavras = txt.split(' '), linhas = []; let l = '';
     for (const p of palavras) { const t = l ? l + ' ' + p : p; if (ctx.measureText(t).width > maxW && l) { linhas.push(l); l = p; } else l = t; }
     linhas.push(l);
     const w = Math.max(...linhas.map(s => ctx.measureText(s).width)) + 26, h = linhas.length * 21 + 16;
-    let bx = Math.max(8, Math.min(W - w - 8, x - w * 0.5)), by = y - h - 12;
+    let bx = Math.max(8, Math.min(W - w - 8, x - w * 0.8)), by = y - h - 12;   // cresce para a esquerda (longe das prateleiras)
     ctx.fillStyle = '#FBF1D4'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
     rrect(bx, by, w, h, 12); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x - 8, by + h - 1.5); ctx.lineTo(x, y); ctx.lineTo(x + 8, by + h - 1.5); ctx.fillStyle = '#FBF1D4'; ctx.fill();
@@ -180,11 +182,13 @@ const TAV_CATALOGO = {
     ] },
     runs: { titulo: 'Runs', itens: [
         { id: 'vida', rum: 'vida', nome: RUNS.vida.nome, preco: RUNS.vida.preco,
-          texto: 'Um gole e o coração volta a bater forte. Recupera 1 coração na hora.' },
+          texto: 'Um gole e o coração bate mais forte: +1 coração na hora.' },
         { id: 'tempo', rum: 'tempo', nome: RUNS.tempo.nome, preco: RUNS.tempo.preco,
           texto: 'Destilado com areia de ampulheta. O mar inteiro fica em câmera lenta por ' + RUM_TEMPO_DUR + ' segundos.' },
         { id: 'ouro', rum: 'ouro', nome: RUNS.ouro.nome, preco: RUNS.ouro.preco,
-          texto: 'Brilha no escuro e atrai moedas. Ouro em dobro por ' + RUM_OURO_DUR + ' segundos (x4 junto com o Modo Ouro).' }
+          texto: 'Brilha no escuro e atrai moedas. Ouro em dobro por ' + RUM_OURO_DUR + ' segundos (x4 junto com o Modo Ouro).' },
+        { id: 'vigor', rum: 'vigor', nome: RUNS.vigor.nome, preco: RUNS.vigor.preco,
+          texto: 'Engarrafado numa tempestade. Por ' + RUM_VIGOR_DUR + ' s, cada inimigo estourado solta um raio que estoura o mais próximo.' }
     ] }
 };
 const tavCatImgs = {};
@@ -209,7 +213,7 @@ function tavLivroGeom() {
     const bw2 = pg.w * 0.72, bh2 = Math.min(54, pg.h * 0.1);
     return {
         B: { x: x, y: y, w: bw, h: bh }, P: pg,
-        comprar: { x: pg.x + (pg.w - bw2) / 2, y: pg.y + pg.h - bh2 - pg.h * 0.05, w: bw2, h: bh2 },
+        comprar: { x: pg.x + (pg.w - bw2) / 2, y: pg.y + pg.h - bh2 - pg.h * 0.08, w: bw2, h: bh2 },
         prev: { x: W / 2 - 70, y: y + bh + 40, r: 24 },
         next: { x: W / 2 + 70, y: y + bh + 40, r: 24 },
         close: { x: x + bw - 12, y: y - 6, r: 20 }
@@ -239,9 +243,17 @@ function tavPagina(cat, i, G) {
 
     const cx = R.x + R.w / 2;
     // categoria no topo
-    uiTxt(TAV_CATALOGO[cat].titulo, cx, R.y + R.h * 0.06, Math.min(16, R.w * 0.05), '#7a4a20', '#F4E6BC', FONTE_LIVRO, 3);
+    { const ts = Math.min(28, R.w * 0.085), ty = R.y + R.h * 0.07;
+      ctx.font = ts + 'px ' + FONTE_TXT; const tw = ctx.measureText(TAV_CATALOGO[cat].titulo).width;
+      uiTxt(TAV_CATALOGO[cat].titulo, cx, ty, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 4);
+      ctx.strokeStyle = 'rgba(106,26,14,0.7)'; ctx.lineWidth = 2;
+      for (const d of [-1, 1]) {                       // enfeite: risquinho com pontinho dos dois lados
+          const x1 = cx + d * (tw / 2 + 10), x2 = cx + d * (tw / 2 + 10 + R.w * 0.12);
+          ctx.beginPath(); ctx.moveTo(x1, ty); ctx.lineTo(x2, ty); ctx.stroke();
+          ctx.fillStyle = 'rgba(106,26,14,0.8)'; ctx.beginPath(); ctx.arc(x2 + d * 4, ty, 2.6, 0, Math.PI * 2); ctx.fill();
+      } }
     // figura, num medalhão
-    const fy = R.y + R.h * 0.3, fr = Math.min(R.w * 0.34, R.h * 0.2);
+    const fy = R.y + R.h * 0.325, fr = Math.min(R.w * 0.33, R.h * 0.19);
     ctx.save();
     const mg = ctx.createRadialGradient(cx, fy, 0, cx, fy, fr * 1.1);
     mg.addColorStop(0, 'rgba(255,235,180,0.9)'); mg.addColorStop(1, 'rgba(200,160,90,0)');
@@ -264,11 +276,11 @@ function tavPagina(cat, i, G) {
     ctx.font = ts + 'px ' + FONTE_TXT;
     const tw = ctx.measureText(it.nome).width;
     if (tw > R.w * 0.84) ts *= R.w * 0.84 / tw;
-    uiTxt(it.nome, cx, R.y + R.h * 0.54, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 3);
+    uiTxt(it.nome, cx, R.y + R.h * 0.575, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 3);
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.25, R.y + R.h * 0.585); ctx.lineTo(R.x + R.w * 0.75, R.y + R.h * 0.585); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.25, R.y + R.h * 0.62); ctx.lineTo(R.x + R.w * 0.75, R.y + R.h * 0.62); ctx.stroke();
     // texto
-    const areaW = R.w * 0.8, top = R.y + R.h * 0.61, areaH = R.h * 0.2;
+    const areaW = R.w * 0.8, top = R.y + R.h * 0.645, areaH = R.h * 0.14;
     let fs = Math.min(R.w * 0.055, 17), linhas, lh;
     for (let k = 0; k < 12; k++) {
         ctx.font = fs + 'px ' + FONTE_LIVRO; linhas = livroLinhas(it.texto, areaW); lh = fs * 1.3;
@@ -278,7 +290,7 @@ function tavPagina(cat, i, G) {
     linhas.forEach((l, n) => ctx.fillText(l, cx, top + n * lh));
     ctx.restore();
     // quantos runs tem
-    if (it.rum) uiTxt('Você tem: ' + rumEstoque[it.rum], cx, G.comprar.y - 14, Math.min(15, R.w * 0.045), '#7a4a20', '#F4E6BC', FONTE_TXT, 3);
+    if (it.rum) uiTxt('Você tem: ' + rumEstoque[it.rum], cx, G.comprar.y - 16, Math.min(18, R.w * 0.055), '#7a4a20', '#F4E6BC', FONTE_TXT, 3);
     // botão de comprar
     const B = G.comprar, E = tavBotaoEstado(cat, it);
     ctx.save();
@@ -302,7 +314,7 @@ function tavPagina(cat, i, G) {
     }
     ctx.restore();
     // número da página
-    uiTxt(romano(i + 1), cx, R.y + R.h - 10, 12, '#7a4a20', '#F4E6BC', FONTE_LIVRO, 3);
+    uiTxt('— ' + romano(i + 1) + ' —', cx, R.y + R.h - 14, Math.min(20, R.w * 0.06), '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
 }
 
 let tavLivroUltimo = 0;
