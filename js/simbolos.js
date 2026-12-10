@@ -142,7 +142,7 @@ for (const name of SYMBOL_NAMES.concat(SYMBOL_EXTRAS)) {
 // ---------- desenhos gravados no Treino (treino.html) ----------
 // REC_GRAVADOS: desenhos do jogador que já foram colocados no código (valem para todo mundo).
 // Além deles, os desenhos gravados neste aparelho (localStorage 'pirateTreino') também entram.
-const REC_GRAVADOS = {};
+const REC_GRAVADOS = (typeof SIMBOLOS_TREINO !== 'undefined') ? SIMBOLOS_TREINO : {};   // (js/simbolos-treino.js)
 function recAdicionaModelo(name, pts01) {
   const r = recResample(pts01.map(p => ({ x: p[0], y: p[1] })), REC_N);
   if (r) REC_TEMPLATES.push({ name: name, pts: recNormalize(r), gravado: true });
