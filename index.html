@@ -5,23 +5,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title>Pirate Souls</title>
+    <link rel="icon" type="image/png" href="assets/icones-app/icone-app.png">
+    <link rel="apple-touch-icon" href="assets/icones-app/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
     <canvas id="game"></canvas>
-    <script src="simbolos.js"></script>
-    <script src="fundo-sereia.js"></script>
-    <script src="fundo-mar.js"></script>
-    <script src="menu-mapa.js"></script>
-    <script src="fundo-fantasma.js"></script>
-    <script src="fundo-caranguejo.js"></script>
-    <script src="fundo-tubarao.js"></script>
-    <script src="som.js"></script>
-    <script src="chefes.js"></script>
-    <script src="modo-ouro.js"></script>
-    <script src="conquistas.js"></script>
-    <script src="game.js"></script>
+
+    <!-- A ORDEM IMPORTA: cada arquivo usa coisas dos que vieram antes. game.js fica sempre por último. -->
+
+    <!-- base -->
+    <script src="js/simbolos.js"></script>
+    <script src="js/som.js"></script>
+
+    <!-- fundos animados -->
+    <script src="js/fundos/fundo-mar.js"></script>
+    <script src="js/fundos/fundo-sereia.js"></script>
+    <script src="js/fundos/fundo-fantasma.js"></script>
+    <script src="js/fundos/fundo-caranguejo.js"></script>
+    <script src="js/fundos/fundo-tubarao.js"></script>
+    <script src="js/fundos/fundo-kraken.js"></script>
+
+    <!-- menu -->
+    <script src="js/menu/menu-mapa.js"></script>
+    <script src="js/rum.js"></script>
+    <script src="js/menu/taverna.js"></script>
+
+    <!-- chefes -->
+    <script src="js/chefes/chefes.js"></script>
+    <script src="js/chefes/kraken.js"></script>
+
+    <!-- sistemas -->
+    <script src="js/modo-ouro.js"></script>
+    <script src="js/menu/conquistas.js"></script>
+
+    <!-- o jogo em si (sempre por último) -->
+    <script src="js/game.js"></script>
 </body>
 
 </html>

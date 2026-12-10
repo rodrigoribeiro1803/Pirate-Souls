@@ -1,0 +1,1117 @@
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+
+function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- Fontes piratas (assets/fonts) ----------
+for (const [nome, arq] of [['Rye', 'rye'], ['New Rocker', 'new-rocker']]) {
+    try {
+        const ff = new FontFace(nome, 'url(assets/fonts/' + arq + '.woff2)');
+        ff.load().then(f => document.fonts.add(f)).catch(() => {});
+    } catch (e) {}
+}
+
+// ---------- Salvamento no aparelho ----------
+function load(key) {
+    try { return Number(localStorage.getItem(key)) || 0; } catch (e) { return 0; }
+}
+function save(key, v) {
+    try { localStorage.setItem(key, v); } catch (e) { }
+}
+
+// (O reconhecimento dos símbolos agora fica no arquivo simbolos.js)
+
+// ---------- Desenho de formas ----------
+function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+
+const coinImg = new Image();
+coinImg.src = 'assets/images/interface/moeda.png';
+
+function drawCoin(x, y, r) {
+    if (coinImg.complete && coinImg.naturalWidth) {
+        const h = r * 2.2;
+        const w = h * (coinImg.naturalWidth / coinImg.naturalHeight);
+        ctx.drawImage(coinImg, x - w / 2, y - h / 2, w, h);
+        return;
+    }
+    ctx.fillStyle = '#E0B341';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
+// ---------- Estado do jogo ----------
+const SYMBOLS = SYMBOL_NAMES;   // coracao, espiral, raio, onda, gancho (vem do simbolos.js)
+const DECK_H = 110;
+const COIN_TIME = 0.9;   // tempo da moeda até o baú
+const SHIP_H = DECK_H + 20;   // altura do navio desenhado (reserva enquanto o convés carrega)
+const CAP_H = 150;       // altura do capitão
+const CHEST_H = 74;      // altura da imagem do baú (as 2 poses têm o mesmo tamanho)
+
+let state = 'menu';
+let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
+let coins = [], shownGold = 0, coinBump = 0;
+let gold = 0, lives = 3, spawnIn = 1, over = false;
+let shake = 0, jump = 0, clock = 0;
+let score = 0, shownScore = 0, scoreBump = 0;   // pontos (o ouro é outra coisa: vai para o baú)
+let best = load('pirateBestPts');
+let paused = false;
+function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
+let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
+let wallet = load('pirateGold');
+let current = [];
+let drawing = false;
+let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
+let cannonT = 0, balls = [];     // canhão: tempo do tiro e bolas no ar
+let smokes = [];                // fumaça que sobe da boca do canhão
+let capShift = 0;               // deslocamento do capitão para perto do canhão (px)
+let capQueue = null;             // próxima pose do capitão (ex.: tapando os ouvidos)
+
+function restart() {
+    enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
+    gold = 0; lives = 3; spawnIn = 1; over = false;
+    score = 0; shownScore = 0; scoreBump = 0; paused = false; chestOpenT = 0;
+    shake = 0; jump = 0;
+    coins = []; shownGold = 0; coinBump = 0;
+    resetBoss();   // (chefes.js)
+    resetGoldMode();   // (modo-ouro.js)
+    rumReset();   // runs da partida (rum.js)
+    capPose = 'idle'; capT = 0; cannonT = 0; balls = []; capQueue = null; capShift = 0; smokes = [];
+}
+restart();
+
+function button() {
+    return { x: W / 2 - 110, y: H * 0.62, w: 220, h: 64 };
+}
+
+function hit(sym) {
+    if (typeof krakenLampiaoHit === 'function') krakenLampiaoHit(sym);   // reacende lampiões do Kraken (kraken.js)
+    if (sym === 'losango') { tryHitGold(); return; }   // moeda do Modo Ouro (modo-ouro.js)
+    const targets = enemies.filter(e => e.sym === sym && !e.doomed);
+    if (targets.length === 0) return;
+    jump = 0.25;
+    cannonShoot(targets);   // o canhão atira; cada alvo estoura quando a bola chega nele
+}
+
+// estoura um inimigo (chamado quando a bola de canhão chega)
+function popEnemy(t) {
+    if (t.kind === 'moedaOuro') { catchGoldCoin(t); return; }   // acertou a moeda: Modo Ouro!
+    if (!enemies.includes(t)) return;
+    enemies = enemies.filter(e => e !== t);
+        pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
+        const pts = 1;                     // 1 ponto por barril
+        score += pts; scoreBump = 0.18;
+        floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
+        const mult = goldMult() * (t.kind === 'moedinha' ? CARANG_POR_MOEDINHA : 1);   // Modo Ouro: x2 (modo-ouro.js); moedinha do Caranguejo: x3
+        for (let i = 0; i < mult; i++) coins.push({ sx: t.x + i * 14, sy: t.y - i * 10, t: -Math.random() * 0.12 - i * 0.1 });
+
+        // concha: estoura em cacos e bolhas (chefes.js)
+        if (t.kind === 'aguaviva') { jellyBurst(t); sfx('concha'); } else
+        if (t.kind === 'peixe') { boneBurst(t); sfx('ossos'); } else
+        if (t.kind === 'moedinha') { coinBurst(t); if (typeof Som !== 'undefined') for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 60); } else
+        if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx(t.kind === 'capanga' && typeof Som !== 'undefined' && Som.temAmostra('capangaEstouro') ? 'capangaEstouro' : 'concha'); } else {
+        sfx('estouro');
+
+        // pedaços do barril voando
+        if (barrelImg.complete && barrelImg.naturalWidth) {
+            // o barril racha em tábuas, cada uma partida num ponto diferente
+            const bh = 84;
+            const bw = bh * (barrelImg.naturalWidth / barrelImg.naturalHeight);
+
+            const addPiece = (poly, up) => {
+                let cx = 0, cy = 0;
+                for (const q of poly) { cx += q.x; cy += q.y; }
+                cx /= poly.length; cy /= poly.length;
+                debris.push({
+                    x: t.x + cx, y: t.y + cy,
+                    vx: (cx / (bw / 2)) * (60 + Math.random() * 120) + (Math.random() - 0.5) * 50,
+                    vy: up ? -(120 + Math.random() * 160) : -(10 + Math.random() * 90),
+                    rot: 0,
+                    vr: (Math.random() - 0.5) * 8,
+                    pts: poly.map(q => ({ x: q.x - cx, y: q.y - cy })),
+                    cx: cx, cy: cy, bw: bw, bh: bh,
+                    life: 1.0,
+                    t: 0
+                });
+            };
+
+            // tábuas verticais de larguras sorteadas
+            const n = 4 + Math.floor(Math.random() * 2);
+            const ws = []; let sum = 0;
+            for (let i = 0; i < n; i++) { const w = 0.6 + Math.random() * 0.8; ws.push(w); sum += w; }
+            let x0 = -bw / 2;
+            for (let i = 0; i < n; i++) {
+                const x1 = x0 + (ws[i] / sum) * bw;
+                const cut = -bh / 2 + bh * (0.3 + Math.random() * 0.4);
+
+                // linha de quebra em zigue-zague (farpada)
+                const steps = 3, jag = [];
+                for (let k = 0; k <= steps; k++) {
+                    const edge = (k === 0 || k === steps);
+                    jag.push({
+                        x: x0 + (x1 - x0) * k / steps,
+                        y: cut + (Math.random() - 0.5) * (edge ? 14 : bh * 0.22)
+                    });
+                }
+                addPiece([{ x: x0, y: -bh / 2 }, { x: x1, y: -bh / 2 }, ...jag.slice().reverse()], true);
+                addPiece([...jag, { x: x1, y: bh / 2 }, { x: x0, y: bh / 2 }], false);
+                x0 = x1;
+            }
+
+            // farpas pequenas
+            for (let i = 0; i < 7; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const vel = 100 + Math.random() * 200;
+                debris.push({
+                    x: t.x + (Math.random() - 0.5) * bw * 0.6,
+                    y: t.y + (Math.random() - 0.5) * bh * 0.6,
+                    vx: Math.cos(ang) * vel,
+                    vy: Math.sin(ang) * vel - 150,
+                    rot: Math.random() * 6.28,
+                    vr: (Math.random() - 0.5) * 16,
+                    dw: 10 + Math.random() * 8,
+                    dh: 2 + Math.random() * 2,
+                    life: 0.7,
+                    t: 0
+                });
+            }
+        } else {
+            // sem imagem: pedacinhos de madeira simples
+            for (let i = 0; i < 8; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const vel = 120 + Math.random() * 180;
+                debris.push({
+                    x: t.x, y: t.y,
+                    vx: Math.cos(ang) * vel,
+                    vy: Math.sin(ang) * vel - 120,
+                    rot: Math.random() * 6.28,
+                    vr: (Math.random() - 0.5) * 12,
+                    dw: 8 + Math.random() * 10,
+                    dh: 4 + Math.random() * 4,
+                    t: 0
+                });
+            }
+        }
+    }   // fim do else (barril)
+
+    gold += mult;
+    wallet += mult;
+    save('pirateGold', wallet);
+    capReact('comemorando', 0.55);          // capitão comemora
+    if (boss) bossDamage(1);                // tira vida do chefe
+}
+
+// ---------- Controles (toque e mouse) ----------
+canvas.addEventListener('pointerdown', e => {
+    if (typeof Som !== 'undefined') Som.destravar();
+    if (state !== 'play') {
+        menuTap(e.clientX, e.clientY);
+        return;
+    }
+    if (paused) { pauseTap(e.clientX, e.clientY); return; }
+    if (over) { state = 'menu'; sfx('toque'); return; }
+    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('toque'); drawing = false; current = []; return; }
+    if (rumTap(e.clientX, e.clientY)) return;   // tocou numa garrafa de rum no convés (rum.js)
+    drawing = true;
+    current = [{ x: e.clientX, y: e.clientY }];
+    canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+    if (drawing) current.push({ x: e.clientX, y: e.clientY });
+});
+function endStroke() {
+    if (!drawing) return;
+    drawing = false;
+    const sym = recognizeSymbol(current);
+    if (sym) hit(sym); else if (current.length > 12) sfx('erro');
+    ghosts.push({ pts: current, a: 1 });
+    current = [];
+}
+canvas.addEventListener('pointerup', endStroke);
+canvas.addEventListener('pointercancel', endStroke);
+
+// ---------- Kit de interface pirata (botões redondos de madeira, textos com contorno) ----------
+const FONTE_TXT = '"New Rocker", Georgia, serif';
+const FONTE_NUM = 'Rye, "New Rocker", Georgia, serif';
+function uiTxt(text, x, y, size, col, contorno, fonte, grossura) {
+    ctx.font = size + 'px ' + (fonte || FONTE_TXT);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = grossura || Math.max(4, size * 0.17);
+    ctx.strokeStyle = contorno || '#2a1a10';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = col || '#F6EBC8';
+    ctx.fillText(text, x, y);
+}
+// botão redondo de madeira com aro de latão
+function uiRedondo(x, y, r, pressionado) {
+    const k = pressionado ? 0.92 : 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(20,10,4,0.4)';
+    ctx.beginPath(); ctx.arc(1.5, 4, r, 0, Math.PI * 2); ctx.fill();                 // sombra
+    const g = ctx.createLinearGradient(0, -r, 0, r);
+    g.addColorStop(0, '#B07A44'); g.addColorStop(1, '#5E381C');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();       // madeira
+    ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, r - 4, 0, Math.PI * 2); ctx.stroke();               // aro dourado
+    ctx.strokeStyle = 'rgba(255,240,200,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r - 4, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke(); // brilho
+    ctx.restore();
+}
+function uiBotaoFechar(x, y, r) {
+    uiRedondo(x, y, r);
+    const d = r * 0.36;
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[r * 0.3, '#2a1a10'], [r * 0.16, '#F6EBC8']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+}
+
+// ---------- Pause ----------
+const PAUSE_BTN = { x: 0, y: 86, r: 18 };   // x é ajustado em baixo (canto direito, abaixo dos corações)
+function pauseButtons() {
+    PAUSE_BTN.x = W - 30;
+    return { resume: { x: W / 2 - 110, y: H * 0.5, w: 220, h: 56 }, menu: { x: W / 2 - 110, y: H * 0.5 + 72, w: 220, h: 56 } };
+}
+function pauseTap(x, y) {
+    const B = pauseButtons();
+    if (inRect(x, y, B.resume)) { paused = false; sfx('toque'); }
+    else if (inRect(x, y, B.menu)) { paused = false; state = 'menu'; sfx('toque'); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true;
+    if (document.hidden && typeof Som !== 'undefined') Som.volumeMusica(0); });
+function drawPauseButton() {
+    PAUSE_BTN.x = W - 30;
+    const b = PAUSE_BTN;
+    uiRedondo(b.x, b.y, b.r + 3);
+    // duas barras creme com contorno escuro
+    for (const [pad, c] of [[2.2, '#2a1a10'], [0, '#F6EBC8']]) {
+        ctx.fillStyle = c;
+        rrect(b.x - 7.5 - pad, b.y - 8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
+        rrect(b.x + 1.9 - pad, b.y - 8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
+    }
+}
+function woodButton(r, text) {
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, '#9a6a3a'); g.addColorStop(1, '#6a4020');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
+    rrect(r.x, r.y, r.w, r.h, 12); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(246,235,200,0.35)'; ctx.lineWidth = 2;
+    rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 8); ctx.stroke();
+    uiTxt(text, r.x + r.w / 2, r.y + r.h / 2 + 1, 28);
+}
+function drawPauseScreen() {
+    ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H);
+    letreiro('Pausado', '', 0.5, 'pausa');
+    const B = pauseButtons();
+    woodButton(B.resume, 'Continuar'); woodButton(B.menu, 'Menu');
+    ctx.textBaseline = 'alphabetic';
+}
+
+// ---------- Pontuação grande ao fundo ----------
+function drawBigScore() {
+    const txt = String(Math.round(shownScore));
+    let size = Math.min(W * 0.62, 300);
+    ctx.font = size + 'px Rye, "New Rocker", Georgia, serif';
+    const mw = ctx.measureText(txt).width;
+    if (mw > W * 0.9) size *= W * 0.9 / mw;
+    const k = 1 + scoreBump * 0.35;
+    ctx.save();
+    ctx.translate(W / 2, H * 0.4); ctx.scale(k, k);
+    ctx.font = size + 'px Rye, "New Rocker", Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.2 + scoreBump * 0.35;
+    ctx.lineWidth = size * 0.035; ctx.strokeStyle = '#150c06';
+    ctx.strokeText(txt, 0, 0);
+    ctx.fillStyle = '#F2D58A'; ctx.fillText(txt, 0, 0);
+    ctx.restore(); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+}
+
+// ---------- Atualização ----------
+function update(dt) {
+    if (paused) return;
+    clock += dt;
+    if (state !== 'play') return;
+    shownScore += (score - shownScore) * Math.min(1, dt * 8); if (Math.abs(score - shownScore) < 0.5) shownScore = score;
+    scoreBump = Math.max(0, scoreBump - dt); chestOpenT = Math.max(0, chestOpenT - dt);
+
+    pops.forEach(p => p.t += dt);
+    pops = pops.filter(p => p.t < 0.4);
+    floaters.forEach(f => f.t += dt);
+    floaters = floaters.filter(f => f.t < 0.8);
+    ghosts.forEach(g => g.a -= dt * 3);
+    ghosts = ghosts.filter(g => g.a > 0);
+    debris.forEach(d => {
+        d.t += dt;
+        d.vy += (d.g === undefined ? 900 : d.g) * dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.rot += d.vr * dt;
+    });
+    debris = debris.filter(d => d.t < (d.life || 0.9));
+    shake = Math.max(0, shake - dt);
+    jump = Math.max(0, jump - dt);
+    capT = Math.max(0, capT - dt);
+    cannonT = Math.max(0, cannonT - dt);
+    capShift += (((capPose === 'acendendo' && capT > 0) ? -42 : 0) - capShift) * Math.min(1, dt * 14);   // chega perto do canhão para acender
+    if (capQueue) { capQueue.at -= dt; if (capQueue.at <= 0) { capReact(capQueue.pose, capQueue.secs); capQueue = null; } }
+    balls.forEach(b => b.t += dt);
+    smokes.forEach(m => m.t += dt); smokes = smokes.filter(m => m.t < 0.8);
+    for (const b of balls) {
+        if (!b.done && b.t >= b.dur) { b.done = true; popEnemy(b.target); }   // a bola chegou: estoura
+    }
+    balls = balls.filter(b => !b.done);
+
+    // moedas voando até o contador
+    coins.forEach(c => c.t += dt);
+    coins = coins.filter(c => {
+        if (c.t >= COIN_TIME) {
+            if (shownGold < gold) shownGold++;
+            coinBump = 0.12; chestOpenT = 0.32; if (typeof Som !== 'undefined') Som.moeda();
+            return false;
+        }
+        return true;
+    });
+    coinBump = Math.max(0, coinBump - dt);
+    conqUpdate(dt);   // aviso de conquista (conquistas.js)
+
+    if (over) return;
+
+    // chefe no comando? então os barris não nascem (chefes.js)
+    const bossBusy = bossUpdate(dt);
+
+    if (!bossBusy) spawnIn -= dt;
+    if (!bossBusy && spawnIn <= 0) {
+        enemies.push({
+            x: 40 + Math.random() * (W - 80),
+            y: -40,
+            sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+            seed: Math.random() * 6.28
+        });
+        spawnIn = Math.max(1.1, 2.4 - Math.min(gold, 100) * 0.013);   // começa devagar e acelera pouco a pouco
+    }
+
+    // velocidade de queda: começa calma e sobe devagar (para de subir em 100 acertos)
+    const speed = boss ? H * 0.08 : H * 0.07 + Math.min(gold, 100) * H * 0.0006;
+    const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
+    enemies.forEach(e => { if (!e.fugindo) e.y += speed * dt; });   // (moedinha fugindo corre sozinha: chefes.js)
+    goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
+    enemies = enemies.filter(e => {
+        if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
+        if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
+        return true;
+    });
+
+    // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
+    if (score > best) { best = score; save('pirateBestPts', best); }
+    conqCheckPontos();   // conquistas de pontos (conquistas.js)
+
+    if (lives <= 0) {
+        over = true;
+        setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
+        shownGold = gold; shownScore = score;
+        if (score > best) {
+            best = score;
+            save('pirateBestPts', best);
+        }
+    }
+}
+
+// ---------- Desenho ----------
+function drawStroke(pts, color, alpha) {
+    if (pts.length < 2) return;
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+}
+
+function drawWaves(baseY, gap) {
+    const cores = ['#8FC3C6', '#3E7C84', '#2c5d64'];
+    for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = cores[k];
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 10) {
+            ctx.lineTo(x, baseY + k * gap + Math.sin(x / 40 + clock * (1.5 + k * 0.4) + k) * 8);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+    }
+}
+
+const barrelImg = new Image();
+barrelImg.src = 'assets/images/inimigos/barril.png';
+
+// Imagens do navio, do capitão e do baú (ajuste os nomes se precisar)
+const deckImg = new Image();
+deckImg.src = 'assets/images/barco/barco-conves.png';
+const DECK_TARGET_H = 120;     // altura do barco na tela (mexa aqui para mudar o tamanho)
+// ---------- Canhão (apontado para cima) ----------
+// O capitão acende o pavio, o canhão dispara e a bola sobe e cai em arco no alvo.
+const cannonImgs = {};
+for (const n of ['parado', 'aceso', 'disparo']) {
+    cannonImgs[n] = new Image();
+    cannonImgs[n].src = 'assets/images/barco/canhao-' + n + '.png';
+}
+const CANNON_BODY_H = 84;     // altura do canhão na tela, sem contar a fumaça (mexa aqui)
+const CANNON_META = { w: 210, h: 310, mx: 0.5476, my: 0.3661, bodyH: 209.5 };   // medidas das imagens
+const CANNON_LIT = 0.14;      // pavio aceso, antes do tiro
+const CANNON_FIRE = 0.32;     // pose de disparo
+const BALL_TIME = 0.36;       // tempo da bola no ar
+
+function cannonRect() {
+    if (!ok(cannonImgs.parado)) return null;
+    const k = CANNON_BODY_H / CANNON_META.bodyH;
+    const w = CANNON_META.w * k, h = CANNON_META.h * k;     // as 3 poses têm o mesmo tamanho de imagem
+    return { x: Math.max(2, W / 2 - 80 - w), y: shipMetrics().deckY + 6 - h, w: w, h: h };
+}
+function cannonMuzzle() {
+    const r = cannonRect();
+    return r ? { x: r.x + r.w * CANNON_META.mx, y: r.y + r.h * CANNON_META.my } : null;
+}
+function drawCannon() {
+    const r = cannonRect();
+    if (!r) return;
+    let name = 'parado';
+    if (cannonT > CANNON_FIRE) name = 'aceso';
+    else if (cannonT > 0) name = 'disparo';
+    const im = ok(cannonImgs[name]) ? cannonImgs[name] : cannonImgs.parado;
+    ctx.drawImage(im, r.x, r.y, r.w, r.h);
+}
+const fxImgs = {};
+for (const n of ['bala', 'explosao', 'fumaca1', 'fumaca2', 'fumaca3']) { fxImgs[n] = new Image(); fxImgs[n].src = 'assets/images/barco/' + n + '.png'; }
+function drawSmokes() {
+    for (const m of smokes) {
+        if (m.t < 0) continue;
+        const u = m.t / 0.8, st = u < 0.25 ? 1 : (u < 0.55 ? 2 : 3), im = fxImgs['fumaca' + st];
+        if (!ok(im)) continue;
+        const w = [0, 34, 52, 66][st] * m.sc, h = w * im.naturalHeight / im.naturalWidth;
+        ctx.globalAlpha = Math.min(1, (1 - u) * 1.6) * 0.95;
+        ctx.drawImage(im, m.x + m.dx * u - w / 2, m.y - 46 * u - h / 2, w, h);
+        ctx.globalAlpha = 1;
+    }
+}
+// tiro: marca os alvos (não podem ser acertados de novo) e solta uma bola para cada um
+function cannonShoot(targets) {
+    if (!cannonRect()) { targets.forEach(popEnemy); return; }   // sem a imagem do canhão: estoura na hora
+    cannonT = CANNON_LIT + CANNON_FIRE;
+    { const m = cannonMuzzle(); smokes.push({ x: m.x, y: m.y - 8, dx: -6, sc: 1, t: -CANNON_LIT }, { x: m.x, y: m.y - 4, dx: 16, sc: 0.7, t: -CANNON_LIT - 0.06 }); }
+    capReact('acendendo', CANNON_LIT + 0.05);
+    capQueue = { at: CANNON_LIT, pose: 'tampando', secs: CANNON_FIRE + 0.1 };
+    targets.forEach((t, i) => {
+        t.doomed = true; t.combo = targets.length;   // vários de uma vez valem mais
+        balls.push({ target: t, t: -(CANNON_LIT + i * 0.07), dur: BALL_TIME, done: false });
+    });
+}
+// posição da bola: sobe da boca do canhão e cai em arco no alvo (curva)
+function ballPos(b, u) {
+    const m = cannonMuzzle(), t = b.target;
+    const cx = m.x + (t.x - m.x) * 0.2, cy = Math.min(m.y, t.y) - 170;
+    const q = 1 - u;
+    return { x: q * q * m.x + 2 * q * u * cx + u * u * t.x, y: q * q * m.y + 2 * q * u * cy + u * u * t.y };
+}
+function drawBalls() {
+    if (!cannonMuzzle()) return;
+    for (const b of balls) {
+        if (b.t < 0) continue;
+        const u = Math.min(1, b.t / b.dur);
+        const p = ballPos(b, u), pr = ballPos(b, Math.max(0, u - 0.12));
+        ctx.strokeStyle = 'rgba(246,235,200,0.55)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        if (ok(fxImgs.bala)) ctx.drawImage(fxImgs.bala, p.x - 11, p.y - 11, 22, 22);
+        else { ctx.fillStyle = '#2b2b33'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fill(); }
+    }
+}
+
+const foamImg = new Image();
+foamImg.src = 'assets/images/barco/espuma.png';
+const FOAM_SHOW = 36;          // quantos pixels de espuma aparecem na frente do casco (mais = cobre mais o barco)
+const DECK_STAND = 0.37;       // onde os pés pisam no convés (0 = topo da imagem, 1 = base)
+const chestNew = new Image(); chestNew.src = 'assets/images/barco/bau-parado.png';
+const chestRecv = new Image(); chestRecv.src = 'assets/images/barco/bau-recebendo.png';
+const CHEST_MOUTH = 0.55;       // altura da boca do baú (0 = chão, 1 = topo) onde as moedas caem
+const chestImg = chestNew;
+
+const ok = img => img.complete && img.naturalWidth > 0;
+
+// ---------- Capitão com poses (parado, respirando, comemorando, dano) ----------
+const CAP_SPRITE_H = 175;   // altura do capitão na tela (mexa aqui para aumentar/diminuir)
+const capPoses = {};
+for (const n of ['parado1', 'comemorando', 'dano', 'acendendo', 'tampando']) {   // acendendo/tampando: opcionais
+    capPoses[n] = new Image();
+    capPoses[n].src = 'assets/images/capitao/capitao-' + n + '.png';
+}
+function capReact(pose, secs) { capPose = pose; capT = secs; }
+
+// desenha o capitão; devolve false se as imagens novas ainda não existem
+function drawCaptainSprite(jy) {
+    if (!ok(capPoses.parado1)) return false;
+    const h = CAP_SPRITE_H;
+    const pose = over ? 'dano' : (capT > 0 ? capPose : 'idle');
+    ctx.save();
+    ctx.translate(W / 2 + capShift, shipMetrics().deckY - jy);
+    if (pose === 'dano') ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
+    if (pose === 'idle' || !capPoses[pose] || !ok(capPoses[pose])) {
+        // respirando: estica e encolhe de leve a partir dos pés (uma pose só, sem duplicar)
+        const br = Math.sin(clock * 2.4);
+        ctx.scale(1 - br * 0.008, 1 + br * 0.016);
+        ctx.rotate(Math.sin(clock * 1.2) * 0.012);
+        const w = h * capPoses.parado1.naturalWidth / capPoses.parado1.naturalHeight;
+        ctx.drawImage(capPoses.parado1, -w / 2, -h, w, h);
+    } else {
+        // todas as poses usam a mesma escala (altura 413); o centro dos pés fica no meio da imagem
+        const im = capPoses[pose], w = h * im.naturalWidth / im.naturalHeight;
+        ctx.drawImage(im, -w / 2, -h, w, h);
+    }
+    ctx.restore();
+    return true;
+}
+
+function drawBackground() {
+    // fundo animado (fundo-mar.js): céu, lua, nuvens e mar em movimento
+    if (drawSeaBackground(ctx, W, H, clock)) return;
+    ctx.fillStyle = '#EAD9B0';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#F6EBC8';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(W * 0.8, H * 0.12, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let i = 0; i < 3; i++) {
+        const cx = ((clock * (8 + i * 4) + i * 170) % (W + 240)) - 120;
+        const cy = H * (0.2 + i * 0.1);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 60, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 28, cy - 10, 36, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    drawWaves(H * 0.5, 60);
+}
+
+// Barril desenhado por código (usado só se a imagem não carregar)
+function drawBarrelShape(w, h) {
+    ctx.fillStyle = '#9a6a3a';
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.42, -h / 2);
+    ctx.quadraticCurveTo(-w * 0.62, 0, -w * 0.42, h / 2);
+    ctx.lineTo(w * 0.42, h / 2);
+    ctx.quadraticCurveTo(w * 0.62, 0, w * 0.42, -h / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    for (const yy of [-h * 0.28, h * 0.28]) {
+        const hw = w * (0.42 + 0.1 * (1 - (2 * yy / h) ** 2));
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(-hw, yy); ctx.lineTo(hw, yy); ctx.stroke();
+        ctx.strokeStyle = '#6a6a78';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-hw, yy); ctx.lineTo(hw, yy); ctx.stroke();
+        ctx.lineCap = 'round';
+    }
+}
+
+function drawBarrel(x, y, sym, seed) {
+    const w = 62, h = 72;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(clock * 3 + seed) * 0.08);
+
+    if (barrelImg.complete && barrelImg.naturalWidth) {
+        // mantém a proporção da imagem, com a altura do barril
+        const bh = 84;
+        const bw = bh * (barrelImg.naturalWidth / barrelImg.naturalHeight);
+        ctx.drawImage(barrelImg, -bw / 2, -bh / 2, bw, bh);
+    } else {
+        drawBarrelShape(w, h);
+    }
+
+    // plaquinha de pergaminho com o símbolo (o 42 é o tamanho)
+    drawSymbolTile(sym, 0, 4, 42);
+    ctx.restore();
+}
+
+// Capitão desenhado por código (plano B)
+function drawCaptainShape(top, jy) {
+    ctx.save();
+    ctx.translate(W / 2, top + 8 - jy);
+    ctx.strokeStyle = '#120a06';
+    ctx.lineWidth = 4;
+    ctx.fillStyle = '#2E5A88';
+    ctx.beginPath(); ctx.ellipse(0, -18, 18, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F2C9A0';
+    ctx.beginPath(); ctx.arc(0, -54, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2B2B3A';
+    ctx.beginPath();
+    ctx.moveTo(-24, -56); ctx.lineTo(-12, -74); ctx.lineTo(0, -78);
+    ctx.lineTo(12, -74); ctx.lineTo(24, -56); ctx.lineTo(0, -62);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#120a06';
+    ctx.beginPath(); ctx.arc(7, -52, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(-26, -30 - jy * 0.5, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(26, -30 - jy * 0.5, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+}
+
+// Convés desenhado por código (plano B)
+function drawDeckShape(top) {
+    ctx.fillStyle = '#6b3e1e';
+    ctx.strokeStyle = '#120a06';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-20, top + 14, W + 40, DECK_H + 20);
+    ctx.beginPath(); ctx.moveTo(-20, top + 14); ctx.lineTo(W + 20, top + 14); ctx.stroke();
+
+    ctx.strokeStyle = '#4a2a12';
+    ctx.lineWidth = 3;
+    for (const yy of [top + 44, top + 74]) {
+        ctx.beginPath(); ctx.moveTo(-20, yy); ctx.lineTo(W + 20, yy); ctx.stroke();
+    }
+    ctx.fillStyle = '#EAD9B0';
+    ctx.strokeStyle = '#120a06';
+    for (let x = 45; x < W; x += 90) {
+        ctx.beginPath(); ctx.arc(x, top + 60, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#8a5a2e';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-20, top, W + 40, 14);
+    ctx.strokeRect(-20, top, W + 40, 14);
+    for (let x = 20; x < W; x += 60) {
+        ctx.fillRect(x, top - 14, 8, 14);
+        ctx.strokeRect(x, top - 14, 8, 14);
+    }
+}
+
+// medidas do navio: altura da imagem e linha do chão do convés (onde os pés pisam)
+function shipMetrics() {
+    if (ok(deckImg)) {
+        // preenche a largura; se ficar largo demais, corta as pontas igualmente
+        const s = Math.max((W + 16) / deckImg.naturalWidth, DECK_TARGET_H / deckImg.naturalHeight);
+        const h = deckImg.naturalHeight * s;
+        const top = H - h + 10;            // 10px a mais para baixo: sem fresta quando balança
+        return { deck: true, s: s, w: deckImg.naturalWidth * s, h: h, top: top, deckY: top + h * DECK_STAND };
+    }
+    return { h: SHIP_H, deckY: H - DECK_H + 24 };
+}
+
+function chestPos() {
+    const w = ok(chestImg)
+        ? CHEST_H * (chestImg.naturalWidth / chestImg.naturalHeight)
+        : 56;
+    return { x: W - w / 2 - 10, base: shipMetrics().deckY + 6 };
+}
+
+// ponto onde as moedas caem (boca do baú)
+function chestTarget() {
+    const cp = chestPos();
+    return { x: cp.x, y: cp.base - CHEST_H * CHEST_MOUTH };
+}
+
+function drawChest() {
+    const cp = chestPos();
+    const recv = chestOpenT > 0 && ok(chestRecv) && chestImg === chestNew;
+    const k = 1 + coinBump * (recv ? 0.5 : 1.2);
+    ctx.save();
+    ctx.translate(cp.x, cp.base);
+    ctx.scale(k, k);
+    if (ok(chestImg)) {
+        const im = recv ? chestRecv : chestImg;
+        const w = CHEST_H * (im.naturalWidth / im.naturalHeight);
+        ctx.drawImage(im, -w / 2, -CHEST_H, w, CHEST_H);
+    } else {
+        ctx.fillStyle = '#9a6a3a';
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.lineWidth = 4;
+        rrect(-28, -40, 56, 40, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#6a6a78';
+        ctx.fillRect(-28, -26, 56, 6);
+        ctx.fillStyle = '#E0B341';
+        ctx.fillRect(-4, -28, 8, 10);
+    }
+    ctx.restore();
+}
+
+function drawShip() {
+    const top = H - DECK_H;
+    const sx = shake > 0 ? Math.sin(clock * 70) * (shake / 0.35) * 7 : 0;
+    ctx.save();
+    ctx.translate(sx, Math.sin(clock * 1.6) * 3);               // o barco sobe e desce nas ondas
+    ctx.translate(W / 2, H);
+    ctx.rotate(Math.sin(clock * 1.2) * 0.012);                  // e balança de leve
+    ctx.translate(-W / 2, -H);
+
+    const jy = jump > 0 ? Math.sin((jump / 0.25) * Math.PI) * 14 : 0;
+    const m = shipMetrics();
+
+    // 1) navio (fundo)
+    if (m.deck) {
+        ctx.drawImage(deckImg, W / 2 - m.w / 2, m.top, m.w, m.h);
+    } else {
+        drawDeckShape(top);
+    }
+
+    // 2) baú e canhão (na frente da borda, em cima do convés)
+    drawChest();
+    drawCannon();
+
+    // 3) capitão (na frente de tudo, com os pés no convés)
+    if (!drawCaptainSprite(jy)) drawCaptainShape(top, jy);   // desenho de reserva enquanto as imagens carregam
+
+    ctx.restore();
+}
+
+// espuma das ondas na frente do casco: duas camadas balançando em sentidos opostos
+function drawFoam() {
+    if (!ok(foamImg)) return;
+    const fw = W + 90, fh = fw * foamImg.naturalHeight / foamImg.naturalWidth;
+    // camada de trás: espelhada, um pouco mais alta e mais escura
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.translate(W / 2 - Math.sin(clock * 0.8 + 1) * 22, H - FOAM_SHOW - 14 + Math.sin(clock * 1.5 + 2) * 3);
+    ctx.scale(-1, 1);
+    ctx.drawImage(foamImg, -fw / 2, 0, fw, fh);
+    ctx.restore();
+    // camada da frente
+    ctx.drawImage(foamImg, W / 2 - fw / 2 + Math.sin(clock * 0.9) * 22, H - FOAM_SHOW + Math.sin(clock * 1.7) * 3, fw, fh);
+}
+
+// ---------- Menu ----------
+const logoImg = new Image();
+logoImg.src = 'assets/images/interface/logo.png';
+const scrollImg = new Image();
+scrollImg.src = 'assets/images/interface/pergaminho.png';
+const icons = {};
+for (const n of ['som', 'mudo']) {
+    icons[n] = new Image();
+    icons[n].src = 'assets/images/interface/icone-' + n + '.png';
+}
+
+const heartFullImg = new Image();
+heartFullImg.src = 'assets/images/interface/coracao-cheio.png';
+const heartEmptyImg = new Image();
+heartEmptyImg.src = 'assets/images/interface/coracao-vazio.png';
+
+let soundOn = !load('pirateMute');
+
+function drawIcon(name, cx, cy, size) {
+    const im = icons[name];
+    if (!ok(im)) return;
+    ctx.drawImage(im, cx - size / 2, cy - size / 2, size, size);
+}
+
+function inRect(x, y, r) {
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+function outlined(text, x, y) {
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#3b2a1a';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#F6EBC8';
+    ctx.fillText(text, x, y);
+}
+
+function panelRect() {
+    const ar = ok(scrollImg) ? scrollImg.naturalHeight / scrollImg.naturalWidth : 1.5;
+    let w = Math.min(W * 0.9, 440);
+    let h = w * ar;
+    if (h > H * 0.86) { h = H * 0.86; w = h / ar; }
+    return { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h };
+}
+
+function drawPanel(title) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    const P = panelRect();
+    if (ok(scrollImg)) {
+        ctx.drawImage(scrollImg, P.x, P.y, P.w, P.h);
+    } else {
+        ctx.fillStyle = '#EAD9B0';
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.lineWidth = 6;
+        rrect(P.x, P.y, P.w, P.h, 18);
+        ctx.fill();
+        ctx.stroke();
+    }
+    let fs = Math.min(P.w * 0.11, 42);
+    ctx.font = fs + 'px ' + FONTE_TXT;
+    const tw = ctx.measureText(title).width;
+    if (tw > P.w * 0.62) fs *= (P.w * 0.62) / tw;
+    uiTxt(title, P.x + P.w / 2, P.y + P.h * 0.15, fs, '#5a2f12', '#F4E6BC', FONTE_TXT, fs * 0.2);
+    uiBotaoFechar(P.x + P.w - 34, P.y + 34, 20);
+    return P;
+}
+
+function drawMenu() {
+    if (state === 'shop') { tavDesenha(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }   // taverna em tela cheia (taverna.js)
+    mapMenuDraw();   // menu em forma de mapa do tesouro (menu-mapa.js)
+
+    if (state === 'conquistas') {
+        conqDesenhaTela();   // (conquistas.js)
+    } else if (state === 'livro') {
+        conqDesenhaLivro();   // livro dos chefes (conquistas.js)
+    } else if (state === 'settings') {
+        const P = drawPanel('Configurações');
+        const cx = P.x + P.w / 2;
+        uiRedondo(cx, P.y + P.h * 0.42, 52);
+        drawIcon(soundOn ? 'som' : 'mudo', cx, P.y + P.h * 0.42, 62);
+        uiTxt(soundOn ? 'Som: ligado' : 'Som: desligado', cx, P.y + P.h * 0.56, P.w * 0.075, soundOn ? '#2f6a2a' : '#8a1c14', '#F4E6BC', FONTE_TXT, 4);
+        uiTxt('Toque no botão para alternar', cx, P.y + P.h * 0.63, P.w * 0.05, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
+// toques no menu e nas telas de loja / configurações
+function menuTap(x, y) {
+    if (state === 'menu') {
+        if (conqTocouBotao(x, y)) { state = 'conquistas'; sfx('conquistas'); return; }   // troféu (conquistas.js)
+        const alvo = mapMenuHit(x, y);   // ilha tocada no mapa (menu-mapa.js)
+        if (alvo === 'play') { restart(); state = 'play'; sfx('toque'); }
+        else if (alvo) { state = alvo; sfx('toque'); if (alvo === 'shop') tavAbre(); }
+        return;
+    }
+    if (state === 'shop') { tavTap(x, y); return; }   // taverna (taverna.js)
+    if (state === 'livro') { livroTap(x, y); return; }   // livro dos chefes (conquistas.js)
+    const P = panelRect();
+    const closeX = P.x + P.w - 34, closeY = P.y + 34;
+    if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
+        state = 'menu'; sfx('toque');
+        return;
+    }
+    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { state = 'livro'; sfx('livroAbre'); return; }
+    if (state === 'settings') {
+        const ix = P.x + P.w / 2, iy = P.y + P.h * 0.42;
+        if (Math.hypot(x - ix, y - iy) < 50) {
+            soundOn = !soundOn;
+            save('pirateMute', soundOn ? 0 : 1);
+            if (typeof Som !== 'undefined') { Som.ligarDesligar(); sfx('toque'); }
+        }
+    }
+}
+
+function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (state !== 'play') { drawMenu(); return; }
+
+    drawBackground();
+    drawBossBackground();   // fundo da Sereia (chefes.js)
+    if (state === 'play') drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
+    drawShip();
+    rumDesenhaConves();   // garrafas de rum perto do canhão (rum.js)
+    drawFoam();
+    drawSereia();
+
+    for (const e of enemies) {
+        if (e.kind === 'concha') drawShell(e);
+        else if (e.kind === 'capanga') drawCapanga(e);
+        else if (e.kind === 'moedinha') drawMoedinha(e);
+        else if (e.kind === 'peixe') drawPeixe(e);
+        else if (e.kind === 'aguaviva') drawAguaViva(e);
+        else drawBarrel(e.x, e.y, e.sym, e.seed);
+    }
+    drawGoldCoin();   // moeda do Modo Ouro caindo
+    drawBalls(); drawSmokes();
+    drawBossFX();
+
+    for (const d of debris) {
+        ctx.save();
+        const life = d.life || 0.9;
+        ctx.globalAlpha = Math.max(0, Math.min(1, (life - d.t) / (life * 0.4)));
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.rot);
+        if (d.pts) {
+            ctx.beginPath();
+            ctx.moveTo(d.pts[0].x, d.pts[0].y);
+            for (let i = 1; i < d.pts.length; i++) ctx.lineTo(d.pts[i].x, d.pts[i].y);
+            ctx.closePath();
+            ctx.clip();
+            ctx.drawImage(barrelImg, -d.bw / 2 - d.cx, -d.bh / 2 - d.cy, d.bw, d.bh);
+        } else if (d.bub) {
+            ctx.strokeStyle = '#F6EBC8';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, d.bub, 0, Math.PI * 2); ctx.stroke();
+        } else if (d.round) {
+            ctx.fillStyle = d.col;
+            ctx.beginPath(); ctx.arc(0, 0, d.dw / 2, 0, Math.PI * 2); ctx.fill();
+        } else {
+            ctx.fillStyle = d.col || '#9a6a3a';
+            ctx.strokeStyle = '#3b2a1a';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-d.dw / 2, -d.dh / 2, d.dw, d.dh);
+            ctx.strokeRect(-d.dw / 2, -d.dh / 2, d.dw, d.dh);
+        }
+        ctx.restore();
+    }
+
+    for (const p of pops) {
+        if (ok(fxImgs.explosao)) {
+            const u = p.t / 0.4, sz = 70 + u * 60;
+            ctx.globalAlpha = 1 - u * u;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+            ctx.drawImage(fxImgs.explosao, -sz / 2, -sz / 2, sz, sz);
+            ctx.restore(); ctx.globalAlpha = 1;
+            continue;
+        }
+        ctx.globalAlpha = 1 - p.t / 0.4;
+        ctx.strokeStyle = '#E0B341';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 30 + p.t * 120, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = '26px ' + FONTE_NUM;
+    for (const f of floaters) {
+        ctx.globalAlpha = 1 - f.t / 0.8;
+        const fy = f.y - f.t * 60;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#3b2a1a';
+        ctx.strokeText(f.text, f.x, fy);
+        ctx.fillStyle = f.col || '#E0B341';
+        ctx.fillText(f.text, f.x, fy);
+        ctx.globalAlpha = 1;
+    }
+
+    // moedas caindo no baú
+    for (const c of coins) {
+        if (c.t < 0) continue;
+        const tgt = chestTarget();
+        const u = c.t / COIN_TIME;
+        const e = u * u * (3 - 2 * u);
+        const cx = c.sx + (tgt.x - c.sx) * e;
+        const cy = c.sy + (tgt.y - c.sy) * e - Math.sin(u * Math.PI) * 40;
+        const sc = u > 0.75 ? 1 - ((u - 0.75) / 0.25) * 0.5 : 1;
+        ctx.save();
+        ctx.globalAlpha = u > 0.85 ? Math.max(0, (1 - u) / 0.15) : 1;
+        ctx.translate(cx, cy);
+        ctx.scale(sc * (0.25 + 0.75 * Math.abs(Math.cos(c.t * 12))), sc);
+        drawCoin(0, 0, 13);
+        ctx.restore();
+    }
+
+    drawGoldOverlay();   // tela dourada do Modo Ouro
+    rumDesenhaEfeitos();   // câmera lenta do Rum do Tempo (rum.js)
+    ghosts.forEach(g => drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)));
+    drawStroke(current, '#E0B341', 1);
+
+    drawCoin(30, 30, 12 + coinBump * 30);
+    ctx.font = '24px ' + FONTE_NUM;
+    const gw = ctx.measureText(String(shownGold)).width;
+    uiTxt(String(shownGold), 48 + gw / 2, 31, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
+    // vidas: coração cheio ou vazio
+    const hs = 30, hgap = 6;
+    for (let i = 0; i < 3; i++) {
+        const hx = W - 16 - hs / 2 - i * (hs + hgap);   // da direita para a esquerda
+        const alive = (2 - i) < lives;                  // as vidas somem da direita para a esquerda
+        const img = alive ? heartFullImg : heartEmptyImg;
+        if (ok(img)) {
+            ctx.drawImage(img, hx - hs / 2, 38 - hs / 2 - 6, hs, hs);
+        } else if (alive) {
+            ctx.textAlign = 'center';
+            ctx.font = '22px ' + FONTE_TXT;
+            ctx.fillStyle = '#C0392B';
+            ctx.fillText('♥', hx, 38);
+        }
+    }
+
+    drawPauseButton();
+    drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
+    drawGoldTimer();   // contador do Modo Ouro
+    conqDesenhaAviso();   // "Conquista desbloqueada!"
+
+    if (paused) drawPauseScreen();
+    if (over) {
+        ctx.fillStyle = 'rgba(8,14,20,0.66)'; ctx.fillRect(0, 0, W, H);
+        letreiro('Fim de jogo', '', 0.5, 'fim');
+        // cartão de pergaminho com o resultado
+        const cw = Math.min(W * 0.8, 320), ch = 190, cx = W / 2, cy = H * 0.34 + 62 + ch / 2;
+        ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
+        const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
+        gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
+        ctx.fillStyle = gr; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5; ctx.lineJoin = 'round';
+        rrect(cx - cw / 2, cy - ch / 2, cw, ch, 16); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8; rrect(cx - cw / 2 + 6, cy - ch / 2 + 6, cw - 12, ch - 12, 12); ctx.stroke();
+        uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
+        uiTxt(String(score), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
+        if (score > 0 && score >= best) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
+        else uiTxt('Recorde: ' + best, cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
+        drawCoin(cx - 38, cy + ch / 2 - 34, 11);
+        uiTxt(String(gold), cx + 4, cy + ch / 2 - 33, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+        uiTxt('Toque para voltar ao menu', cx, cy + ch / 2 + 34, 20, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
+    }
+}
+
+// ---------- Música: qual faixa toca em cada tela ----------
+function musicTick() {
+    if (typeof Som === 'undefined') return;
+    let faixa = 'menu';
+    if (state === 'play') faixa = over ? null : (boss && boss.phase !== 'out' ? 'chefe' : 'jogo');
+    Som.musica(soundOn ? faixa : null);
+    Som.volumeMusica(state === 'play' && paused ? 0.3 : 1);
+}
+
+// ---------- Loop principal ----------
+let last = performance.now();
+function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    update(rumTick(dt));   // Rum do Tempo deixa o jogo em câmera lenta (rum.js)
+    musicTick();
+    render();
+    requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
