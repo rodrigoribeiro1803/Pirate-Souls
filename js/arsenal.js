@@ -7,7 +7,7 @@
 // ============================================================
 
 const ARMAS = {
-    arpao: { nome: 'Arpão', preco: 600, img: 'taverna/arsenal-arpao.png' }
+    arpao: { nome: 'Arpão', preco: 1500, img: 'taverna/arsenal-arpao.png' }
 };
 const ARPAO_CADA = 15;        // segundos entre um arpão e outro
 const ARPAO_VOO = 0.55;       // quanto o arpão demora para atravessar a tela

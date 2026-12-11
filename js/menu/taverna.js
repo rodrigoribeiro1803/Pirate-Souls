@@ -64,7 +64,7 @@ const TAV_SALAS = {
     '-1': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg',
             alvos: [{ cat: 'mascotes', placa: 'Bichos', img: 'mascotes-gaiola.png', x: 285, y: 374, w: 147, base: 0, balanca: 0.025,
                       frente: { img: 'mascotes-gancho.png', x: 264, y: 367 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
-            enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 434, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
+            enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 428, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
             vendedor: { parado: 'orangotango-parado.png', acenando: 'orangotango-acenando.png', som: 'orangotangoFala', x: 505, y: 915, h: 430, falas: [
                 'Bem-vindo, bem-vindo! Não pise no rato. Nem no outro rato.',
                 'Todo bicho aqui tem nome. Eu é que esqueci os nomes.',
@@ -79,7 +79,7 @@ const TAV_SALAS = {
             // itens à venda da sala: x = meio, y = onde a imagem apoia (base = fração da altura da imagem que fica nesse y), w = largura, rot = inclinação (rad)
             // zona = retângulo de algo que já está desenhado no fundo (pixels do fundo); placa = plaquinha embaixo (opcional)
             alvos: [
-                { cat: 'armas', semBrilho: true, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4 },           // arpão deitado na parede de cima (sem placa)
+                { cat: 'armas', semBrilho: true, clica: false, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4 },           // arpão deitado na parede de cima (sem placa)
                 { cat: 'armas', placa: 'Armas', zona: { x: 414, y: 548, w: 188, h: 150 } }               // espadas cruzadas (já desenhadas no fundo) com a placa
             ],
             vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 255, y: 915, h: 385, falas: [
@@ -116,7 +116,15 @@ let tavAviso = null;               // { txt, t } mensagem rápida (comprou / sem
 let tavUltimoT = null;
 let tavFalaSala = 0;                 // de que sala é quem está falando (o balão só aparece nela)
 let tavSala = 0, tavDesliza = null;    // sala aberta (-1 mascotes, 0 taverna, 1 arsenal) e animação { de, para, dir, t }
-const TAV_DESLIZA_T = 0.4;
+const TAV_DESLIZA_T = 0.62;          // duração da troca de sala (s)
+const TAV_PARALLAX = 1.3;            // vendedores e itens andam 30% mais que o fundo (profundidade)
+const TAV_MOLA = 1.1;                // quanto passa do ponto no fim e volta (0 = sem mola)
+let tavFundoOff = 0, tavFrenteOff = 0;   // quanto o fundo e a frente da sala estão deslocados durante a troca
+// curva da câmera: sai suave, passa um pouquinho do ponto e volta (mola)
+function tavDeslizaCurva(u) { u = u * u * (2 - u); const c3 = TAV_MOLA + 1, v = u - 1;   // começa devagar (u²(2-u)) e termina com a mola
+    return 1 + c3 * v * v * v + TAV_MOLA * v * v; }
+// desenha algo preso ao fundo (anda junto com a parede, mais devagar que a frente)
+function tavNoFundo(fn) { const dx = tavFundoOff - tavFrenteOff; if (!dx) { fn(); return; } ctx.save(); ctx.translate(dx, 0); fn(); ctx.restore(); }
 
 // ---------- o polvo lembra da última partida ----------
 // game.js e chefes.js avisam pelo tavLembra(); na próxima visita ele comenta (uma vez só) e depois esquece.
@@ -160,7 +168,8 @@ function tavTx(px, py) {
 
 // poeirinha flutuando devagar só em volta do lampião (não desce até as prateleiras)
 const TAV_POEIRA = Array.from({ length: 22 }, (_, i) => ({ s: (i * 0.618) % 1, l: (i * 0.377 + 0.11) % 1, f: i * 2.4, v: 3 + (i * 7) % 5, tam: 0.9 + ((i * 5) % 7) / 6 }));
-function tavPoeira() {
+function tavPoeira() { tavNoFundo(tavPoeiraDesenha); }
+function tavPoeiraDesenha() {
     const ALT = 150;                                   // altura da nuvem de poeira (pixels do fundo, abaixo do lampião)
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const p of TAV_POEIRA) {
@@ -211,13 +220,27 @@ function tavDesenha() {
 
     ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, W, H);
     // salas: durante o deslize desenha as duas, uma empurrando a outra
-    const cena = (s, off) => { ctx.save(); ctx.translate(off, 0); if (s === 0) tavCenaTaverna(); else tavCenaSala(s); ctx.restore(); };
+    // a câmera anda de uma sala para a outra: o fundo é contínuo e a frente (vendedor, itens, placa) anda mais (parallax)
+    const cena = (s, off, slot) => {
+        tavFundoOff = off; tavFrenteOff = off * TAV_PARALLAX;
+        ctx.save(); ctx.translate(tavFrenteOff, 0);
+        if (slot) { ctx.beginPath(); ctx.rect(slot[0] - tavFrenteOff, -10, slot[1] - slot[0], H + 20); ctx.clip(); }   // cada sala só aparece do lado dela da viga
+        if (s === 0) tavCenaTaverna(); else tavCenaSala(s);
+        ctx.restore();
+        tavFundoOff = tavFrenteOff = 0;
+    };
     if (tavDesliza) {
         const D = tavDesliza; D.t += dt;
-        const u = Math.min(1, D.t / TAV_DESLIZA_T), e = u * u * (3 - 2 * u);
-        cena(D.de, -D.dir * e * W); cena(D.para, D.dir * (1 - e) * W);
+        const u = Math.min(1, D.t / TAV_DESLIZA_T), e = tavDeslizaCurva(u);
+        const emenda = D.dir > 0 ? W * (1 - e) : W * e;               // onde uma parede encontra a outra
+        const esq = [-1e4, emenda], dir = [emenda, 1e4];
+        cena(D.de, -D.dir * e * W, D.dir > 0 ? esq : dir);
+        cena(D.para, D.dir * (1 - e) * W, D.dir > 0 ? dir : esq);
+        const g = ctx.createLinearGradient(emenda - 22, 0, emenda + 22, 0);   // sombra da viga entre as salas
+        g.addColorStop(0, 'rgba(20,10,4,0)'); g.addColorStop(0.5, 'rgba(20,10,4,0.55)'); g.addColorStop(1, 'rgba(20,10,4,0)');
+        ctx.fillStyle = g; ctx.fillRect(emenda - 22, 0, 44, H);
         if (u >= 1) tavDesliza = null;
-    } else cena(tavSala, 0);
+    } else cena(tavSala, 0, null);
     if (!tavSub && !tavDesliza) tavDesenhaSetas();
 
     // ouro do jogador + botão de voltar
@@ -236,8 +259,12 @@ function tavDesenha() {
 const tavFlicker = s => 0.75 + 0.25 * Math.sin(clock * 9 + s) * Math.sin(clock * 5.3 + s * 2);
 function tavFundo(nome) {
     const bg = tavImgs[nome];
-    if (tavOk(bg)) { const o = tavTx(0, 0); ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k); }
-    const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * tavFlicker(0));
+    tavNoFundo(() => {
+        ctx.save();
+        if (tavOk(bg)) { const o = tavTx(0, 0); ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k); }
+        const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * tavFlicker(0));
+        ctx.restore();
+    });
 }
 // plaquinha embaixo de um item à venda (r = retângulo do item na tela)
 function tavPlaquinha(txt, r) {
@@ -274,7 +301,7 @@ const TAV_CAMALEAO_CORES = [
     { h: 95, s: 1.05, b: 0.95 },       // azul
     { h: -48, s: 1.35, b: 1.12 },      // amarelo
     { h: -75, s: 1.25, b: 1.02 },      // laranja
-    { h: -103, s: 2.4, b: 0.78 },      // vermelho
+    { h: -103, s: 2.6, b: 0.72 },      // vermelho
     { h: -75, s: 0.45, b: 0.7 }        // marrom
 ];
 let tavCamaleao = Math.min(TAV_CAMALEAO_CORES.length - 1, Math.max(0, parseInt(localStorage.getItem('pirateCamaleao'), 10) || 0));
@@ -288,6 +315,49 @@ function tavCamaleaoFiltro() {
     const f = Math.min(1, Math.max(0, (clock - tavCamaleaoT0) / 0.8)), m = (1 - Math.cos(f * Math.PI)) / 2;   // troca em 0,8 s
     const L = (x, y) => x + (y - x) * m;
     return ' hue-rotate(' + L(a.h, b.h).toFixed(0) + 'deg) saturate(' + L(a.s, b.s).toFixed(2) + ') brightness(' + L(a.b, b.b).toFixed(2) + ')';
+}
+// cada cor do camaleão já pintada numa imagem própria (feito uma vez, pixel a pixel).
+// Assim funciona também onde o canvas não aceita ctx.filter (Safari do iPhone) e fica mais leve no celular.
+// Se o navegador não deixar ler os pixels (abrindo o index.html direto do disco), cai no ctx.filter.
+let tavCamaleaoTintas = null;
+function tavCamaleaoPinta(im) {
+    if (tavCamaleaoTintas !== null) return tavCamaleaoTintas;
+    const sepia = a => { const q = 1 - a; return [[0.393 + 0.607 * q, 0.769 - 0.769 * q, 0.189 - 0.189 * q], [0.349 - 0.349 * q, 0.686 + 0.314 * q, 0.168 - 0.168 * q], [0.272 - 0.272 * q, 0.534 - 0.534 * q, 0.131 + 0.869 * q]]; };
+    const satura = v => [[0.213 + 0.787 * v, 0.715 - 0.715 * v, 0.072 - 0.072 * v], [0.213 - 0.213 * v, 0.715 + 0.285 * v, 0.072 - 0.072 * v], [0.213 - 0.213 * v, 0.715 - 0.715 * v, 0.072 + 0.928 * v]];
+    const gira = g => { const c = Math.cos(g * Math.PI / 180), n = Math.sin(g * Math.PI / 180); return [
+        [0.213 + c * 0.787 - n * 0.213, 0.715 - c * 0.715 - n * 0.715, 0.072 - c * 0.072 + n * 0.928],
+        [0.213 - c * 0.213 + n * 0.143, 0.715 + c * 0.285 + n * 0.140, 0.072 - c * 0.072 - n * 0.283],
+        [0.213 - c * 0.213 - n * 0.787, 0.715 - c * 0.715 + n * 0.715, 0.072 + c * 0.928 + n * 0.072]]; };
+    try {
+        const w = im.naturalWidth, h = im.naturalHeight, base = document.createElement('canvas');
+        base.width = w; base.height = h; const bx = base.getContext('2d'); bx.drawImage(im, 0, 0);
+        const px = bx.getImageData(0, 0, w, h).data;
+        tavCamaleaoTintas = TAV_CAMALEAO_CORES.map(cor => {
+            // mesma ordem do filtro antigo: sepia(0.15) brightness(0.92) hue-rotate saturate brightness (matriz aplicada à linha da cor)
+            const passos = [[sepia(0.15), 0.92], [gira(cor.h), 1], [satura(cor.s), cor.b]];
+            const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+            const cx = cv.getContext('2d'), out = cx.createImageData(w, h), o = out.data;
+            for (let i = 0; i < px.length; i += 4) {
+                if (!px[i + 3]) continue;
+                let r = px[i], g = px[i + 1], b = px[i + 2];
+                for (const [M, k] of passos) {
+                    const r2 = (M[0][0] * r + M[0][1] * g + M[0][2] * b) * k, g2 = (M[1][0] * r + M[1][1] * g + M[1][2] * b) * k, b2 = (M[2][0] * r + M[2][1] * g + M[2][2] * b) * k;
+                    r = Math.min(255, Math.max(0, r2)); g = Math.min(255, Math.max(0, g2)); b = Math.min(255, Math.max(0, b2));
+                }
+                o[i] = r; o[i + 1] = g; o[i + 2] = b; o[i + 3] = px[i + 3];
+            }
+            cx.putImageData(out, 0, 0); return cv;
+        });
+    } catch (e) { tavCamaleaoTintas = false; }   // sem acesso aos pixels: usa ctx.filter
+    return tavCamaleaoTintas;
+}
+// desenha o camaleão na cor atual (com a troca suave entre as duas cores)
+function tavCamaleaoDesenha(im, x, y, w, h) {
+    const T = tavCamaleaoPinta(im);
+    if (!T) { ctx.filter = 'sepia(0.15) brightness(0.92)' + tavCamaleaoFiltro(); ctx.drawImage(im, x, y, w, h); return; }
+    const f = Math.min(1, Math.max(0, (clock - tavCamaleaoT0) / 0.8)), m = (1 - Math.cos(f * Math.PI)) / 2;
+    if (m < 1) ctx.drawImage(T[tavCamaleaoDe], x, y, w, h);
+    if (m > 0) { ctx.globalAlpha = m < 1 ? m : 1; ctx.drawImage(T[tavCamaleao], x, y, w, h); ctx.globalAlpha = 1; }
 }
 // enfeite da sala (bicho que não está à venda): retângulo com os pés em (x, y)
 function tavSalaEnfeiteRect(e) {
@@ -321,8 +391,10 @@ function tavCenaSala(s) {
     (TAV_SALAS[s].enfeites || []).forEach((e, i) => {
         const R = tavSalaEnfeiteRect(e); if (!R) return;
         const resp = 1 + Math.sin(clock * 2.6 + i * 1.7) * 0.015;   // respirando
-        ctx.save(); ctx.translate(R.pe.x, R.pe.y); ctx.rotate(e.rot || 0); ctx.scale(1, resp); ctx.filter = 'sepia(0.15) brightness(0.92)' + (e.muda ? tavCamaleaoFiltro() : '');
-        ctx.drawImage(R.im, -R.w / 2, -R.h * R.peF, R.w, R.h); ctx.restore();
+        ctx.save(); ctx.translate(R.pe.x, R.pe.y); ctx.rotate(e.rot || 0); ctx.scale(1, resp);
+        if (e.muda) tavCamaleaoDesenha(R.im, -R.w / 2, -R.h * R.peF, R.w, R.h);
+        else { ctx.filter = 'sepia(0.15) brightness(0.92)'; ctx.drawImage(R.im, -R.w / 2, -R.h * R.peF, R.w, R.h); }
+        ctx.restore();
     });
     const r = tavVendedorRect(s);
     if (r) {
@@ -350,7 +422,7 @@ function tavIrSala(dir) {
     tavSala = para; tavFalaT = 0;
     const v = TAV_SALAS[para] && TAV_SALAS[para].vendedor;
     if (v) tavDiz(v.falas[0], true);     // o vendedor cumprimenta (e acena) quando você chega
-    sfx('toque');
+    sfx(typeof Som !== 'undefined' && Som.temAmostra('passosTaverna') ? 'passosTaverna' : 'toque');   // passos na madeira (sem o arquivo: toque)
 }
 // setas dos lados da placa
 function tavSetas() {
@@ -374,7 +446,7 @@ function tavDesenhaSetas() {
 function tavCenaTaverna() {
     tavFundo('taverna-fundo.jpg');
     const fl = tavFlicker;
-    TAV.velas.forEach(([vx, vy], i) => { const v = tavTx(vx, vy); tavLuz(v.x, v.y, 60 * v.k, 0.35 * fl(i + 1)); });
+    tavNoFundo(() => TAV.velas.forEach(([vx, vy], i) => { const v = tavTx(vx, vy); tavLuz(v.x, v.y, 60 * v.k, 0.35 * fl(i + 1)); }));
 
     const A = tavAlvos();
     const brilho = (r, fase) => {              // brilhinho que passa de vez em quando em cada prateleira
@@ -752,7 +824,7 @@ function tavTap(x, y) {
     if (Math.hypot(x - S.dir.x, y - S.dir.y) < S.dir.r + 14) { tavIrSala(1); return; }
     if (tavSala !== 0) {                // salas vizinhas: itens à venda abrem o livro; tocar no vendedor faz ele falar
         for (const a of TAV_SALAS[tavSala].alvos || []) {
-            const R = tavSalaAlvoRect(a);
+            const R = a.clica === false ? null : tavSalaAlvoRect(a);   // clica: false = só enfeite (o arpão da parede; as armas abrem pelas espadas)
             if (R && inRect(x, y, { x: R.x, y: R.y - 10, w: R.w, h: R.h + 40 })) { tavSub = a.cat; tavPag = 0; tavVira = null; sfx('livroAbre'); return; }
         }
         for (const e of TAV_SALAS[tavSala].enfeites || []) {   // bicho de enfeite: o vendedor avisa que não vende

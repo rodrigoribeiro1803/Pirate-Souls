@@ -152,6 +152,7 @@ const Som = (() => {
         },
         // taverna e runs
         polvoFala: () => { },                    // polvo da taverna falando: só toca se existir assets/audio/sfx/polvoFala.mp3 (senão o taverna.js toca o boing)
+        passosTaverna: () => { },               // passos na madeira ao trocar de sala na taverna: só toca se existir assets/audio/sfx/passosTaverna.mp3 (senão toque)
         morsaFala: () => { },                    // morsa do Arsenal resmungando ao ser tocada: só toca se existir assets/audio/sfx/morsaFala.mp3 (senão boing)
         orangotangoFala: () => { },              // orangotango dos Mascotes ao ser tocado: só toca se existir assets/audio/sfx/orangotangoFala.mp3 (senão boing)
         modoOuroFim: () => { },                  // acabou o Modo Ouro / Rum de Ouro: só toca se existir assets/audio/sfx/modoOuroFim.mp3

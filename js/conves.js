@@ -15,22 +15,22 @@
 const MASCOTES = {
     gaivota:  { nome: 'Gaivota',  preco: 0,   pe: 0.455, som: 'gaivota',
                 texto: 'Chegou sozinha e nunca mais foi embora. Grita de susto junto com o capitão.' },
-    rato:     { nome: 'Rato',     preco: 250, pe: 0.56,  esc: 0.85,   som: 'rato',
+    rato:     { nome: 'Rato',     preco: 400, pe: 0.56,  esc: 0.85,   som: 'rato',
                 texto: 'Mora no porão, come o queijo do capitão e jura que não foi ele.' },
-    gato:     { nome: 'Gato Preto', preco: 300, pe: 0.487, som: 'gato',
-                texto: 'Dizem que dá azar. O capitão diz que azar é ficar sem ele para caçar os ratos.' },
-    cachorro: { nome: 'Cachorro', preco: 350, pe: 0.547,   som: 'cachorro',
-                texto: 'Fareja tesouro a léguas de distância. Pena que sempre cava no lugar errado.' },
-    papagaio: { nome: 'Papagaio', preco: 400, pe: 0.51,   som: 'papagaio',
+    papagaio: { nome: 'Papagaio', preco: 800, pe: 0.51,   som: 'papagaio',
                 texto: 'Fala mais que o capitão e repete todos os palavrões do navio.' },
-    tucano:   { nome: 'Tucano',   preco: 500, pe: 0.485,   som: 'tucano',
+    tucano:   { nome: 'Tucano',   preco: 1000, pe: 0.485,   som: 'tucano',
                 texto: 'Bico enorme, juízo pequeno. Usa o bico para abrir cocos e roubar o rum do capitão.' },
-    macaco:   { nome: 'Macaco',   preco: 600, pe: 0.56,  esc: 0.95,   som: 'macaco',
+    macaco:   { nome: 'Macaco',   preco: 1300, pe: 0.56,  esc: 0.95,   som: 'macaco',
                 texto: 'Rouba bananas, moedas e de vez em quando o chapéu do capitão.' },
-    arara:    { nome: 'Arara Azul', preco: 750, pe: 0.5, som: 'arara',
+    arara:    { nome: 'Arara Azul', preco: 1600, pe: 0.5, som: 'arara',
                 texto: 'Azul como o mar e barulhenta como uma tempestade. Grita mais alto que o capitão.' },
-    coruja:   { nome: 'Coruja',   preco: 900, pe: 0.484,   som: 'coruja',
-                texto: 'Velha e ranzinza. Dorme o dia inteiro e vigia o navio a noite toda.' }
+    coruja:   { nome: 'Coruja',   preco: 2000, pe: 0.484,   som: 'coruja',
+                texto: 'Velha e ranzinza. Dorme o dia inteiro e vigia o navio a noite toda.' },
+    gato:     { nome: 'Gato Preto', preco: 2500, pe: 0.487, som: 'gato',
+                texto: 'Dizem que dá azar. O capitão diz que azar é ficar sem ele para caçar os ratos.' },
+    cachorro: { nome: 'Cachorro', preco: 2500, pe: 0.547,   som: 'cachorro',
+                texto: 'Fareja tesouro a léguas de distância. Pena que sempre cava no lugar errado.' }
 };
 const MASCOTE_IMG = {};
 for (const id in MASCOTES) for (const f of [1, 2]) { const im = new Image(); im.src = 'assets/images/barco/' + id + '-' + f + '.png'; MASCOTE_IMG[id + '-' + f] = im; }

@@ -3,7 +3,7 @@ const ctx = canvas.getContext('2d');
 let W = 0, H = 0;
 
 function resize() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);   // no máximo 2x: em celular de tela 3x quase não muda a nitidez e desenha menos da metade dos pixels
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = W * dpr;
@@ -426,11 +426,11 @@ function update(dt) {
             seed: Math.random() * 6.28
         });
         sfx('inimigoAgua');   // "plop" baixinho de barril novo (assets/audio/sfx/inimigoAgua.mp3)
-        spawnIn = Math.max(1.1, 2.4 - Math.min(gold, 100) * 0.013);   // começa devagar e acelera pouco a pouco
+        spawnIn = dificIntervalo();   // começa devagar e vai apertando com os pontos
     }
 
-    // velocidade de queda: começa calma e sobe devagar (para de subir em 100 acertos)
-    const speed = boss ? H * 0.08 : H * 0.07 + Math.min(gold, 100) * H * 0.0006;
+    // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
+    const speed = dificVelocidade();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
     enemies.forEach(e => { if (!e.fugindo) e.y += speed * dt; });   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
@@ -450,6 +450,23 @@ function update(dt) {
         setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
         shownGold = gold; shownScore = score;
     }
+}
+
+// ---------- Dificuldade ----------
+// Até 100 pontos sobe aos pouquinhos como sempre foi; depois, a cada 100 pontos, dá mais um degrau pequeno (sem parar, até o limite).
+const DIFIC_VEL_INI = 0.07, DIFIC_VEL_100 = 0.13;   // velocidade dos barris (fração da altura da tela por segundo)
+const DIFIC_VEL_DEGRAU = 0.007, DIFIC_VEL_MAX = 0.26;   // +0,7% da tela por segundo a cada 100 pontos (~5%), até o limite
+const DIFIC_INT_INI = 2.4, DIFIC_INT_100 = 1.1;     // tempo entre barris (s)
+const DIFIC_INT_DEGRAU = 0.04, DIFIC_INT_MIN = 0.55;    // -0,04 s a cada 100 pontos, até o mínimo
+function dificDegraus(n) { return n < 100 ? 0 : Math.floor(n / 100); }   // 100-199 = 1 degrau, 200-299 = 2...
+function dificVelocidade() {
+    if (boss) return H * (0.08 + 0.025 * Math.min(1, score / 600));   // capangas dos chefes também apertam um pouco
+    if (score < 100) return H * (DIFIC_VEL_INI + (DIFIC_VEL_100 - DIFIC_VEL_INI) * score / 100);
+    return H * Math.min(DIFIC_VEL_MAX, DIFIC_VEL_100 + DIFIC_VEL_DEGRAU * (dificDegraus(score) - 1));
+}
+function dificIntervalo() {
+    if (score < 100) return DIFIC_INT_INI + (DIFIC_INT_100 - DIFIC_INT_INI) * score / 100;
+    return Math.max(DIFIC_INT_MIN, DIFIC_INT_100 - DIFIC_INT_DEGRAU * (dificDegraus(score) - 1));
 }
 
 // ---------- Desenho ----------
@@ -1255,7 +1272,9 @@ function musicTick() {
 
 // ---------- Loop principal ----------
 let last = performance.now();
+const QUADRO_MIN = 1000 / 61;   // no máximo ~60 quadros por segundo (tela de 90/120 Hz não precisa desenhar o dobro e esquenta o celular)
 function loop(now) {
+    if (now - last < QUADRO_MIN - 2) { requestAnimationFrame(loop); return; }
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)

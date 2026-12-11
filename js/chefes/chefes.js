@@ -97,7 +97,11 @@ function rollBossAt(from) {
   return from + BOSS_MIN + Math.floor(Math.random() * (BOSS_MAX - BOSS_MIN + 1));
 }
 
+const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga'];
+let chefesFaltam = [], ultimoChefe = null;   // chefes que ainda não apareceram nesta partida
+
 function resetBoss() {
+  chefesFaltam = CHEFES_TODOS.slice(); ultimoChefe = null;
   if (typeof krakenReset === 'function') krakenReset();
   if (typeof baleiaReset === 'function') baleiaReset();
   if (typeof tartarugaReset === 'function') tartarugaReset();
@@ -113,9 +117,14 @@ const easeBack = u => { u = Math.min(Math.max(u, 0), 1); const c = 1.70158; retu
 function pickBossKind() {
   const m = /[?&]boss=(\w+)/.exec(location.search);
   if (m && ['fantasma', 'sereia', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga'].includes(m[1])) return m[1];
-  if (Math.random() < CARANG_CHANCE) return 'caranguejo';
-  const outros = ['sereia', 'fantasma', 'tubarao', 'kraken', 'baleia', 'tartaruga'];
-  return outros[Math.floor(Math.random() * outros.length)];
+  // na mesma partida nenhum chefe repete até todos os 7 aparecerem (depois começa outra rodada)
+  if (!chefesFaltam.length) chefesFaltam = CHEFES_TODOS.filter(k => k !== ultimoChefe);
+  const outros = chefesFaltam.filter(k => k !== 'caranguejo');
+  const k = chefesFaltam.includes('caranguejo') && (!outros.length || Math.random() < CARANG_CHANCE) ? 'caranguejo' : outros[Math.floor(Math.random() * outros.length)];
+  chefesFaltam = chefesFaltam.filter(x => x !== k);
+  if (!chefesFaltam.length) chefesFaltam = CHEFES_TODOS.filter(x => x !== k);   // nova rodada (sem repetir o que acabou de sair)
+  ultimoChefe = k;
+  return k;
 }
 function startBoss() {
   const kind = pickBossKind();
