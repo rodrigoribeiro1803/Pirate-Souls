@@ -81,13 +81,13 @@ function rumAtivo(t) { return (t === 'tempo' && rumTempoT > 0) || (t === 'ouro' 
 function rumResto(t) { return t === 'tempo' ? rumTempoT / RUM_TEMPO_DUR : t === 'ouro' ? rumOuroT / RUM_OURO_DUR : rumVigorT / RUM_VIGOR_DUR; }
 // ---------- desenho de uma garrafa (arte ou código) ----------
 // (x, y) = centro da base; h = altura
-function rumDesenhaGarrafa(t, x, y, h, apagada) {
+function rumDesenhaGarrafa(t, x, y, h, apagada, cinza) {
     const R = RUNS[t], im = rumImgs[t];
     ctx.save();
     if (apagada) ctx.globalAlpha *= 0.4;
     if (rumOk(im)) {
         const w = h * im.naturalWidth / im.naturalHeight;
-        ctx.drawImage(im, x - w / 2, y - h, w, h);
+        desenhaFiltrada(im, cinza ? 'grayscale(1)' : 'none', x - w / 2, y - h, w, h);   // cinza: filtro já assado (taverna.js)
         ctx.restore();
         return;
     }
@@ -187,9 +187,7 @@ function rumDesenhaConves() {
     ctx.beginPath(); ctx.arc(p.x, p.y, r - 3, 0, Math.PI * 2); ctx.clip();   // a garrafa entra deslizando por dentro do botão
     const desliza = rumTrocaT > 0 ? (rumTrocaT / 0.2) * r * 1.6 : 0;
     ctx.translate(p.x + desliza, p.y + r * 0.72 + dy); ctx.rotate(rot); ctx.scale(esc, esc);
-    if (!pode && !ativo) ctx.filter = 'grayscale(1)';
-    rumDesenhaGarrafa(t, 0, 0, r * 1.65, false);
-    ctx.filter = 'none';
+    rumDesenhaGarrafa(t, 0, 0, r * 1.65, false, !pode && !ativo);
     ctx.restore();
     if (rumEstoque[t] > 0) {                                    // quantas garrafas desse rum
         const bx = p.x + r * 0.74, by = p.y - r * 0.74;

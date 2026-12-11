@@ -13,21 +13,24 @@ const KRAKEN_ATAQUE = [6, 8];       // segundos entre um ataque e outro (sortead
 const KRAKEN_ESCURO = [0, 0.42, 0.68, 0.9];   // escuridão com 0, 1, 2 e 3 lampiões apagados
 const AGUAVIVA_W = 86;              // largura da água-viva
 const AGUAVIVA_TILE = 34;           // tamanho do símbolo na água-viva
-const AGUAVIVA_FACE = { x: 0, y: -0.192 };   // centro do círculo do símbolo (fração da largura/altura, a partir do meio)
-const LAMP_W = 104;                 // largura do lampião na tela
-const LAMP_PLACA = { x: 0.698, y: 0.809 };   // centro da plaquinha (fração da imagem) onde aparece o símbolo
-const LAMP_TILE = 30;
+const AGUAVIVA_FACE = { x: 0, y: -0.213 };   // centro do círculo do símbolo (fração da largura/altura, a partir do meio)
+const LAMP_W = 80;                 // largura do lampião na tela
+const LAMP_PLACA = { x: 0.5, y: 0.6 };   // onde aparece o símbolo no lampião apagado (fração da imagem): no meio do vidro
+const LAMP_TILE = 28;
 // posição dos 3 lampiões (fração da tela): esquerda, direita e o do meio, mais embaixo
 const LAMP_POS = [{ x: 0.13, y: 0.34 }, { x: 0.87, y: 0.34 }, { x: 0.5, y: 0.6 }];
 // onde ficam os 5 tocos no corpo (fração da imagem do corpo) — os tentáculos se prendem aqui
 // x, y = ponta de cada toco (fração da imagem do corpo); a = ângulo do toco (positivo = aponta para a esquerda)
 const KRAKEN_TOCOS = [
-  { x: 0.08, y: 0.89, a: 0.42 }, { x: 0.24, y: 0.91, a: 0.16 }, { x: 0.465, y: 0.92, a: 0 },
-  { x: 0.70, y: 0.91, a: -0.1 }, { x: 0.88, y: 0.88, a: -0.42 }
+  { x: 0.067, y: 0.875, a: 0.5 }, { x: 0.267, y: 0.925, a: 0.15 }, { x: 0.483, y: 0.955, a: 0 },
+  { x: 0.683, y: 0.928, a: -0.15 }, { x: 0.908, y: 0.875, a: -0.5 }
 ];
-const KRAKEN_TENT_LARG = 0.28;     // largura da imagem do tentáculo (fração da largura do corpo) — faz a grossura bater com o toco
-const KRAKEN_TENT_ANCORA = 0.47;   // onde fica o meio do topo do tentáculo na imagem (fração da largura)
+const KRAKEN_TENT_LARG = 0.21;     // largura da imagem do tentáculo (fração da largura do corpo) — faz a grossura bater com o toco
+const KRAKEN_TENT_ANCORA = 0.56;   // onde fica o meio do topo do tentáculo na imagem (fração da largura)
 const KRAKEN_TENT_COMPR = 0.9;     // comprimento dos tentáculos pendurados (1 = proporção da imagem)
+
+const KRAKEN_W0 = 600, KRAKEN_H0 = 853;   // tamanho da imagem do corpo (normal e furioso têm o mesmo contorno)
+const KRAKEN_OLHOS = [{ x: -0.21, y: -0.05 }, { x: 0.105, y: -0.05 }];   // centro dos olhos (fração, a partir do meio)
 
 // ---------- Imagens ----------
 function kImg(n) { const i = new Image(); i.src = 'assets/images/chefes/kraken/' + n; return i; }
@@ -56,7 +59,7 @@ function krakenInit(b) {
 
 // posição do Kraken no alto da tela
 function krakenGeom() {
-  const w = Math.min(W * 0.46, 190), s = w / 804, h = 1236 * s;
+  const w = Math.min(W * 0.44, 185), s = w / KRAKEN_W0, h = KRAKEN_H0 * s;
   const sway = Math.sin(boss.t * 0.6) * Math.min(W * 0.06, 24);
   const bob = Math.sin(boss.t * 1.3) * 6;
   const y = 104 + h / 2;
@@ -156,7 +159,7 @@ function krakenPerdeTentaculo(b) {
   b.tentaculos[ti] = false;
   if (b.agarra && b.agarra.tent === ti) { b.agarra = null; b.pose = 'parado'; b.atkIn = 2; }
   const g = krakenGeom(), p = tocoPos(ti, g);
-  tentCaindo.push({ x: p.x, y: p.y, i: ti, t: 0, s: g.s });
+  tentCaindo.push({ x: p.x, y: p.y, i: ti, t: 0, w: g.w });
   sfx('arrancado'); shake = Math.max(shake, 0.35);
   floaters.push({ x: p.x, y: p.y + 40, t: 0, text: 'Tentáculo arrancado!', col: '#C9A0FF' });
   b.hp = b.max; b.trail = 0; b.shownHp = 0;                // barra enche de novo
@@ -222,10 +225,10 @@ function drawKraken() {
   if (furioso) {                                              // olhos acendendo em vermelho
     const k = 0.5 + 0.5 * Math.sin(clock * 16);
     ctx.globalCompositeOperation = 'lighter';
-    for (const ox of [-0.12, 0.13]) {
-      const ex = x + ox * g.w, ey = y - 0.07 * g.h, r = g.w * (0.22 + k * 0.06);
+    for (const o of KRAKEN_OLHOS) {
+      const ex = x + o.x * g.w, ey = y + o.y * g.h, r = g.w * (0.14 + k * 0.05);
       const gr = ctx.createRadialGradient(ex, ey, 0, ex, ey, r);
-      gr.addColorStop(0, 'rgba(255,60,40,0.55)'); gr.addColorStop(1, 'rgba(255,60,40,0)');
+      gr.addColorStop(0, 'rgba(255,60,40,0.4)'); gr.addColorStop(1, 'rgba(255,60,40,0)');
       ctx.fillStyle = gr; ctx.fillRect(ex - r, ey - r, r * 2, r * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -333,7 +336,7 @@ function drawKrakenFX() {
   for (const t of tentCaindo) {
     const im = KR.tentaculo;
     if (!kOk(im)) continue;
-    const tw = 804 * t.s * KRAKEN_TENT_LARG, th = tw * im.naturalHeight / im.naturalWidth * KRAKEN_TENT_COMPR;
+    const tw = t.w * KRAKEN_TENT_LARG, th = tw * im.naturalHeight / im.naturalWidth * KRAKEN_TENT_COMPR;
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - t.t / 2.2);
     ctx.translate(t.x + (t.i < 2 ? -1 : 1) * t.t * 40, t.y + t.t * t.t * 140);

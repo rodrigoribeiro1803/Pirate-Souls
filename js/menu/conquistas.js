@@ -58,6 +58,21 @@ const CONQ_CHEFES = [
     fundo: 'fundo-baleia-base.jpg',
     historia: 'Nos mares gelados do norte, os baleeiros contam histórias de uma baleia branca como a neve, com o corpo cheio de cicatrizes e arpões quebrados de quem tentou caçá-la. Nenhum navio conseguiu. Ela some no fundo do mar e volta onde ninguém espera, e o seu esguicho derruba marinheiros do convés. Quando o mar ficar calmo demais... segure firme no leme.'
   },
+  {
+    id: 'enguia', nome: 'Enguia Elétrica', fem: true, img: 'enguia/enguia-apagada.png', cx: 0.13, cy: 0.42, r: 0.15,
+    fundo: 'fundo-enguia-base.jpg',
+    historia: 'Os marinheiros juram que algumas tempestades não vêm do céu, vêm do fundo do mar. Lá embaixo vive uma enguia tão carregada que acende a água inteira quando fica brava. Apagada, nada a atinge; acesa, brilha como um farol e fica exposta. Dizem que numa noite ela apagou todas as estrelas para caçar no escuro. Se a água começar a formigar... prepare o canhão.'
+  },
+  {
+    id: 'musico', nome: 'Músico das Almas', img: 'musico/musico-tocando.png', cx: 0.5, cy: 0.2, r: 0.22,
+    fundo: 'fundo-musico-base.jpg',
+    historia: 'Dizem que ele era o melhor violinista dos sete mares, e que tocou tão bonito na noite do naufrágio que nem a morte teve coragem de interromper. Hoje ele toca para as almas dos afogados num palco feito do navio afundado. Cada nota do violino vira um espírito. Quem consegue repetir a sua melodia ganha um bis... quem desafina vira plateia para sempre.'
+  },
+  {
+    id: 'bruxa', nome: 'Bruxa Vodu dos Sete Mares', fem: true, img: 'bruxa/bruxa-costurando.png', cx: 0.5, cy: 0.24, r: 0.22,
+    fundo: 'fundo-bruxa-base.jpg',
+    historia: 'No fundo de um manguezal onde o pântano encontra o mar mora uma bruxa que nenhum pirata ousa enfrentar de frente. Ela não precisa de canhões: basta um fio do seu cabelo, um retalho do seu casaco, e ela costura um boneco com a sua cara. Cada alfinete que ela espeta no boneco, você sente no corpo. Dizem que o único jeito de vencê-la é arrancar os alfinetes antes que ela termine o feitiço.'
+  },
 ];
 
 const conqImgs = {};
@@ -116,11 +131,10 @@ function conqDesenhaMedalha(x, y, s, valor, feita) {
   const propria = okc(conqImgs[M.img]);                       // tem arte própria desse material?
   const im = propria ? conqImgs[M.img] : conqImgs.medalha;
   ctx.save();
-  if (!feita) { ctx.globalAlpha = 0.35; ctx.filter = 'grayscale(1)'; }
-  else if (!propria && M.filtro !== 'none') ctx.filter = M.filtro;
-  if (okc(im)) ctx.drawImage(im, x - s / 2, y - s / 2, s, s);
+  if (!feita) ctx.globalAlpha = 0.35;
+  const filtro = !feita ? 'grayscale(1)' : (!propria && M.filtro !== 'none') ? M.filtro : 'none';
+  if (okc(im)) desenhaFiltrada(im, filtro, x - s / 2, y - s / 2, s, s);
   else { ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(x, y + s * 0.1, s * 0.38, 0, Math.PI * 2); ctx.fill(); }
-  ctx.filter = 'none';
   // brilho girando nas duas mais raras
   if (feita && (valor === 750 || valor === 1000)) {
     const a = Math.max(0, Math.sin(clock * 2 + valor)) ** 8;
@@ -342,9 +356,8 @@ function livroFundo(c, feita, G, R) {
   if (okc(c.bg)) {
     const S = G.S, sc = Math.max(S.w / c.bg.naturalWidth, S.h / c.bg.naturalHeight);
     const iw = c.bg.naturalWidth * sc, ih = c.bg.naturalHeight * sc;
-    if (!feita) ctx.filter = 'grayscale(1) brightness(0.35) blur(3px)';
-    ctx.drawImage(c.bg, S.x + (S.w - iw) / 2, S.y + (S.h - ih) / 2, iw, ih);
-    ctx.filter = 'none';
+    if (!feita) desenhaFiltrada(c.bg, 'grayscale(1) brightness(0.35)', S.x + (S.w - iw) / 2, S.y + (S.h - ih) / 2, iw, ih, 3);
+    else ctx.drawImage(c.bg, S.x + (S.w - iw) / 2, S.y + (S.h - ih) / 2, iw, ih);
   }
   // tom de papel velho por cima (deixa com cara de ilustração de livro)
   ctx.fillStyle = feita ? 'rgba(232,206,150,0.22)' : 'rgba(40,28,18,0.35)';

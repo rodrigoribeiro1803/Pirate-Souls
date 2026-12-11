@@ -109,6 +109,8 @@ restart();
 
 function hit(sym) {
     if (typeof krakenLampiaoHit === 'function') krakenLampiaoHit(sym);   // reacende lampiões do Kraken (kraken.js)
+    if (typeof musicoHit === 'function') musicoHit(sym);   // melodia do Músico das Almas (musico.js)
+    if (typeof bruxaHit === 'function') bruxaHit(sym);   // símbolo do boneco vodu arranca os alfinetes (bruxa.js)
     if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => !e.doomed && (e.kind === 'coco' ? cocoMira(e, sym) : e.sym === sym));   // coco: 2 símbolos (tartaruga.js)
     if (targets.length === 0) return;
@@ -134,6 +136,9 @@ function popEnemy(t) {
         if (t.kind === 'aguaviva') { jellyBurst(t); sfx('concha'); } else
         if (t.kind === 'bolha') { bolhaBurst(t); sfx('bolha'); } else
         if (t.kind === 'coco') { cocoBurst(t); sfx('cocoEstoura'); } else
+        if (t.kind === 'faisca') { faiscaBurst(t); sfx('raio'); enguiaCadeia(t); } else
+        if (t.kind === 'nota') { notaBurst(t); sfx('musicoNota'); } else
+        if (t.kind === 'vodu') { voduBurst(t); sfx('bruxaVodu'); } else
         if (t.kind === 'peixe') { boneBurst(t); sfx('ossos'); } else
         if (t.kind === 'moedinha') { coinBurst(t); if (typeof Som !== 'undefined') for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 60); } else
         if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx(t.kind === 'capanga' && typeof Som !== 'undefined' && Som.temAmostra('capangaEstouro') ? 'capangaEstouro' : 'concha'); } else {
@@ -234,6 +239,7 @@ canvas.addEventListener('pointerdown', e => {
     if (transOcupada()) return;                   // durante a transição de tela os toques não valem (transicao.js)
     if (state !== 'play') {
         menuTap(e.clientX, e.clientY);
+        if (ajArraste) canvas.setPointerCapture(e.pointerId);   // segue o dedo mesmo se sair do controle
         return;
     }
     if (paused) { pauseTap(e.clientX, e.clientY); return; }
@@ -251,6 +257,7 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
+    if (ajArraste) { ajArrasta(e.clientX); return; }   // controle de volume dos Ajustes
     if (drawing) current.push({ x: e.clientX, y: e.clientY });
 });
 function endStroke() {
@@ -261,8 +268,8 @@ function endStroke() {
     ghosts.push({ pts: current, a: 1 });
     current = [];
 }
-canvas.addEventListener('pointerup', endStroke);
-canvas.addEventListener('pointercancel', endStroke);
+canvas.addEventListener('pointerup', () => { ajSolta(); endStroke(); });
+canvas.addEventListener('pointercancel', () => { ajSolta(); endStroke(); });
 
 // ---------- Kit de interface pirata (botões redondos de madeira, textos com contorno) ----------
 const FONTE_TXT = '"New Rocker", Georgia, serif';
@@ -432,10 +439,11 @@ function update(dt) {
     // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
     const speed = dificVelocidade();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
-    enemies.forEach(e => { if (!e.fugindo) e.y += speed * dt; });   // (moedinha fugindo corre sozinha: chefes.js)
+    enemies.forEach(e => { if (!e.fugindo && !e.parada) e.y += speed * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
+        if (e.y > ground && !e.doomed && e.kind === 'vodu' && bruxaEspeta(e)) return false;   // bonequinho da Bruxa: espeta um alfinete no boneco (bruxa.js)
         if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
         return true;
     });
@@ -880,7 +888,8 @@ heartFullImg.src = 'assets/images/interface/coracao-cheio.png';
 const heartEmptyImg = new Image();
 heartEmptyImg.src = 'assets/images/interface/coracao-vazio.png';
 
-let soundOn = !load('pirateMute');
+let ajTela = 'ajustes';      // tela de Ajustes: 'ajustes' ou 'creditos' (o pergaminho troca de conteúdo)
+let ajArraste = null;        // controle de volume sendo arrastado: 'musica' | 'efeitos' | null
 
 function drawIcon(name, cx, cy, size) {
     const im = icons[name];
@@ -933,8 +942,8 @@ function drawMenu() {
     } else if (state === 'livro') {
         conqDesenhaLivro();   // livro dos chefes (conquistas.js)
     } else if (state === 'settings') {
-        const P = drawPanel('Ajustes');
-        desenhaAjustes(P);
+        const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
+        if (ajTela === 'creditos') desenhaCreditos(P); else desenhaAjustes(P);
     }
 
     ctx.textAlign = 'left';
@@ -980,7 +989,9 @@ function menuTap(x, y) {
     if (state === 'livro') { livroTap(x, y); return; }   // livro dos chefes (conquistas.js)
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
+    if (state === 'settings' && ajTela === 'creditos' && Math.hypot(x - closeX, y - closeY) < 32) { ajTela = 'ajustes'; sfx('toque'); return; }   // X dos créditos volta para os Ajustes
     if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
+        if (state === 'settings') ajTela = 'ajustes';
         if (state === 'settings') trocaTela('menu', 'iris', null, { focoNovo: focoIlha('settings') });   // volta abrindo na ilha
         else trocaTela('menu', 'fade');
         sfx('toque');
@@ -988,37 +999,50 @@ function menuTap(x, y) {
     }
     if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); return; }
     if (state === 'settings') {
+        if (ajTela === 'creditos') return;
         const A = ajustesGeom(P);
-        if (Math.hypot(x - A.som.x, y - A.som.y) < A.som.r + 8) {
-            soundOn = !soundOn;
-            save('pirateMute', soundOn ? 0 : 1);
-            if (typeof Som !== 'undefined') { Som.ligarDesligar(); sfx('toque'); }
-            return;
-        }
+        const sl = A.sliders.find(s => x > s.x0 - s.r - 14 && x < s.x1 + s.r + 14 && Math.abs(y - s.y) < s.toque);
+        if (sl) { ajArraste = sl.tipo; ajArrasta(x); return; }   // começa a arrastar (o pointermove continua)
+        if (inRect(x, y, A.creditos)) { ajTela = 'creditos'; sfx('toque'); return; }
         const b = A.idiomas.find(b => inRect(x, y, b));
         if (b && b.id !== idioma) { mudaIdioma(b.id); sfx('toque'); }   // (idioma.js)
     }
 }
+// arrastando o controle de volume: anda de 10 em 10%
+function ajArrasta(x) {
+    if (!ajArraste || typeof Som === 'undefined') return;
+    const s = ajustesGeom(panelRect()).sliders.find(s => s.tipo === ajArraste);
+    const antes = Som.volume(s.tipo);
+    const v = Som.volume(s.tipo, (x - s.x0) / (s.x1 - s.x0));
+    if (v !== antes) Som.tocar('toque', s.tipo === 'musica' ? { musica: true } : null);   // ouve na hora como ficou o volume (o da música toca no canal da música)
+}
+function ajSolta() { ajArraste = null; }
 
-// ---------- tela de Ajustes: som + idioma (com bandeirinha) ----------
+// ---------- tela de Ajustes: volume da música, volume dos efeitos, idioma e créditos ----------
 function ajustesGeom(P) {
     const cx = P.x + P.w / 2;
-    const bw = P.w * 0.36, bh = Math.min(P.h * 0.068, 46), gx = P.w * 0.02, gy = P.h * 0.022;
+    const sliders = [['musica', 'Música', 0.25], ['efeitos', 'Efeitos sonoros', 0.385]].map(([tipo, nome, fy]) => ({
+        tipo: tipo, nome: nome, txtY: P.y + P.h * fy, y: P.y + P.h * (fy + 0.05),
+        icX: P.x + P.w * 0.2, x0: P.x + P.w * 0.29, x1: P.x + P.w * 0.64,
+        r: Math.min(P.w * 0.05, 20), toque: Math.max(24, P.h * 0.04)
+    }));
+    const bw = P.w * 0.36, bh = Math.min(P.h * 0.058, 42), gx = P.w * 0.02, gy = P.h * 0.016;
+    const iy = P.y + P.h * 0.555;
     const idiomas = IDIOMAS.map((l, i) => {
         const col = i % 2, lin = Math.floor(i / 2);
         return { id: l.id, nome: l.nome, bandeira: l.bandeira,
-            x: cx + (col ? gx / 2 : -gx / 2 - bw), y: P.y + P.h * 0.55 + lin * (bh + gy), w: bw, h: bh };
+            x: cx + (col ? gx / 2 : -gx / 2 - bw), y: iy + lin * (bh + gy), w: bw, h: bh };
     });
-    const r = Math.min(P.w * 0.1, 40), sy = P.y + P.h * 0.27;
-    const txtSom = sy + r + P.w * 0.06;                                // o texto fica sempre abaixo do botão
-    return { som: { x: cx, y: sy, r: r }, txtSom: txtSom, txtIdioma: (txtSom + idiomas[0].y) / 2 + 2, idiomas: idiomas };
+    const linhas = Math.ceil(IDIOMAS.length / 2), fimIdiomas = iy + linhas * (bh + gy) - gy;
+    const cw = P.w * 0.46, ch = Math.min(P.h * 0.062, 46);
+    const cy = Math.min(fimIdiomas + P.h * 0.035, P.y + P.h * 0.885 - ch);
+    return { sliders: sliders, txtIdioma: P.y + P.h * 0.515, idiomas: idiomas,
+        creditos: { x: cx - cw / 2, y: cy, w: cw, h: ch } };
 }
 function desenhaAjustes(P) {
     const A = ajustesGeom(P), cx = P.x + P.w / 2;
-    uiRedondo(A.som.x, A.som.y, A.som.r);
-    drawIcon(soundOn ? 'som' : 'mudo', A.som.x, A.som.y, A.som.r * 1.2);
-    uiTxt(soundOn ? 'Som: ligado' : 'Som: desligado', cx, A.txtSom, P.w * 0.06, soundOn ? '#2f6a2a' : '#8a1c14', '#F4E6BC', FONTE_TXT, 4);
-    uiTxt('Idioma', cx, A.txtIdioma, P.w * 0.065, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+    for (const s of A.sliders) desenhaSlider(P, s);
+    uiTxt('Idioma', cx, A.txtIdioma, P.w * 0.062, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
     for (const b of A.idiomas) {
         const sel = b.id === idioma;
         ctx.save();
@@ -1030,12 +1054,87 @@ function desenhaAjustes(P) {
         desenhaBandeira(ctx, b.bandeira, b.x + b.h * 0.24, b.y + (b.h - fh) / 2, fw, fh);   // (idioma.js)
         const tx = b.x + b.h * 0.24 + fw + 6, maxW = b.x + b.w - 6 - tx;
         ctx.save();
-        let fs = Math.min(b.h * 0.4, 17);
+        let fs = Math.min(b.h * 0.42, 17);
         ctx.font = fs + 'px ' + FONTE_TXT;
         const tw = ctx.measureText(b.nome).width;
         if (tw > maxW) fs *= maxW / tw;
         uiTxt(b.nome, tx + Math.min(tw, maxW) / 2, b.y + b.h / 2 + 1, fs, sel ? '#4a1a06' : '#4a2a10', sel ? '#FFE9A8' : '#F4E6BC', FONTE_TXT, 3);
         ctx.restore();
+    }
+    // botão Créditos: tábua de madeira com aro dourado
+    const C = A.creditos;
+    ctx.save();
+    ctx.fillStyle = 'rgba(20,10,4,0.35)'; rrect(C.x + 1.5, C.y + 4, C.w, C.h, 12); ctx.fill();
+    const g = ctx.createLinearGradient(0, C.y, 0, C.y + C.h);
+    g.addColorStop(0, '#B07A44'); g.addColorStop(1, '#5E381C');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
+    rrect(C.x, C.y, C.w, C.h, 12); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 1.8;
+    rrect(C.x + 4, C.y + 4, C.w - 8, C.h - 8, 9); ctx.stroke();
+    ctx.restore();
+    let fs = Math.min(C.h * 0.48, 20);
+    ctx.font = fs + 'px ' + FONTE_TXT;
+    const tw = ctx.measureText('Créditos').width;
+    if (tw > C.w * 0.82) fs *= C.w * 0.82 / tw;
+    uiTxt('Créditos', C.x + C.w / 2, C.y + C.h / 2 + 1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+}
+// controle deslizante de volume: ícone, trilho com 11 marquinhas (0 a 100), pino de madeira e a porcentagem
+function desenhaSlider(P, s) {
+    const v = typeof Som !== 'undefined' ? Som.volume(s.tipo) : 1;
+    uiTxt(s.nome, P.x + P.w / 2, s.txtY, P.w * 0.058, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+    drawIcon(v > 0 ? 'som' : 'mudo', s.icX, s.y, s.r * 1.9);
+    const th = Math.max(8, s.r * 0.55), kx = s.x0 + (s.x1 - s.x0) * v;
+    ctx.save();
+    ctx.fillStyle = '#5E381C'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5;     // trilho vazio
+    rrect(s.x0 - th / 2, s.y - th / 2, s.x1 - s.x0 + th, th, th / 2); ctx.fill(); ctx.stroke();
+    if (v > 0) {                                                                     // parte cheia, dourada
+        const g = ctx.createLinearGradient(0, s.y - th / 2, 0, s.y + th / 2);
+        g.addColorStop(0, '#FFE08A'); g.addColorStop(1, '#C98B1E');
+        ctx.fillStyle = g;
+        rrect(s.x0 - th / 2 + 2, s.y - th / 2 + 2, kx - s.x0 + th - 4, th - 4, th / 2 - 2); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(90,55,20,0.7)'; ctx.lineWidth = 1.6;                    // marquinhas de 10 em 10
+    for (let i = 0; i <= 10; i++) {
+        const mx = s.x0 + (s.x1 - s.x0) * i / 10, mh = i % 5 === 0 ? 6 : 3.5;
+        ctx.beginPath(); ctx.moveTo(mx, s.y + th / 2 + 3); ctx.lineTo(mx, s.y + th / 2 + 3 + mh); ctx.stroke();
+    }
+    ctx.restore();
+    uiRedondo(kx, s.y, s.r * (ajArraste === s.tipo ? 1.12 : 1));                     // pino (cresce um pouco quando arrasta)
+    ctx.save(); ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(kx, s.y, s.r * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // porcentagem à direita do pino, sem encostar nele nem no 100% (o texto fica no lugar do "100%" mais largo)
+    let fs = Math.min(P.w * 0.05, 19);
+    ctx.font = fs + 'px ' + FONTE_NUM;
+    const esq = s.x1 + s.r * 1.12 + 6, larg = ctx.measureText('100%').width, cabe = P.x + P.w * 0.87 - esq;
+    if (larg > cabe) fs *= cabe / larg;
+    uiTxt(Math.round(v * 100) + '%', esq + Math.min(larg, cabe) / 2, s.y + 1, fs, v > 0 ? '#4a2a10' : '#8a1c14', '#F4E6BC', FONTE_NUM, 3);
+}
+
+// ---------- Créditos (botão nos Ajustes). Para mudar, é só editar esta lista ----------
+// t: 'titulo' (dourado, maior) | 'secao' (marrom) | 'nome' (texto normal) | 'espaco'
+const CREDITOS = [
+    { t: 'titulo', s: 'Pirate Souls' },
+    { t: 'espaco' },
+    { t: 'secao', s: 'Criação e direção' },
+    { t: 'nome', s: 'Rodrigo' },
+    { t: 'espaco' },
+    { t: 'secao', s: 'Obrigado por jogar!' },
+];
+function desenhaCreditos(P) {
+    const cx = P.x + P.w / 2, maxW = P.w * 0.66;
+    const alt = { titulo: P.w * 0.085, secao: P.w * 0.055, nome: P.w * 0.06, espaco: P.h * 0.025 };
+    const linha = l => l.t === 'espaco' ? alt.espaco : alt[l.t] * 1.55;
+    const total = CREDITOS.reduce((a, l) => a + linha(l), 0);
+    let y = P.y + P.h * 0.27 + Math.max(0, (P.h * 0.58 - total) / 2);   // centraliza no pergaminho
+    for (const l of CREDITOS) {
+        if (l.t !== 'espaco') {
+            let fs = alt[l.t];
+            ctx.font = fs + 'px ' + (l.t === 'titulo' ? FONTE_NUM : FONTE_TXT);
+            const tw = ctx.measureText(l.s).width;
+            if (tw > maxW) fs *= maxW / tw;
+            const cor = l.t === 'titulo' ? ['#F2C14E', '#4a2a10'] : l.t === 'secao' ? ['#7a3a12', '#F4E6BC'] : ['#2a1a10', '#F4E6BC'];
+            uiTxt(l.s, cx, y + linha(l) / 2, fs, cor[0], cor[1], l.t === 'titulo' ? FONTE_NUM : FONTE_TXT, l.t === 'titulo' ? 5 : 3);
+        }
+        y += linha(l);
     }
 }
 
@@ -1101,6 +1200,9 @@ function render() {
         else if (e.kind === 'aguaviva') drawAguaViva(e);
         else if (e.kind === 'bolha') drawBolha(e);
         else if (e.kind === 'coco') drawCoco(e);
+        else if (e.kind === 'faisca') drawFaisca(e);
+        else if (e.kind === 'nota') drawNota(e);
+        else if (e.kind === 'vodu') drawVodu(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
     drawGoldCoin();   // moeda do Modo Ouro caindo
@@ -1261,7 +1363,7 @@ function musicTick() {
     if (typeof Som === 'undefined') return;
     let faixa = 'menu';
     if (state === 'play') faixa = over ? null : (boss && boss.phase !== 'out' ? 'chefe' : 'jogo');
-    Som.musica(soundOn ? faixa : null);
+    Som.musica(faixa);   // com a música no zero, o som.js não toca nada
     Som.volumeMusica(state === 'play' && paused ? 0.3 : 1);
     // som ambiente por baixo da música (assets/audio/ambiente-<nome>.mp3; se não existir, fica quieto)
     let amb = 'mapa';

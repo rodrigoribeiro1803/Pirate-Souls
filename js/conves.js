@@ -10,26 +10,28 @@
 // ---------- Mascotes (só enfeite, não mudam o jogo) ----------
 // Cada um precisa de assets/images/barco/<id>-1.png (parado) e <id>-2.png (fazendo graça),
 // desenhados olhando para a DIREITA (o jogo espelha), com os pés embaixo do quadro.
-// pe = onde ficam os pés no quadro (fração da largura). som = efeito tocado quando faz graça.
+// pe = [pose 1, pose 2]: onde ficam os pés no quadro (fração da largura), em cima do poste. som = efeito tocado quando faz graça.
+// chao = [pose 1, pose 2]: quantos px (no quadro de 180 px de altura) há entre os pés e o fim da imagem
+// (rabo pendurado, pulo...), para os pés pisarem certinho no poste.
 // Sem as imagens, ele aparece como "Em breve" no livro e não dá para comprar.
 const MASCOTES = {
-    gaivota:  { nome: 'Gaivota',  preco: 0,   pe: 0.455, som: 'gaivota',
+    gaivota:  { nome: 'Gaivota',  preco: 0,   pe: [0.453, 0.42], chao: [3, 3], som: 'gaivota',
                 texto: 'Chegou sozinha e nunca mais foi embora. Grita de susto junto com o capitão.' },
-    rato:     { nome: 'Rato',     preco: 400, pe: 0.56,  esc: 0.85,   som: 'rato',
+    rato:     { nome: 'Rato',     preco: 400, pe: [0.5, 0.48], chao: [13, 4],  esc: 0.85, som: 'rato',
                 texto: 'Mora no porão, come o queijo do capitão e jura que não foi ele.' },
-    papagaio: { nome: 'Papagaio', preco: 800, pe: 0.51,   som: 'papagaio',
+    papagaio: { nome: 'Papagaio', preco: 800, pe: [0.475, 0.464], chao: [0, 0], som: 'papagaio',
                 texto: 'Fala mais que o capitão e repete todos os palavrões do navio.' },
-    tucano:   { nome: 'Tucano',   preco: 1000, pe: 0.485,   som: 'tucano',
+    tucano:   { nome: 'Tucano',   preco: 1000, pe: [0.459, 0.455], chao: [0, 0], som: 'tucano',
                 texto: 'Bico enorme, juízo pequeno. Usa o bico para abrir cocos e roubar o rum do capitão.' },
-    macaco:   { nome: 'Macaco',   preco: 1300, pe: 0.56,  esc: 0.95,   som: 'macaco',
+    macaco:   { nome: 'Macaco',   preco: 1300, pe: [0.512, 0.48], chao: [2, 0],  esc: 0.95, som: 'macaco',
                 texto: 'Rouba bananas, moedas e de vez em quando o chapéu do capitão.' },
-    arara:    { nome: 'Arara Azul', preco: 1600, pe: 0.5, som: 'arara',
+    arara:    { nome: 'Arara Azul', preco: 1600, pe: [0.486, 0.478], chao: [0, 0], som: 'arara',
                 texto: 'Azul como o mar e barulhenta como uma tempestade. Grita mais alto que o capitão.' },
-    coruja:   { nome: 'Coruja',   preco: 2000, pe: 0.484,   som: 'coruja',
+    coruja:   { nome: 'Coruja',   preco: 2000, pe: [0.534, 0.534], chao: [0, 0], som: 'coruja',
                 texto: 'Velha e ranzinza. Dorme o dia inteiro e vigia o navio a noite toda.' },
-    gato:     { nome: 'Gato Preto', preco: 2500, pe: 0.487, som: 'gato',
+    gato:     { nome: 'Gato Preto', preco: 2500, pe: [0.54, 0.48], chao: [9, 17], som: 'gato',
                 texto: 'Dizem que dá azar. O capitão diz que azar é ficar sem ele para caçar os ratos.' },
-    cachorro: { nome: 'Cachorro', preco: 2500, pe: 0.547,   som: 'cachorro',
+    cachorro: { nome: 'Cachorro', preco: 2500, pe: [0.49, 0.49], chao: [8, 28], som: 'cachorro',
                 texto: 'Fareja tesouro a léguas de distância. Pena que sempre cava no lugar errado.' }
 };
 const MASCOTE_IMG = {};
@@ -91,12 +93,14 @@ function convesGaivota(m) {
     const gaivotaGrita = () => { if (state === 'play' && !paused) sfx(M.som); };   // (assets/audio/sfx/<som>.mp3)
     if (gaivotaProx <= 0) { gaivotaAsas = 0.7; gaivotaProx = 5 + Math.random() * 6; if (Math.random() < 0.5) gaivotaGrita(); }   // grita em metade das vezes (para não cansar)
     if (capPose === 'dano' && capT > 0.5 && gaivotaAsas <= 0) { gaivotaAsas = 0.6; gaivotaGrita(); }   // susto junto com o capitão
-    const im = MASCOTE_IMG[id + (gaivotaAsas > 0 ? '-2' : '-1')];
+    const pose = gaivotaAsas > 0 ? 2 : 1, im = MASCOTE_IMG[id + '-' + pose];
     const h = GAIVOTA_H * (M.esc || 1), w = h * im.naturalWidth / im.naturalHeight;   // esc: tamanho do bicho (1 = gaivota)
     const px = W / 2 - m.w / 2 + m.w * GAIVOTA_POSTE, py = m.top + 3;   // topo do poste
     const resp = gaivotaAsas > 0 ? 1 : 1 + Math.sin(clock * 2.6) * 0.015;
     ctx.save(); ctx.translate(px, py); ctx.scale(-1, resp);              // olhando para a esquerda (para o capitão)
-    ctx.drawImage(im, -w * M.pe, -h, w, h);
+    const chao = M.chao ? M.chao[pose - 1] * h / im.naturalHeight : 0;   // desce o que sobra embaixo dos pés
+    const pe = Array.isArray(M.pe) ? M.pe[pose - 1] : M.pe;
+    ctx.drawImage(im, -w * pe, -h + chao, w, h);
     ctx.restore();
 }
 

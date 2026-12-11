@@ -21,6 +21,18 @@ const Som = (() => {
     const VOL_AMBIENTE = 0.2;     // volume dos sons ambiente (taverna, mapa, mar): 0 = mudo, 1 = máximo (baixinho para não cobrir a música)
     let ac = null, saida = null, bus = null, busMusica = null, busAmb = null;
     let destravado = false;
+    // volumes escolhidos nos Ajustes (0 a 1, de 10 em 10%), salvos no aparelho.
+    // Quem tinha desligado o som no botão antigo ('pirateMute') começa com os dois no zero.
+    function lerVol(k) {
+        try {
+            const v = localStorage.getItem(k);
+            if (v !== null && v !== '' && !isNaN(v)) return Math.max(0, Math.min(1, Number(v)));
+            if (Number(localStorage.getItem('pirateMute'))) return 0;
+        } catch (e) { }
+        return 1;
+    }
+    const vol = { musica: lerVol('pirateVolMusica'), efeitos: lerVol('pirateVolEfeitos') };
+    const curva = v => v * v;     // o ouvido percebe volume em curva: 50% no controle soa como metade
     const ultimo = {};                 // controle para não repetir o mesmo som rápido demais
 
     // ---------- infraestrutura ----------
@@ -32,12 +44,12 @@ const Som = (() => {
         saida = ac.createDynamicsCompressor();       // evita estalos quando vários sons tocam juntos
         saida.threshold.value = -14; saida.ratio.value = 6;
         saida.connect(ac.destination);
-        bus = ac.createGain(); bus.gain.value = VOL_EFEITOS; bus.connect(saida);
-        busMusica = ac.createGain(); busMusica.gain.value = VOL_MUSICA; busMusica.connect(saida);
-        busAmb = ac.createGain(); busAmb.gain.value = VOL_AMBIENTE; busAmb.connect(saida);
+        bus = ac.createGain(); bus.gain.value = VOL_EFEITOS * curva(vol.efeitos); bus.connect(saida);
+        busMusica = ac.createGain(); busMusica.gain.value = VOL_MUSICA * curva(vol.musica); busMusica.connect(saida);
+        busAmb = ac.createGain(); busAmb.gain.value = VOL_AMBIENTE * curva(vol.efeitos); busAmb.connect(saida);
         return ac;
     }
-    const ligado = () => (typeof soundOn === 'undefined') || soundOn;
+    const ligado = () => vol.efeitos > 0;          // efeitos e som ambiente
 
     const ruidos = new WeakMap();
     function bufferRuido(c) {
@@ -265,6 +277,61 @@ const Som = (() => {
             tom(c, o, t, { type: 'sine', f: [f0, f0 * 2.6], dur: 0.09, vol: 0.35 });
             ruido(c, o, t, { tipo: 'highpass', f: [3000], dur: 0.05, vol: 0.15 });
         },
+        // Enguia Elétrica (cada um troca pelo assets/audio/sfx/<nome>.mp3 se existir)
+        enguiaEntra: (c, o, t) => {              // ronco do fundo + zumbido elétrico subindo + estalo
+            tom(c, o, t, { type: 'sine', f: [55, 40], dur: 1.1, vol: 0.4, a: 0.15 });
+            tom(c, o, t + 0.5, { type: 'sawtooth', f: [70, 420], dur: 0.8, vol: 0.12, lp: 2200, vib: [18, 8] });
+            ruido(c, o, t + 0.5, { tipo: 'bandpass', f: [700, 3200], dur: 0.8, vol: 0.22, q: 1.2 });
+            S.raio(c, o, t + 1.3); S.raio(c, o, t + 1.42);
+        },
+        enguiaAcende: (c, o, t) => {             // zumbido subindo e "ZAP"
+            tom(c, o, t, { type: 'sawtooth', f: [120, 900], dur: 0.4, vol: 0.1, lp: 2600, vib: [22, 10] });
+            S.raio(c, o, t + 0.36);
+        },
+        enguiaApaga: (c, o, t) => {              // zumbido descendo, morrendo
+            tom(c, o, t, { type: 'sawtooth', f: [700, 80], dur: 0.55, vol: 0.1, lp: 1800 });
+            ruido(c, o, t, { tipo: 'highpass', f: [3500, 1500], dur: 0.35, vol: 0.12, q: 0.7 });
+        },
+        faiscaCadeia: (c, o, t) => {             // vários estalinhos em sequência
+            for (let i = 0; i < 4; i++) S.raio(c, o, t + i * 0.08);
+        },
+        // Músico das Almas (cada um troca pelo assets/audio/sfx/<nome>.mp3 se existir)
+        musicoEntra: (c, o, t) => {              // violino fantasma subindo + floreio de valsa
+            tom(c, o, t, { type: 'sawtooth', f: [220, 880], dur: 1.0, vol: 0.1, lp: 2400, vib: [6, 8], a: 0.2 });
+            [79, 76, 72, 76, 79, 84].forEach((n, i) => tom(c, o, t + 1.05 + i * 0.16, { type: 'sawtooth', f: [nota(n)], dur: 0.22, vol: 0.08, lp: 2600, vib: [6, 5] }));
+        },
+        musicoNota: (c, o, t) => {               // uma nota de violino beliscada
+            const n = [72, 74, 76, 79, 81][Math.floor(Math.random() * 5)];
+            tom(c, o, t, { type: 'triangle', f: [nota(n)], dur: 0.35, vol: 0.16 });
+            tom(c, o, t, { type: 'sawtooth', f: [nota(n)], dur: 0.2, vol: 0.04, lp: 2000 });
+        },
+        musicoAcerto: (c, o, t) => {             // arpejo subindo, vitorioso
+            [72, 76, 79, 84, 88].forEach((n, i) => tom(c, o, t + i * 0.09, { type: 'sawtooth', f: [nota(n)], dur: 0.3, vol: 0.08, lp: 3000, vib: [6, 4] }));
+        },
+        musicoErro: (c, o, t) => {               // violino desafinado descendo
+            tom(c, o, t, { type: 'sawtooth', f: [700, 260], dur: 0.6, vol: 0.12, lp: 1800, vib: [11, 25] });
+            tom(c, o, t, { type: 'sawtooth', f: [740, 250], dur: 0.6, vol: 0.08, lp: 1800 });
+        },
+        // Bruxa Vodu dos Sete Mares
+        bruxaEntra: (c, o, t) => {               // tambores de vodu + risada de bruxa (tremido descendo)
+            [0, 0.18, 0.36, 0.5, 0.64].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 120 : 85, 50], dur: 0.22, vol: 0.4 }));
+            for (let i = 0; i < 6; i++) tom(c, o, t + 0.9 + i * 0.11, { type: 'square', f: [900 - i * 70, 760 - i * 70], dur: 0.09, vol: 0.05, lp: 2200 });
+        },
+        bruxaRisada: (c, o, t) => {              // risadinha curta quando um bonequinho passa
+            for (let i = 0; i < 3; i++) tom(c, o, t + i * 0.1, { type: 'square', f: [820 - i * 60, 700 - i * 60], dur: 0.08, vol: 0.04, lp: 2000 });
+        },
+        bruxaAlfinete: (c, o, t) => {            // alfinete espetando: tim metálico + pancadinha abafada
+            tom(c, o, t, { type: 'triangle', f: [2600, 2200], dur: 0.18, vol: 0.12 });
+            ruido(c, o, t, { tipo: 'lowpass', f: [700, 200], dur: 0.12, vol: 0.25 });
+        },
+        bruxaArranca: (c, o, t) => {             // alfinetes saindo: plim plim plim subindo
+            [76, 81, 86].forEach((n, i) => tom(c, o, t + i * 0.07, { type: 'triangle', f: [nota(n)], dur: 0.25, vol: 0.14 }));
+            ruido(c, o, t, { tipo: 'highpass', f: [3000], dur: 0.25, vol: 0.08 });
+        },
+        bruxaVodu: (c, o, t) => {                // bonequinho de palha estourando
+            ruido(c, o, t, { tipo: 'bandpass', f: [1800, 600], dur: 0.18, vol: 0.3, q: 0.8 });
+            tom(c, o, t, { type: 'sine', f: [300, 120], dur: 0.12, vol: 0.2 });
+        },
         // Tartaruga-Ilha
         tartarugaEntra: (c, o, t) => {           // tambores de ilha + ondas
             [0, 0.22, 0.44, 0.58, 0.72].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 140 : 95, 55], dur: 0.25, vol: 0.45 }));
@@ -369,12 +436,12 @@ const Som = (() => {
             }
         })();
     }
-    function tocarAmostra(nome, c, t, vol) {
+    function tocarAmostra(nome, c, t, vol, destino) {
         const b = amostras[nome];
         if (!b || b === 'nao') return false;
         const s = c.createBufferSource(); s.buffer = b;
         const g = c.createGain(); g.gain.value = vol == null ? 1 : vol;
-        s.connect(g); g.connect(bus); s.start(t);
+        s.connect(g); g.connect(destino || bus); s.start(t);
         return true;
     }
 
@@ -397,9 +464,11 @@ const Som = (() => {
     }
 
     // ---------- tocar ----------
+    // opc.musica: toca no canal da música (usado pelo controle de volume da música, para ouvir o nível na hora)
     function tocar(nome, opc) {
         if (VIBRA[nome]) vibrar(VIBRA[nome]);
-        if (!ligado() || !S[nome]) return;
+        const naMusica = opc && opc.musica;
+        if (!(naMusica ? vol.musica > 0 : ligado()) || !S[nome]) return;
         const c = criar(); if (!c) return;
         if (c.state === 'suspended') c.resume();
         const agora = c.currentTime;
@@ -407,8 +476,12 @@ const Som = (() => {
         if (ultimo[nome] != null && agora - ultimo[nome] < minimo) return;
         ultimo[nome] = agora;
         carregarAmostra(nome, c);
-        if (tocarAmostra(nome, c, agora)) return;
-        try { S[nome](c, bus, agora + 0.005); } catch (e) { }
+        let destino = bus;
+        if (naMusica) {                                    // mesmo volume dos efeitos no 100%, mas seguindo o controle da música
+            destino = c.createGain(); destino.gain.value = VOL_EFEITOS / VOL_MUSICA; destino.connect(busMusica);
+        }
+        if (tocarAmostra(nome, c, agora, null, destino)) return;
+        try { S[nome](c, destino, agora + 0.005); } catch (e) { }
     }
     // moedas: cada uma seguida soa um pouco mais aguda (sobe a escala)
     let moedaSeq = 0, moedaT = 0;
@@ -477,7 +550,7 @@ const Som = (() => {
     // ao voltar para o app, o iOS pode ter suspendido o áudio
     // e o som ambiente não fica tocando com o jogo minimizado (a música o game.js já abaixa)
     document.addEventListener('visibilitychange', () => {
-        if (busAmb) busAmb.gain.value = document.hidden ? 0 : VOL_AMBIENTE;
+        if (busAmb) busAmb.gain.value = document.hidden ? 0 : VOL_AMBIENTE * curva(vol.efeitos);
         if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => { });
     });
 
@@ -564,7 +637,7 @@ const Som = (() => {
         querendo = nome;
         if (!destravado) return;
         const c = criar(); if (!c) return;
-        const alvo = ligado() ? nome : null;
+        const alvo = vol.musica > 0 ? nome : null;
         if (alvo === tocando && !forca) return;
         const antiga = tocando && faixas[tocando];
         tocando = alvo;
@@ -600,8 +673,21 @@ const Som = (() => {
         const f = tocando && faixas[tocando];
         if (f && f.g && !fadeId) f.g.gain.value = v;
     }
-    function ligarDesligar() {          // chamado quando o botão de som muda
-        musica(querendo, true);
+    // volume escolhido nos Ajustes. tipo: 'musica' | 'efeitos'; v: 0 a 1 (arredonda de 10 em 10%)
+    function volume(tipo, v) {
+        if (v === undefined) return vol[tipo];
+        v = Math.round(Math.max(0, Math.min(1, v)) * 10) / 10;
+        const antes = vol[tipo];
+        if (v === antes) return v;
+        vol[tipo] = v;
+        try { localStorage.setItem(tipo === 'musica' ? 'pirateVolMusica' : 'pirateVolEfeitos', v); } catch (e) { }
+        if (ac) {
+            const t = ac.currentTime, liso = (g, alvo) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(alvo, t, 0.03); };
+            if (tipo === 'musica') liso(busMusica, VOL_MUSICA * curva(v));
+            else { liso(bus, VOL_EFEITOS * curva(v)); if (!document.hidden) liso(busAmb, VOL_AMBIENTE * curva(v)); }
+        }
+        if (tipo === 'musica' && (antes === 0) !== (v === 0)) musica(querendo, true);   // do zero para cima (ou ao contrário): liga/desliga a faixa
+        return v;
     }
 
     // ---------- som ambiente (arquivos que você traz) ----------
@@ -654,5 +740,5 @@ const Som = (() => {
     function precarregar() { const c = criar(); if (c) Object.keys(S).forEach(n => carregarAmostra(n, c)); }
     function temAmostra(nome) { const b = amostras[nome]; return !!b && b !== 'nao'; }
 
-    return { ambiente, temAmostra, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar };
+    return { ambiente, temAmostra, tocar, moeda, musica, volumeMusica, volume, destravar };
 })();

@@ -54,6 +54,9 @@ const TAV_FALAS = [
     'Um gole de rum e até o Kraken fica simpático.',
     'Não tenho ossos, mas tenho bom gosto!',
     'Cuidado com a Tartaruga. Ancorei nela achando que era ilha!',
+    'A Enguia Elétrica só fica fraca quando acende. Espere a luz!',
+    'O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!',
+    'A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!',
     'O mar está agitado hoje. Bom dia para gastar ouro!',
     'Garçom, cozinheiro e caixa. Ainda sobram cinco braços!'
 ];
@@ -82,7 +85,7 @@ const TAV_SALAS = {
                 { cat: 'armas', semBrilho: true, clica: false, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4 },           // arpão deitado na parede de cima (sem placa)
                 { cat: 'armas', placa: 'Armas', zona: { x: 414, y: 548, w: 188, h: 150 } }               // espadas cruzadas (já desenhadas no fundo) com a placa
             ],
-            vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 255, y: 915, h: 385, falas: [
+            vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 265, y: 915, h: 410, falas: [
                 'Bem-vindo ao Arsenal. Não toque em nada... ainda.',
                 'Canhão bom é canhão bem lubrificado.',
                 'Essas presas? Já abri muito barril com elas.',
@@ -103,6 +106,31 @@ for (const k in TAV_SALAS) {
 }
 for (const e of TAV_ENFEITES) { e.im = new Image(); e.im.src = 'assets/images/taverna/' + e.img; }
 const tavOk = im => im && im.complete && im.naturalWidth > 0;
+
+// ---------- imagens com filtro "assado" ----------
+// ctx.filter a cada quadro (sépia, sombra borrada, cinza) pesa muito no celular. Aqui o filtro é aplicado
+// uma vez só numa tela à parte (no tamanho em que aparece) e depois só se desenha a cópia pronta.
+const FILTRO_OK = (() => { try { const g = document.createElement('canvas').getContext('2d'); g.filter = 'blur(1px)'; return g.filter === 'blur(1px)'; } catch (e) { return false; } })();
+const imFiltroCache = new Map();
+// blurTela = raio do borrão em pixels da tela (0 = sem borrão)
+function desenhaFiltrada(im, filtro, x, y, w, h, blurTela) {
+    if (!im || !im.naturalWidth) return;
+    if ((!filtro || filtro === 'none') && !blurTela) { ctx.drawImage(im, x, y, w, h); return; }
+    if (!FILTRO_OK) { if (!/brightness\(0\)/.test(filtro)) ctx.drawImage(im, x, y, w, h); return; }   // sem filtro no navegador: desenha normal (e pula a sombra)
+    const esc = Math.min(1, Math.ceil(Math.max(w / im.naturalWidth, h / im.naturalHeight) * 2 * 10) / 10);   // até 2x o tamanho na tela
+    const cw = Math.max(1, Math.round(im.naturalWidth * esc)), ch = Math.max(1, Math.round(im.naturalHeight * esc));
+    const b = blurTela ? Math.max(1, Math.round(blurTela * cw / w)) : 0, pad = b * 2;
+    const key = im.src + '|' + filtro + '|' + b + '|' + cw;
+    let c = imFiltroCache.get(key);
+    if (!c) {
+        if (imFiltroCache.size > 80) imFiltroCache.clear();     // não deixa a memória crescer sem limite
+        c = document.createElement('canvas'); c.width = cw + pad * 2; c.height = ch + pad * 2;
+        const g = c.getContext('2d'); g.filter = filtro + (b ? ' blur(' + b + 'px)' : ''); g.drawImage(im, pad, pad, cw, ch);
+        imFiltroCache.set(key, c);
+    }
+    const kx = w / cw, ky = h / ch;
+    ctx.drawImage(c, x - pad * kx, y - pad * ky, c.width * kx, c.height * ky);
+}
 // retângulo do enfeite na tela (null se a imagem não existe)
 function tavEnfeiteRect(e) {
     if (!tavOk(e.im)) return null;
@@ -135,7 +163,10 @@ const TAV_FALAS_CHEFE = {
     tubarao: 'Venceu o Tubarão? Os peixes da casa agradecem!',
     kraken: 'Venceu o Kraken?! Não conte pro resto da família...',
     baleia: 'Venceu a Baleia Branca? Essa história vale uma rodada!',
-    tartaruga: 'Venceu a Tartaruga-Ilha? E eu achando que era só uma ilha!'
+    tartaruga: 'Venceu a Tartaruga-Ilha? E eu achando que era só uma ilha!',
+    enguia: 'Venceu a Enguia Elétrica? Meus oito braços ainda estão arrepiados!',
+    musico: 'Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!',
+    bruxa: 'Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...'
 };
 const TAV_FALAS_DERROTA = ['Voltou inteiro? Pensei que o mar tinha te levado!', 'Mais uma surra do mar? Senta aí, capitão.'];
 let tavMemoria = { perdeu: false, recorde: false, chefe: null };
@@ -379,9 +410,9 @@ function tavCenaSala(s) {
         }
         if (!a.semBrilho) tavLuz(R.cx, R.cy, R.w * 0.6, 0.16 + 0.04 * Math.sin(clock * 2 + i));   // luz quente atrás (destaca na parede)
         const ang = R.rot + (a.balanca ? Math.sin(clock * 1.3 + i) * a.balanca : 0);   // balanço leve (gaiola pendurada)
-        const desenha = (dx, dy) => { ctx.save(); ctx.translate(R.cx + dx, R.cy + dy); ctx.rotate(ang); ctx.drawImage(R.im, -R.iw / 2, -R.ih * R.base, R.iw, R.ih); ctx.restore(); };
-        ctx.save(); ctx.globalAlpha = 0.35; ctx.filter = 'brightness(0) blur(3px)'; desenha(6, 8); ctx.restore();   // sombra na parede
-        ctx.save(); if (!a.semBrilho) ctx.filter = 'brightness(1.08) saturate(1.15)'; desenha(0, 0); ctx.restore();
+        const desenha = (dx, dy, filtro, blur) => { ctx.save(); ctx.translate(R.cx + dx, R.cy + dy); ctx.rotate(ang); desenhaFiltrada(R.im, filtro, -R.iw / 2, -R.ih * R.base, R.iw, R.ih, blur); ctx.restore(); };
+        ctx.save(); ctx.globalAlpha = 0.35; desenha(6, 8, 'brightness(0)', 3); ctx.restore();   // sombra na parede
+        desenha(0, 0, a.semBrilho ? 'none' : 'brightness(1.08) saturate(1.15)');
         const fr = a.frente && tavImgs[a.frente.img];          // pedaço do fundo que passa na frente (gancho atravessando a argola)
         if (tavOk(fr)) { const q = tavTx(a.frente.x, a.frente.y); ctx.drawImage(fr, q.x, q.y, fr.naturalWidth * q.k, fr.naturalHeight * q.k); }
         const p = ((clock * 0.35 + i * 0.33) % 1);              // brilhinho passando, igual às prateleiras
@@ -393,7 +424,7 @@ function tavCenaSala(s) {
         const resp = 1 + Math.sin(clock * 2.6 + i * 1.7) * 0.015;   // respirando
         ctx.save(); ctx.translate(R.pe.x, R.pe.y); ctx.rotate(e.rot || 0); ctx.scale(1, resp);
         if (e.muda) tavCamaleaoDesenha(R.im, -R.w / 2, -R.h * R.peF, R.w, R.h);
-        else { ctx.filter = 'sepia(0.15) brightness(0.92)'; ctx.drawImage(R.im, -R.w / 2, -R.h * R.peF, R.w, R.h); }
+        else desenhaFiltrada(R.im, 'sepia(0.15) brightness(0.92)', -R.w / 2, -R.h * R.peF, R.w, R.h);
         ctx.restore();
     });
     const r = tavVendedorRect(s);
@@ -401,8 +432,8 @@ function tavCenaSala(s) {
         tavSombra(r.pe.x + Math.sign(r.pe.x - tavTx(TAV.lampiao.x, 0).x) * 4 * r.k, r.pe.y - 2 * r.k, r.w * 0.42, 10 * r.k, 0.55);   // sombra no chão
         const resp = 1 + Math.sin(clock * 2.2) * 0.01;          // respirando
         ctx.save(); ctx.translate(r.pe.x, r.pe.y); ctx.scale(1, resp);
-        ctx.filter = TAV_SALAS[s].vendedor.filtro || 'sepia(0.15) brightness(0.92)';   // luz quente da sala (cada vendedor pode ter o seu)
-        ctx.drawImage(r.im, -r.w / 2, -r.h, r.w, r.h); ctx.restore();
+        desenhaFiltrada(r.im, TAV_SALAS[s].vendedor.filtro || 'sepia(0.15) brightness(0.92)', -r.w / 2, -r.h, r.w, r.h);   // luz quente da sala (cada vendedor pode ter o seu)
+        ctx.restore();
     }
     tavPoeira();
     tavPlacaSala(TAV_SALAS[s].nome);
@@ -463,9 +494,7 @@ function tavCenaTaverna() {
             tavSombra(sx, sy, rx * 0.95, 2 * r.k, 0.7);                           // contato escuro
         }
     }
-    ctx.save(); ctx.filter = 'sepia(0.3) brightness(0.8) saturate(1.1)';   // tom quente da luz da taverna
-    for (const e of TAV_ENFEITES) { const r = tavEnfeiteRect(e); if (r) ctx.drawImage(e.im, r.x, r.y, r.w, r.h); }
-    ctx.restore();
+    for (const e of TAV_ENFEITES) { const r = tavEnfeiteRect(e); if (r) desenhaFiltrada(e.im, 'sepia(0.3) brightness(0.8) saturate(1.1)', r.x, r.y, r.w, r.h); }   // tom quente da luz da taverna
     // navio na garrafa
     { const n = tavTx(TAV.navio.x, TAV.navio.y), im = tavImgs['prateleira-navio.png'];
       if (tavOk(im)) { const w = TAV.navio.w * n.k, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, n.x - w / 2, n.y - h + 4 * n.k, w, h); } }
