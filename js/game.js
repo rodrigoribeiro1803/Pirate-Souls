@@ -29,8 +29,6 @@ function save(key, v) {
     try { localStorage.setItem(key, v); } catch (e) { }
 }
 
-// (O reconhecimento dos símbolos agora fica no arquivo simbolos.js)
-
 // ---------- Desenho de formas ----------
 function rrect(x, y, w, h, r) {
     ctx.beginPath();
@@ -70,7 +68,6 @@ const SYMBOLS = SYMBOL_NAMES;   // coracao, espiral, raio, onda, gancho (vem do 
 const DECK_H = 110;
 const COIN_TIME = 0.9;   // tempo da moeda até o baú
 const SHIP_H = DECK_H + 20;   // altura do navio desenhado (reserva enquanto o convés carrega)
-const CAP_H = 150;       // altura do capitão
 const CHEST_H = 74;      // altura da imagem do baú (as 2 poses têm o mesmo tamanho)
 
 let state = location.search ? 'menu' : 'abertura';   // abertura: 'Toque para zarpar!' (o 1º toque libera o som no celular)
@@ -81,14 +78,13 @@ const FIM_ESPERA = 0.8;        // segundos depois do fim de jogo até os botões
 let shake = 0, jump = 0, clock = 0;
 let score = 0, shownScore = 0, scoreBump = 0;   // pontos (o ouro é outra coisa: vai para o baú)
 let best = load('pirateBestPts');
+let bestInicio = best;          // recorde de antes desta partida (para o 'Novo recorde!')
 let paused = false;
 function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
 let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 // atalho: index.html?treino abre a tela de Treino de símbolos
 if (new URLSearchParams(location.search).has('treino')) location.replace('treino.html');
 let wallet = load('pirateGold');
-// TESTE: abrir com index.html?ouro=5000 define o seu ouro (tirar antes de publicar o jogo)
-{ const q = new URLSearchParams(location.search).get('ouro'); if (q !== null && !isNaN(+q)) { wallet = Math.max(0, Math.floor(+q)); save('pirateGold', wallet); } }
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
@@ -105,13 +101,11 @@ function restart() {
     resetBoss();   // (chefes.js)
     resetGoldMode();   // (modo-ouro.js)
     rumReset();   // runs da partida (rum.js)
+    armaReset();   // arma equipada (arsenal.js)
     capPose = 'idle'; capT = 0; cannonT = 0; balls = []; capQueue = null; capShift = 0;
+    bestInicio = best;
 }
 restart();
-
-function button() {
-    return { x: W / 2 - 110, y: H * 0.62, w: 220, h: 64 };
-}
 
 function hit(sym) {
     if (typeof krakenLampiaoHit === 'function') krakenLampiaoHit(sym);   // reacende lampiões do Kraken (kraken.js)
@@ -237,6 +231,7 @@ function popEnemy(t) {
 // ---------- Controles (toque e mouse) ----------
 canvas.addEventListener('pointerdown', e => {
     if (typeof Som !== 'undefined') Som.destravar();
+    if (transOcupada()) return;                   // durante a transição de tela os toques não valem (transicao.js)
     if (state !== 'play') {
         menuTap(e.clientX, e.clientY);
         return;
@@ -245,11 +240,11 @@ canvas.addEventListener('pointerdown', e => {
     if (over) {                                   // fim de jogo: casinha = menu, seta = jogar de novo
         if (clock - overEm < FIM_ESPERA) return;  // espera um pouquinho (não aperta sem querer)
         const FB = fimBotoes(), x = e.clientX, y = e.clientY;
-        if (Math.hypot(x - FB.menu.x, y - FB.menu.y) < FB.menu.r + 12) { state = 'menu'; sfx('toque'); }
-        else if (Math.hypot(x - FB.denovo.x, y - FB.denovo.y) < FB.denovo.r + 12) { restart(); state = 'play'; sfx('toque'); }
+        if (Math.hypot(x - FB.menu.x, y - FB.menu.y) < FB.menu.r + 12) { trocaTela('menu', 'iris', null, { focoNovo: focoIlha('play') }); sfx('toque'); sfx('voltaMapa'); }
+        else if (Math.hypot(x - FB.denovo.x, y - FB.denovo.y) < FB.denovo.r + 12) { trocaTela('play', 'escotilha', restart); sfx('toque'); }
         return;
     }
-    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('toque'); drawing = false; current = []; return; }
+    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('pausa'); drawing = false; current = []; return; }
     if (rumTap(e.clientX, e.clientY)) return;   // tocou numa garrafa de rum no convés (rum.js)
     drawing = true;
     current = [{ x: e.clientX, y: e.clientY }];
@@ -316,8 +311,8 @@ function pauseButtons() {
 }
 function pauseTap(x, y) {
     const B = pauseButtons();
-    if (inRect(x, y, B.resume)) { paused = false; sfx('toque'); }
-    else if (inRect(x, y, B.menu)) { paused = false; state = 'menu'; sfx('toque'); }
+    if (inRect(x, y, B.resume)) { paused = false; sfx('volta'); }
+    else if (inRect(x, y, B.menu)) { trocaTela('menu', 'iris', () => { paused = false; }, { focoNovo: focoIlha('play') }); sfx('toque'); sfx('voltaMapa'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true;
     if (document.hidden && typeof Som !== 'undefined') Som.volumeMusica(0); });
@@ -417,6 +412,7 @@ function update(dt) {
     conqUpdate(dt);   // aviso de conquista (conquistas.js)
 
     if (over) return;
+    armaTick(dt);   // arma equipada age sozinha (arsenal.js)
 
     // chefe no comando? então os barris não nascem (chefes.js)
     const bossBusy = bossUpdate(dt);
@@ -429,6 +425,7 @@ function update(dt) {
             sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
             seed: Math.random() * 6.28
         });
+        sfx('inimigoAgua');   // "plop" baixinho de barril novo (assets/audio/sfx/inimigoAgua.mp3)
         spawnIn = Math.max(1.1, 2.4 - Math.min(gold, 100) * 0.013);   // começa devagar e acelera pouco a pouco
     }
 
@@ -449,12 +446,9 @@ function update(dt) {
 
     if (lives <= 0) {
         over = true; overEm = clock;
+        if (typeof tavLembra === 'function') tavLembra('fim', score > bestInicio);   // o polvo da taverna comenta na próxima visita
         setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
         shownGold = gold; shownScore = score;
-        if (score > best) {
-            best = score;
-            save('pirateBestPts', best);
-        }
     }
 }
 
@@ -570,13 +564,13 @@ const CHEST_MOUTH = 0.55;       // altura da boca do baú (0 = chão, 1 = topo) 
 
 const ok = img => img.complete && img.naturalWidth > 0;
 
-// ---------- Capitão com poses (parado, respirando, comemorando, dano) ----------
+// ---------- Capitão com poses (parado, comemorando, dano, canhão) ----------
 function capReact(pose, secs) { capPose = pose; capT = secs; capDur = secs; }
 let capDur = 1;
 
 // ---------- capitão animado (quadros) ----------
 // assets/images/capitao/capitao-<pose>-<n>.png : todos do mesmo tamanho, pés no meio da base
-const CAP_QUADROS = { parado: 4, comemorando: 3, dano: 3, canhao: 4 };
+const CAP_QUADROS = { parado: 1, comemorando: 3, dano: 3, canhao: 4 };
 const CAP_Q_ALTURA = 175;        // altura do capitão PARADO na tela (px)
 const CAP_Q_META = { w: 418, h: 277, fig: 261, base: 6 };   // medidas dos quadros (fig = altura do capitão parado no quadro)
 const capQ = {};
@@ -595,7 +589,7 @@ function capQuadroAtual() {
         if (capPose === 'acendendo') return pega('canhao', [1, 2]);
         if (capPose === 'tampando') return pega('canhao', [3, 3, 3, 4]);
     }
-    return 'parado1';                                     // parado (sem respirar)
+    return 'parado1';                                     // parado
 }
 
 // desenha o capitão; devolve false se as imagens novas ainda não existem
@@ -812,7 +806,7 @@ function drawShip() {
         drawDeckShape(top);
     }
 
-    drawConves(m);   // bandeira, lampião, corda e gaivota (conves.js)
+    drawConves(m);   // bandeira, corda e gaivota (conves.js)
 
     // 2) baú e canhão (na frente da borda, em cima do convés)
     drawChest();
@@ -824,7 +818,6 @@ function drawShip() {
     ctx.restore();
 }
 
-// espuma das ondas na frente do casco: duas camadas balançando em sentidos opostos
 // mar na frente do navio: 3 faixas de ondas (trás, meio, frente) correndo em sentidos diferentes.
 // Cada faixa se repete espelhada lado a lado, assim emenda sem costura e nunca acaba.
 const MAR_CAMADAS = [
@@ -882,14 +875,6 @@ function inRect(x, y, r) {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 }
 
-function outlined(text, x, y) {
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#3b2a1a';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = '#F6EBC8';
-    ctx.fillText(text, x, y);
-}
-
 function panelRect() {
     const ar = ok(scrollImg) ? scrollImg.naturalHeight / scrollImg.naturalWidth : 1.5;
     let w = Math.min(W * 0.9, 440);
@@ -939,6 +924,9 @@ function drawMenu() {
     ctx.textBaseline = 'alphabetic';
 }
 
+// foco da bolinha (transicao.js) numa ilha do mapa: { x, y, r }
+function focoIlha(k) { return () => { const r = mapaPos(k); return { x: r.x, y: r.y, r: r.w * 0.5 }; }; }
+
 // ---------- tela de abertura ----------
 // Os navegadores do celular só deixam tocar som depois do primeiro toque na tela.
 // Por isso o jogo abre aqui: o toque em "Toque para zarpar!" já libera a música.
@@ -959,12 +947,16 @@ function drawAbertura() {
 
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
-    if (state === 'abertura') { state = 'menu'; sfx('toque'); return; }   // o toque já destravou o som (pointerdown)
+    if (state === 'abertura') { trocaTela('menu', 'fade', null, { dur: 0.6 }); sfx('toque'); return; }   // o toque já destravou o som (pointerdown)
     if (state === 'menu') {
-        if (conqTocouBotao(x, y)) { state = 'conquistas'; sfx('conquistas'); return; }   // troféu (conquistas.js)
+        if (conqTocouBotao(x, y)) { trocaTela('conquistas', 'fade', null, { mudo: true }); sfx('conquistas'); return; }   // troféu (conquistas.js)
         const alvo = mapMenuHit(x, y);   // ilha tocada no mapa (menu-mapa.js)
-        if (alvo === 'play') { restart(); state = 'play'; sfx('toque'); }
-        else if (alvo) { state = alvo; sfx('toque'); if (alvo === 'shop') tavAbre(); }
+        if (alvo === 'play') { trocaTela('play', 'iris', restart, { foco: focoIlha('play') }); sfx('toque'); sfx('zarpar'); }
+        else if (alvo === 'shop') {   // bolinha de desenho animado fechando na ilha da Taverna (transicao.js)
+            trocaTela('shop', 'iris', tavAbre, { foco: focoIlha('shop') });
+            sfx('toque'); sfx('portaTaverna');
+        }
+        else if (alvo) { trocaTela(alvo, 'iris', null, { foco: focoIlha(alvo) }); sfx('toque'); }   // Ajustes: bolinha com zoom na ilha
         return;
     }
     if (state === 'shop') { tavTap(x, y); return; }   // taverna (taverna.js)
@@ -972,10 +964,12 @@ function menuTap(x, y) {
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
     if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
-        state = 'menu'; sfx('toque');
+        if (state === 'settings') trocaTela('menu', 'iris', null, { focoNovo: focoIlha('settings') });   // volta abrindo na ilha
+        else trocaTela('menu', 'fade');
+        sfx('toque');
         return;
     }
-    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { state = 'livro'; sfx('livroAbre'); return; }
+    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); return; }
     if (state === 'settings') {
         const A = ajustesGeom(P);
         if (Math.hypot(x - A.som.x, y - A.som.y) < A.som.r + 8) {
@@ -1076,8 +1070,8 @@ function render() {
     if (state !== 'play') { drawMenu(); return; }
 
     drawBackground();
-    drawBossBackground();   // fundo da Sereia (chefes.js)
-    if (state === 'play') drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
+    drawBossBackground();   // fundo do chefe (chefes.js)
+    drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
     drawFoam();
     drawSereia();
@@ -1202,6 +1196,7 @@ function render() {
     }
 
     drawPauseButton();
+    armaDesenha();   // arpão voando (arsenal.js)
     rumDesenhaConves();   // botões dos runs no casco (rum.js)
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
     drawGoldTimer();   // contador do Modo Ouro
@@ -1221,7 +1216,7 @@ function render() {
         ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8; rrect(cx - cw / 2 + 6, cy - ch / 2 + 6, cw - 12, ch - 12, 12); ctx.stroke();
         uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         uiTxt(String(score), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
-        if (score > 0 && score >= best) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
+        if (score > bestInicio) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
         else uiTxt('Recorde: ' + best, cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         drawCoin(cx - 38, cy + ch / 2 - 34, 11);
         uiTxt(String(gold), cx + 4, cy + ch / 2 - 33, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
@@ -1251,6 +1246,11 @@ function musicTick() {
     if (state === 'play') faixa = over ? null : (boss && boss.phase !== 'out' ? 'chefe' : 'jogo');
     Som.musica(soundOn ? faixa : null);
     Som.volumeMusica(state === 'play' && paused ? 0.3 : 1);
+    // som ambiente por baixo da música (assets/audio/ambiente-<nome>.mp3; se não existir, fica quieto)
+    let amb = 'mapa';
+    if (state === 'shop') amb = tavSala === 1 ? ['arsenal', 'taverna'] : tavSala === -1 ? ['mascotes', 'taverna'] : 'taverna';   // salas da taverna (sem o arquivo da sala, fica o da taverna)
+    else if (state === 'play') amb = 'mar';   // o mar também toca nas lutas contra chefes
+    Som.ambiente(amb);
 }
 
 // ---------- Loop principal ----------
@@ -1259,8 +1259,10 @@ function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
+    transTick(dt);         // transição de tela (transicao.js)
     musicTick();
-    render();
+    if (!transEscondeTela()) render();   // durante o zoom da bolinha só a foto aparece: economiza o celular
+    transDesenha();        // a transição fica por cima de tudo
     requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

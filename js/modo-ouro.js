@@ -42,6 +42,7 @@ function goldUpdate(dt, speed, ground) {
     goldModeT = Math.max(0, goldModeT - dt);
     if (goldModeT === 0) {
       floaters.push({ x: W / 2, y: H * 0.3, t: 0, text: 'Fim do Modo Ouro', col: '#F6EBC8' });
+      sfx('modoOuroFim');
     }
   }
 

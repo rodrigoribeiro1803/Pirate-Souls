@@ -179,7 +179,6 @@ function conqDesenhaBotao(x, y, r) {
 }
 let conqApertado = 0;   // efeito de apertar o botão
 function conqTocouBotao(x, y) {
-  if (typeof MAPA_AJUSTAR !== 'undefined' && MAPA_AJUSTAR) return false;   // no modo ajuste, só arrasta
   return conqBotao && Math.hypot(x - conqBotao.x, y - conqBotao.y) < conqBotao.r;
 }
 
@@ -216,7 +215,10 @@ const CONQ_AVISO_T = 2.8;
 function conqUpdate(dt) {
   if (!conqAvisos.length) return;
   const a = conqAvisos[0];
-  if (a.t === 0 && typeof Som !== 'undefined') for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 90);
+  if (a.t === 0 && typeof Som !== 'undefined') {
+    if (Som.temAmostra('medalha')) Som.tocar('medalha');                          // fanfarra da medalha (assets/audio/sfx/medalha.mp3)
+    else for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 90);     // sem o arquivo: 3 moedas
+  }
   a.t += dt;
   if (a.t >= CONQ_AVISO_T) conqAvisos.shift();
 }
@@ -488,11 +490,11 @@ function livroVirar(dir) {
 // toques no livro (chamado pelo menuTap do game.js). Devolve true se tratou o toque.
 function livroTap(x, y) {
   const G = livroGeom();
-  if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { state = 'conquistas'; sfx('toque'); return true; }
+  if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { trocaTela('conquistas', 'fade'); sfx('toque'); return true; }
   if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { livroVirar(-1); return true; }
   if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { livroVirar(1); return true; }
   const B = G.B;
-  if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { state = 'conquistas'; sfx('toque'); }
+  if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { trocaTela('conquistas', 'fade'); sfx('toque'); }
   return true;
 }
 // arrastar o dedo para o lado também vira a página

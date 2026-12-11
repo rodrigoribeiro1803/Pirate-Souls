@@ -91,7 +91,6 @@ let blurT = 0, blurMix = 0;  // tempo restante de embaçado / intensidade suave 
 let potionFlash = 0;
 let curses = [];             // ondas de maldição do Capitão Fantasma
 let curseFlash = 0;
-let lastBossKind = null;
 
 // sorteia em qual estouro o próximo chefe aparece
 function rollBossAt(from) {
@@ -199,7 +198,7 @@ function bossUpdate(dt) {
   enemies.forEach(e => { if (e.swap > 0) e.swap = Math.max(0, e.swap - dt); });
 
   if (!boss) {
-    if (!bossPending && gold >= nextBossAt) { bossPending = true; sfx('chefeAviso'); }
+    if (!bossPending && gold >= nextBossAt) { bossPending = true; sfx(temSom('entraChefe') ? 'entraChefe' : 'chefeAviso'); }   // 'Algo se aproxima...'
     if (bossPending && enemies.length === 0) startBoss();
     return bossPending || !!boss;
   }
@@ -443,12 +442,11 @@ function launchCurse() {
 function curseHit() {
   if (!temSom('maldicao')) sfx('chefeAviso');
   curseFlash = 0.4; shake = Math.max(shake, 0.18);
-  let n = 0;
   for (const e of enemies) {
     if (e.doomed) continue;
     const outros = SYMBOLS.filter(s => s !== e.sym);
     e.sym = outros[Math.floor(Math.random() * outros.length)];
-    e.swap = 0.55; n++;
+    e.swap = 0.55;
   }
   floaters.push({ x: W / 2, y: H * 0.36, t: 0, text: 'Maldição!', col: '#9BF08A' });
 }
@@ -479,6 +477,7 @@ function bossDamage(n) {
 function bossDie() {
   const b = boss;
   conqChefe(b.kind);   // conquista do chefe (conquistas.js)
+  if (typeof tavLembra === 'function') tavLembra('chefe', b.kind);   // o polvo da taverna comenta na próxima visita
   b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'sereia' ? 'parada' : 'parado'; b.bote = null;
   sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
   blurT = 0; potions = []; curses = []; curseFlash = 0;

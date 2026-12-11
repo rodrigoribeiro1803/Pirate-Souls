@@ -4,41 +4,148 @@
 //   prateleira do meio  -> chapéu de capitão -> Capitães
 //   prateleira de baixo -> 3 runs            -> Runs
 //   o polvo taverneiro fica atrás do balcão, à esquerda
+//   setas dos lados da placa levam às salas vizinhas: Mascotes (esquerda) e Arsenal (direita)
 // Imagens em assets/images/taverna/   (carregue ANTES do game.js, depois do rum.js)
 // ============================================================
 
 const TAV_W = 756, TAV_H = 1344;       // tamanho da imagem de fundo
 // posições em pixels do fundo (756x1344)
 const TAV = {
-    navio:   { x: 515, y: 400, w: 170 },             // em cima da prateleira de cima (y = tampo da prateleira)
-    chapeu:  { x: 425, y: 540, w: 150 },             // prateleira do meio
-    runs:    { x: 520, y: 682, h: 112, gap: 0 },    // prateleira de baixo (3 garrafas)
+    // os itens ficam em zigue-zague (direita, meio, direita) para a placa de um não encostar no item de baixo
+    navio:   { x: 530, y: 400, w: 150 },             // em cima da prateleira de cima (y = tampo da prateleira)
+    chapeu:  { x: 392, y: 540, w: 136 },             // prateleira do meio (à direita do balão de fala do polvo)
+    runs:    { x: 520, y: 682, h: 104 },             // prateleira de baixo (garrafa misteriosa)
     polvo:   { x: 285, y: 790, w: 320 },
     placa:   { x: 400, y: 905 },             // placa "Taverna" na frente do balcão             // y = linha do balcão (o polvo some atrás dela)
     lampiao: { x: 378, y: 205 },
     velas:   [[45, 505], [715, 505]]
 };
+// enfeites das prateleiras (só decoração, não estão à venda). x = meio do enfeite, y = tampo da prateleira, w = largura.
+// sombras: uma para cada parte que encosta no tampo, em frações da imagem (x, y = centro; rx = meia largura).
+// Todas usam o mesmo desenho (contato escuro + sombra suave), puxadas para longe do lampião.
+// Cada um só aparece se o arquivo existir em assets/images/taverna/.
+const TAV_ENFEITES = [
+    { img: 'enfeite-luneta.png',   x: 292, y: 400, w: 126,    // prateleira de cima (à esquerda do navio)
+      sombras: [{ x: 0.45, y: 0.96, rx: 0.29 }] },
+    { img: 'enfeite-garrafas.png', x: 400, y: 400, w: 74,
+      sombras: [{ x: 0.24, y: 0.99, rx: 0.2 }, { x: 0.53, y: 0.89, rx: 0.07 }, { x: 0.79, y: 0.98, rx: 0.18 }] },
+    { img: 'enfeite-moedas.png',   x: 264, y: 540, w: 92,     // prateleira do meio, à esquerda do chapéu (o balão do polvo passa por cima quando ele fala)
+      sombras: [{ x: 0.2, y: 0.92, rx: 0.2 }, { x: 0.51, y: 0.96, rx: 0.1 }, { x: 0.62, y: 0.86, rx: 0.06 }, { x: 0.72, y: 1, rx: 0.12 }, { x: 0.9, y: 0.91, rx: 0.1 }] },
+    { img: 'enfeite-bussola.png',  x: 562, y: 540, w: 104,    // prateleira do meio (à direita do chapéu; à esquerda fica o balão do polvo)
+      sombras: [{ x: 0.48, y: 0.87, rx: 0.45 }, { x: 0.64, y: 0.99, rx: 0.12 }] },
+    { img: 'enfeite-dados.png',    x: 548, y: 799, w: 124,    // em cima do balcão, à direita do polvo
+      sombras: [{ x: 0.33, y: 0.84, rx: 0.2 }, { x: 0.47, y: 0.89, rx: 0.06 }, { x: 0.6, y: 0.99, rx: 0.09 }, { x: 0.82, y: 0.9, rx: 0.14 }] }
+];
+const TAV_NAO_VENDE = 'Isso aí não está à venda!';
 const TAV_FALAS = [
     'Bem-vindo, capitão!',
     'Rum fresquinho, direto do barril!',
     'Meu primo Kraken? Nem me fale dele...',
     'Oito braços e nenhum pra me ajudar a limpar!',
     'Pague com ouro, capitão. Fiado só amanhã!',
-    'Esse navio na garrafa? Montei com um tentáculo só!'
+    'Esse navio na garrafa? Montei com um tentáculo só!',
+    'Tinta de polvo não é rum, capitão. Já tentaram.',
+    'Esse barril aí? Não pergunte o que tem dentro.',
+    'A Sereia canta bonito, mas não paga a conta.',
+    'Lavo oito canecas de uma vez. Recorde da casa!',
+    'Volte vivo, capitão. Morto não compra nada!',
+    'O Capitão Fantasma deixou gorjeta... em moedas fantasmas.',
+    'Esse chapéu já viu mais tempestade que o mar.',
+    'Um gole de rum e até o Kraken fica simpático.',
+    'Não tenho ossos, mas tenho bom gosto!',
+    'Cuidado com a Tartaruga. Ancorei nela achando que era ilha!',
+    'O mar está agitado hoje. Bom dia para gastar ouro!',
+    'Garçom, cozinheiro e caixa. Ainda sobram cinco braços!'
 ];
 
+// salas vizinhas (deslizam para o lado). Cada uma só abre se o fundo existir em assets/images/taverna/.
+// vendedor: x = meio, y = linha dos pés, h = altura (pixels do fundo); falas[0] é a saudação ao entrar na sala.
+const TAV_SALAS = {
+    '-1': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg',
+            alvos: [{ cat: 'mascotes', placa: 'Bichos', img: 'mascotes-gaiola.png', x: 285, y: 374, w: 147, base: 0, balanca: 0.025,
+                      frente: { img: 'mascotes-gancho.png', x: 264, y: 367 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
+            enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 434, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
+            vendedor: { parado: 'orangotango-parado.png', acenando: 'orangotango-acenando.png', som: 'orangotangoFala', x: 505, y: 915, h: 430, falas: [
+                'Bem-vindo, bem-vindo! Não pise no rato. Nem no outro rato.',
+                'Todo bicho aqui tem nome. Eu é que esqueci os nomes.',
+                'O papagaio repete tudo. Cuidado com o que fala!',
+                'Esse caranguejo na barba? Foi ele que me adotou.',
+                'Mascotes novos chegando! Assim que eu achar onde se esconderam.',
+                'Um peixinho dourado dá sorte. Dois dão confusão.',
+                'Já tentei vender o polvo. Ele não aceitou.',
+                'Cuidado com o macaco! ...Ah não, o macaco sou eu.'
+            ] } },
+    '1':  { nome: 'Arsenal',  fundo: 'arsenal-fundo.jpg',
+            // itens à venda da sala: x = meio, y = onde a imagem apoia (base = fração da altura da imagem que fica nesse y), w = largura, rot = inclinação (rad)
+            // zona = retângulo de algo que já está desenhado no fundo (pixels do fundo); placa = plaquinha embaixo (opcional)
+            alvos: [
+                { cat: 'armas', semBrilho: true, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4 },           // arpão deitado na parede de cima (sem placa)
+                { cat: 'armas', placa: 'Armas', zona: { x: 414, y: 548, w: 188, h: 150 } }               // espadas cruzadas (já desenhadas no fundo) com a placa
+            ],
+            vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 255, y: 915, h: 385, falas: [
+                'Bem-vindo ao Arsenal. Não toque em nada... ainda.',
+                'Canhão bom é canhão bem lubrificado.',
+                'Essas presas? Já abri muito barril com elas.',
+                'Pólvora seca, capitão. Molhada só serve pra chorar.',
+                'Forjo de tudo. Menos paciência.',
+                'Armas novas chegando. Volte logo, capitão!',
+                'Cuidado com o barril da esquerda. Ou da direita. Esqueci qual.',
+                'O polvo vende rum. Eu vendo o que faz o rum valer a pena.'
+            ] } }
+};
 const tavImgs = {};
-for (const n of ['taverna-fundo.jpg', 'prateleira-navio.png', 'prateleira-chapeu.png', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png']) {
+for (const n of ['taverna-fundo.jpg', 'mascotes-fundo.jpg', 'arsenal-fundo.jpg', 'prateleira-navio.png', 'prateleira-chapeu.png', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png']) {
     tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n;
 }
+for (const k in TAV_SALAS) {
+    const v = TAV_SALAS[k].vendedor, nomes = (v ? [v.parado, v.acenando] : []).concat(...(TAV_SALAS[k].alvos || []).map(a => [a.img].concat(a.frente ? [a.frente.img] : [])), (TAV_SALAS[k].enfeites || []).map(e => e.img));
+    for (const n of nomes) { tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n; }
+}
+for (const e of TAV_ENFEITES) { e.im = new Image(); e.im.src = 'assets/images/taverna/' + e.img; }
 const tavOk = im => im && im.complete && im.naturalWidth > 0;
+// retângulo do enfeite na tela (null se a imagem não existe)
+function tavEnfeiteRect(e) {
+    if (!tavOk(e.im)) return null;
+    const q = tavTx(e.x, e.y), w = e.w * q.k, h = w * e.im.naturalHeight / e.im.naturalWidth;
+    return { x: q.x - w / 2, y: q.y - h + 10 * q.k, w: w, h: h, k: q.k };   // afunda um pouco no tampo
+}
 
-let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs'
+let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs' | 'armas'
 let tavFala = TAV_FALAS[0], tavFalaT = 0, tavAceno = 0;   // tavAceno: tempo do aceno (só quando você aperta para comprar)
 let tavAviso = null;               // { txt, t } mensagem rápida (comprou / sem ouro)
 let tavUltimoT = null;
+let tavFalaSala = 0;                 // de que sala é quem está falando (o balão só aparece nela)
+let tavSala = 0, tavDesliza = null;    // sala aberta (-1 mascotes, 0 taverna, 1 arsenal) e animação { de, para, dir, t }
+const TAV_DESLIZA_T = 0.4;
 
-function tavAbre() { tavSub = null; tavFala = TAV_FALAS[0]; tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
+// ---------- o polvo lembra da última partida ----------
+// game.js e chefes.js avisam pelo tavLembra(); na próxima visita ele comenta (uma vez só) e depois esquece.
+const TAV_FALAS_CHEFE = {
+    sereia: 'Venceu a Sereia? Agora ela vai cantar em outra freguesia!',
+    fantasma: 'Venceu o Capitão Fantasma? Já não era sem tempo!',
+    caranguejo: 'Pegou o tesouro do Caranguejo? Gaste aqui, capitão!',
+    tubarao: 'Venceu o Tubarão? Os peixes da casa agradecem!',
+    kraken: 'Venceu o Kraken?! Não conte pro resto da família...',
+    baleia: 'Venceu a Baleia Branca? Essa história vale uma rodada!',
+    tartaruga: 'Venceu a Tartaruga-Ilha? E eu achando que era só uma ilha!'
+};
+const TAV_FALAS_DERROTA = ['Voltou inteiro? Pensei que o mar tinha te levado!', 'Mais uma surra do mar? Senta aí, capitão.'];
+let tavMemoria = { perdeu: false, recorde: false, chefe: null };
+function tavLembra(o, valor) {
+    if (o === 'chefe') tavMemoria.chefe = valor;                                   // chefe vencido (bossDie, chefes.js)
+    else if (o === 'fim') { tavMemoria.perdeu = true; tavMemoria.recorde = !!valor; }   // fim de jogo (game.js); valor = bateu o recorde
+}
+function tavSaudacao() {
+    const m = tavMemoria;
+    tavMemoria = { perdeu: false, recorde: false, chefe: null };
+    if (m.recorde) return 'Novo recorde, capitão! Essa merece um brinde!';
+    if (m.chefe && TAV_FALAS_CHEFE[m.chefe]) return TAV_FALAS_CHEFE[m.chefe];
+    if (m.perdeu) return TAV_FALAS_DERROTA[Math.floor(Math.random() * TAV_FALAS_DERROTA.length)];
+    if (wallet < Math.min(...RUM_ORDEM.map(t => RUNS[t].preco))) return 'Bolsos vazios de novo, capitão?';   // não dá para comprar nem o rum mais barato
+    return TAV_FALAS[0];
+}
+
+function tavAbre() { tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
 
 const TAV_ZOOM = 1.25;                  // aproxima um pouco (corta parte do chão)
 const TAV_CENTRO = { x: 400, y: 560 };  // ponto do fundo que fica no meio da tela
@@ -51,6 +158,31 @@ function tavTx(px, py) {
     return { x: W / 2 + (px - cx) * sc, y: H / 2 + (py - cy) * sc, k: sc };
 }
 
+// poeirinha flutuando devagar só em volta do lampião (não desce até as prateleiras)
+const TAV_POEIRA = Array.from({ length: 22 }, (_, i) => ({ s: (i * 0.618) % 1, l: (i * 0.377 + 0.11) % 1, f: i * 2.4, v: 3 + (i * 7) % 5, tam: 0.9 + ((i * 5) % 7) / 6 }));
+function tavPoeira() {
+    const ALT = 150;                                   // altura da nuvem de poeira (pixels do fundo, abaixo do lampião)
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of TAV_POEIRA) {
+        const d = (p.s * ALT + clock * p.v) % ALT;                  // desce bem devagar e recomeça em cima
+        const lado = (p.l * 1.6 - 0.8) + Math.sin(clock * 0.5 + p.f) * 0.2;    // posição dentro do cone (-1 a 1)
+        const bx = TAV.lampiao.x + lado * (120 + d * 0.1), by = TAV.lampiao.y - 40 + d + Math.sin(clock * 0.8 + p.f) * 5;
+        const q = tavTx(bx, by);
+        const a = Math.sin(Math.PI * d / ALT) * (1 - 0.7 * Math.min(1, Math.abs(lado))) * (0.55 + 0.45 * Math.sin(clock * 1.7 + p.f));
+        if (a <= 0.02) continue;
+        ctx.fillStyle = 'rgba(255,214,140,' + Math.min(1, a).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.1, p.tam * 2.8 * q.k), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+}
+// mancha de sombra oval que vai sumindo nas bordas
+function tavSombra(x, y, rx, ry, a) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(20,8,2,' + a + ')'); g.addColorStop(0.6, 'rgba(20,8,2,' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(20,8,2,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
 function tavLuz(x, y, r, a) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -77,12 +209,171 @@ function tavDesenha() {
     tavAceno = Math.max(0, tavAceno - dt);
     if (tavAviso) { tavAviso.t += dt; if (tavAviso.t > 1.6) tavAviso = null; }
 
-    // fundo
     ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, W, H);
-    const bg = tavImgs['taverna-fundo.jpg'];
+    // salas: durante o deslize desenha as duas, uma empurrando a outra
+    const cena = (s, off) => { ctx.save(); ctx.translate(off, 0); if (s === 0) tavCenaTaverna(); else tavCenaSala(s); ctx.restore(); };
+    if (tavDesliza) {
+        const D = tavDesliza; D.t += dt;
+        const u = Math.min(1, D.t / TAV_DESLIZA_T), e = u * u * (3 - 2 * u);
+        cena(D.de, -D.dir * e * W); cena(D.para, D.dir * (1 - e) * W);
+        if (u >= 1) tavDesliza = null;
+    } else cena(tavSala, 0);
+    if (!tavSub && !tavDesliza) tavDesenhaSetas();
+
+    // ouro do jogador + botão de voltar
+    tavOuro();
+    uiBotaoFechar(W - 34, 40, 20);
+
+    if (tavSub) tavDesenhaSub();
+    if (tavAviso) {
+        const a = Math.min(1, (1.6 - tavAviso.t) * 3);
+        const ay = tavSub ? tavLivroGeom().prev.y + 56 : H * 0.2;
+        ctx.globalAlpha = a; uiTxt(tavAviso.txt, W / 2, ay - tavAviso.t * 20, 26, tavAviso.cor, '#2a1a10', FONTE_TXT, 6); ctx.globalAlpha = 1;
+    }
+}
+
+// fundo de uma sala + luz do lampião (as três salas têm o lampião no mesmo lugar)
+const tavFlicker = s => 0.75 + 0.25 * Math.sin(clock * 9 + s) * Math.sin(clock * 5.3 + s * 2);
+function tavFundo(nome) {
+    const bg = tavImgs[nome];
     if (tavOk(bg)) { const o = tavTx(0, 0); ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k); }
-    const fl = s => 0.75 + 0.25 * Math.sin(clock * 9 + s) * Math.sin(clock * 5.3 + s * 2);
-    { const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * fl(0)); }
+    const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * tavFlicker(0));
+}
+// plaquinha embaixo de um item à venda (r = retângulo do item na tela)
+function tavPlaquinha(txt, r) {
+    if (typeof mapaPlaca !== 'function') return;
+    ctx.save(); const s = Math.min(1, W / 430) * 0.62; ctx.translate(r.x + r.w / 2, r.y + r.h + 4); ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore();
+}
+// placa grande com o nome da sala (na frente do balcão)
+function tavPlacaSala(txt) {
+    const q = tavTx(TAV.placa.x, TAV.placa.y);
+    if (typeof mapaPlaca === 'function') { ctx.save(); ctx.translate(q.x, q.y); const s = Math.min(1.3, W / 330); ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); }
+}
+// retângulo do vendedor da sala na tela (null se não tem ou a imagem não existe)
+function tavVendedorRect(s) {
+    const v = TAV_SALAS[s] && TAV_SALAS[s].vendedor; if (!v) return null;
+    const im = tavImgs[tavAceno > 0 && tavOk(tavImgs[v.acenando]) ? v.acenando : v.parado];
+    if (!tavOk(im)) return null;
+    const q = tavTx(v.x, v.y), h = v.h * q.k, w = h * im.naturalWidth / im.naturalHeight;
+    return { x: q.x - w / 2, y: q.y - h, w: w, h: h, k: q.k, im: im, pe: q };
+}
+// retângulo de um item à venda da sala (null se a imagem não existe)
+function tavSalaAlvoRect(a) {
+    if (a.zona) { const q = tavTx(a.zona.x, a.zona.y); return { x: q.x, y: q.y, w: a.zona.w * q.k, h: a.zona.h * q.k, zona: true }; }
+    const im = tavImgs[a.img]; if (!tavOk(im)) return null;
+    const q = tavTx(a.x, a.y), w = a.w * q.k, h = w * im.naturalHeight / im.naturalWidth, rot = a.rot || 0;
+    // caixa em volta da imagem já inclinada (para tocar e para a plaquinha)
+    const bw = Math.abs(w * Math.cos(rot)) + Math.abs(h * Math.sin(rot)), bh = Math.abs(w * Math.sin(rot)) + Math.abs(h * Math.cos(rot));
+    return { x: q.x - bw / 2, y: q.y - bh * (a.base != null ? a.base : 0.5), w: bw, h: bh, im: im, cx: q.x, cy: q.y, iw: w, ih: h, rot: rot, base: a.base };
+}
+// camaleão: fica verde; cada toque passa para a próxima cor real de camaleão (fica salva).
+// h = graus de hue-rotate sobre o verde da imagem, s = saturação, b = brilho
+const TAV_CAMALEAO_CORES = [
+    { h: 0, s: 1, b: 1 },              // verde
+    { h: 55, s: 1, b: 1 },             // turquesa
+    { h: 95, s: 1.05, b: 0.95 },       // azul
+    { h: -48, s: 1.35, b: 1.12 },      // amarelo
+    { h: -75, s: 1.25, b: 1.02 },      // laranja
+    { h: -103, s: 2.4, b: 0.78 },      // vermelho
+    { h: -75, s: 0.45, b: 0.7 }        // marrom
+];
+let tavCamaleao = Math.min(TAV_CAMALEAO_CORES.length - 1, Math.max(0, parseInt(localStorage.getItem('pirateCamaleao'), 10) || 0));
+let tavCamaleaoDe = tavCamaleao, tavCamaleaoT0 = -9;   // cor de onde está vindo e quando começou a trocar
+function tavCamaleaoTroca() {
+    tavCamaleaoDe = tavCamaleao; tavCamaleao = (tavCamaleao + 1) % TAV_CAMALEAO_CORES.length; tavCamaleaoT0 = clock;
+    localStorage.setItem('pirateCamaleao', tavCamaleao);
+}
+function tavCamaleaoFiltro() {
+    const a = TAV_CAMALEAO_CORES[tavCamaleaoDe], b = TAV_CAMALEAO_CORES[tavCamaleao];
+    const f = Math.min(1, Math.max(0, (clock - tavCamaleaoT0) / 0.8)), m = (1 - Math.cos(f * Math.PI)) / 2;   // troca em 0,8 s
+    const L = (x, y) => x + (y - x) * m;
+    return ' hue-rotate(' + L(a.h, b.h).toFixed(0) + 'deg) saturate(' + L(a.s, b.s).toFixed(2) + ') brightness(' + L(a.b, b.b).toFixed(2) + ')';
+}
+// enfeite da sala (bicho que não está à venda): retângulo com os pés em (x, y)
+function tavSalaEnfeiteRect(e) {
+    const im = tavImgs[e.img]; if (!tavOk(im)) return null;
+    const q = tavTx(e.x, e.y), h = e.h * q.k, w = h * im.naturalWidth / im.naturalHeight;
+    const pe = e.pe != null ? e.pe : 1;
+    return { x: q.x - w / 2, y: q.y - h * pe, w: w, h: h, im: im, pe: q, peF: pe };
+}
+// salas vizinhas: fundo + itens à venda (com placa) + vendedor
+function tavCenaSala(s) {
+    tavFundo(TAV_SALAS[s].fundo);
+    (TAV_SALAS[s].alvos || []).forEach((a, i) => {
+        const R = tavSalaAlvoRect(a); if (!R) return;
+        if (R.zona) {                                           // já está no fundo: só o brilhinho e a placa
+            const p = ((clock * 0.35 + i * 0.33) % 1);
+            if (p < 0.2 && typeof mapaBrilho === 'function') mapaBrilho(R.x + R.w * (0.3 + p * 2), R.y + R.h * 0.3, 9 * Math.sin(p / 0.2 * Math.PI), 1);
+            if (a.placa) tavPlaquinha(a.placa, R);
+            return;
+        }
+        if (!a.semBrilho) tavLuz(R.cx, R.cy, R.w * 0.6, 0.16 + 0.04 * Math.sin(clock * 2 + i));   // luz quente atrás (destaca na parede)
+        const ang = R.rot + (a.balanca ? Math.sin(clock * 1.3 + i) * a.balanca : 0);   // balanço leve (gaiola pendurada)
+        const desenha = (dx, dy) => { ctx.save(); ctx.translate(R.cx + dx, R.cy + dy); ctx.rotate(ang); ctx.drawImage(R.im, -R.iw / 2, -R.ih * R.base, R.iw, R.ih); ctx.restore(); };
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.filter = 'brightness(0) blur(3px)'; desenha(6, 8); ctx.restore();   // sombra na parede
+        ctx.save(); if (!a.semBrilho) ctx.filter = 'brightness(1.08) saturate(1.15)'; desenha(0, 0); ctx.restore();
+        const fr = a.frente && tavImgs[a.frente.img];          // pedaço do fundo que passa na frente (gancho atravessando a argola)
+        if (tavOk(fr)) { const q = tavTx(a.frente.x, a.frente.y); ctx.drawImage(fr, q.x, q.y, fr.naturalWidth * q.k, fr.naturalHeight * q.k); }
+        const p = ((clock * 0.35 + i * 0.33) % 1);              // brilhinho passando, igual às prateleiras
+        if (!a.semBrilho && p < 0.2 && typeof mapaBrilho === 'function') mapaBrilho(R.x + R.w * (0.3 + p * 2), R.y + R.h * 0.3, 9 * Math.sin(p / 0.2 * Math.PI), 1);
+        if (a.placa) tavPlaquinha(a.placa, R);
+    });
+    (TAV_SALAS[s].enfeites || []).forEach((e, i) => {
+        const R = tavSalaEnfeiteRect(e); if (!R) return;
+        const resp = 1 + Math.sin(clock * 2.6 + i * 1.7) * 0.015;   // respirando
+        ctx.save(); ctx.translate(R.pe.x, R.pe.y); ctx.rotate(e.rot || 0); ctx.scale(1, resp); ctx.filter = 'sepia(0.15) brightness(0.92)' + (e.muda ? tavCamaleaoFiltro() : '');
+        ctx.drawImage(R.im, -R.w / 2, -R.h * R.peF, R.w, R.h); ctx.restore();
+    });
+    const r = tavVendedorRect(s);
+    if (r) {
+        tavSombra(r.pe.x + Math.sign(r.pe.x - tavTx(TAV.lampiao.x, 0).x) * 4 * r.k, r.pe.y - 2 * r.k, r.w * 0.42, 10 * r.k, 0.55);   // sombra no chão
+        const resp = 1 + Math.sin(clock * 2.2) * 0.01;          // respirando
+        ctx.save(); ctx.translate(r.pe.x, r.pe.y); ctx.scale(1, resp);
+        ctx.filter = TAV_SALAS[s].vendedor.filtro || 'sepia(0.15) brightness(0.92)';   // luz quente da sala (cada vendedor pode ter o seu)
+        ctx.drawImage(r.im, -r.w / 2, -r.h, r.w, r.h); ctx.restore();
+    }
+    tavPoeira();
+    tavPlacaSala(TAV_SALAS[s].nome);
+    if (r && tavFalaT > 0 && tavFalaSala === s) tavBalao(tavFala, r.pe.x + r.w * 0.15, r.y + r.h * 0.13, Math.min(1, tavFalaT * 3));
+}
+function tavSalaOk(s) { return s === 0 || (!!TAV_SALAS[s] && tavOk(tavImgs[TAV_SALAS[s].fundo])); }
+// as setas dão a volta: depois do Arsenal vem Mascotes de novo (e vice-versa)
+function tavProxSala(dir) {
+    const lista = [-1, 0, 1].filter(tavSalaOk);
+    return lista[(lista.indexOf(tavSala) + dir + lista.length) % lista.length];
+}
+function tavIrSala(dir) {
+    if (tavDesliza || tavSub) return;
+    const para = tavProxSala(dir);
+    if (para === tavSala) return;
+    tavDesliza = { de: tavSala, para: para, dir: dir, t: 0 };
+    tavSala = para; tavFalaT = 0;
+    const v = TAV_SALAS[para] && TAV_SALAS[para].vendedor;
+    if (v) tavDiz(v.falas[0], true);     // o vendedor cumprimenta (e acena) quando você chega
+    sfx('toque');
+}
+// setas dos lados da placa
+function tavSetas() {
+    const q = tavTx(TAV.placa.x, TAV.placa.y), s = Math.min(1.3, W / 330), d = Math.min(W / 2 - 30, 125 * s);
+    return { esq: { x: q.x - d, y: q.y + 2, r: 22 }, dir: { x: q.x + d, y: q.y + 2, r: 22 } };
+}
+function tavDesenhaSetas() {
+    const S = tavSetas();
+    for (const [b, dir] of [[S.esq, -1], [S.dir, 1]]) {
+        if (tavProxSala(dir) === tavSala) continue;
+        const bx = b.x + dir * Math.max(0, Math.sin(clock * 3)) * 3;   // empurradinha chamando para o lado
+        ctx.save();
+        uiRedondo(bx, b.y, b.r);
+        ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(bx + dir * 9, b.y); ctx.lineTo(bx - dir * 6, b.y - 9); ctx.lineTo(bx - dir * 6, b.y + 9); ctx.closePath();
+        ctx.stroke(); ctx.fill(); ctx.restore();
+    }
+}
+
+// sala do meio: a taverna do polvo
+function tavCenaTaverna() {
+    tavFundo('taverna-fundo.jpg');
+    const fl = tavFlicker;
     TAV.velas.forEach(([vx, vy], i) => { const v = tavTx(vx, vy); tavLuz(v.x, v.y, 60 * v.k, 0.35 * fl(i + 1)); });
 
     const A = tavAlvos();
@@ -90,6 +381,19 @@ function tavDesenha() {
         const p = ((clock * 0.35 + fase) % 1);
         if (p < 0.2 && typeof mapaBrilho === 'function') mapaBrilho(r.x + r.w * (0.3 + p * 2), r.y + r.h * 0.3, 9 * Math.sin(p / 0.2 * Math.PI), 1);
     };
+    // enfeites (tom quente, sem placa e sem brilho): primeiro todas as sombras, depois as figuras
+    for (const e of TAV_ENFEITES) {
+        const r = tavEnfeiteRect(e); if (!r) continue;
+        const lado = Math.sign(e.x - TAV.lampiao.x) * 3 * r.k;    // a sombra foge do lampião
+        for (const sb of e.sombras || [{ x: 0.5, y: 1, rx: 0.45 }]) {   // sombra no tampo (para não parecer solto no ar)
+            const sx = r.x + r.w * sb.x, sy = r.y + r.h * sb.y - r.k, rx = r.w * sb.rx;
+            tavSombra(sx + lado, sy + 0.5 * r.k, rx + 5 * r.k, 4.5 * r.k, 0.45);   // sombra suave
+            tavSombra(sx, sy, rx * 0.95, 2 * r.k, 0.7);                           // contato escuro
+        }
+    }
+    ctx.save(); ctx.filter = 'sepia(0.3) brightness(0.8) saturate(1.1)';   // tom quente da luz da taverna
+    for (const e of TAV_ENFEITES) { const r = tavEnfeiteRect(e); if (r) ctx.drawImage(e.im, r.x, r.y, r.w, r.h); }
+    ctx.restore();
     // navio na garrafa
     { const n = tavTx(TAV.navio.x, TAV.navio.y), im = tavImgs['prateleira-navio.png'];
       if (tavOk(im)) { const w = TAV.navio.w * n.k, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, n.x - w / 2, n.y - h + 4 * n.k, w, h); } }
@@ -106,8 +410,7 @@ function tavDesenha() {
     brilho(A.navios, 0); brilho(A.capitaes, 0.33); brilho(A.runs, 0.66);
 
     // placas das prateleiras
-    const placa = (txt, r) => { if (typeof mapaPlaca === 'function') { ctx.save(); const s = Math.min(1, W / 430) * 0.62; ctx.translate(r.x + r.w / 2, r.y + r.h + 4); ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); } };
-    placa('Navios', A.navios); placa('Capitães', A.capitaes); placa('Runs', A.runs);
+    tavPlaquinha('Navios', A.navios); tavPlaquinha('Capitães', A.capitaes); tavPlaquinha('Runs', A.runs);
 
     // polvo taverneiro (fica respirando; acena quando você aperta para comprar)
     { const p = tavTx(TAV.polvo.x, TAV.polvo.y);
@@ -117,22 +420,12 @@ function tavDesenha() {
           const resp = 1 + Math.sin(clock * 2.2) * 0.012;
           ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, resp);
           ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
-          if (tavFalaT > 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3));
+          tavPoeira();   // na frente das prateleiras e do polvo, atrás do balão
+          if (tavFalaT > 0 && tavFalaSala === 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3), tavTx(TAV.chapeu.x - TAV.chapeu.w * 0.5, 0).x - 6);
       } }
 
     // placa do balcão
-    if (!tavSub) { const q = tavTx(TAV.placa.x, TAV.placa.y); if (typeof mapaPlaca === 'function') { ctx.save(); ctx.translate(q.x, q.y); const s = Math.min(1.3, W / 330); ctx.scale(s, s); mapaPlaca('Taverna', 0, 0); ctx.restore(); } }
-
-    // ouro do jogador + botão de voltar
-    tavOuro();
-    uiBotaoFechar(W - 34, 40, 20);
-
-    if (tavSub) tavDesenhaSub();
-    if (tavAviso) {
-        const a = Math.min(1, (1.6 - tavAviso.t) * 3);
-        const ay = tavSub ? tavLivroGeom().prev.y + 56 : H * 0.2;
-        ctx.globalAlpha = a; uiTxt(tavAviso.txt, W / 2, ay - tavAviso.t * 20, 26, tavAviso.cor, '#2a1a10', FONTE_TXT, 6); ctx.globalAlpha = 1;
-    }
+    if (!tavSub) tavPlacaSala('Taverna');
 }
 
 function tavOuro() {
@@ -146,19 +439,22 @@ function tavOuro() {
 }
 
 // balão de fala (x = ponta do balão, y = base)
-function tavBalao(txt, x, y, a) {
+// limite = x da tela que o balão não pode passar (a borda esquerda do chapéu da prateleira)
+function tavBalao(txt, x, y, a, limite) {
     ctx.save(); ctx.globalAlpha = a;
     ctx.font = '17px ' + FONTE_TXT;
-    const maxW = Math.min(W * 0.38, 150);   // estreito: não cobre o chapéu da prateleira
+    const dir = limite == null ? W - 8 : limite;
+    const maxW = Math.max(90, Math.min(W * 0.38, 150, dir - 8 - 26));   // estreito: não cobre o chapéu da prateleira
     const palavras = trPalavras(tr(txt)), linhas = []; let l = '';   // traduz antes de quebrar (idioma.js)
     for (const p of palavras) { const t = l ? l + trJunta() + p : p; if (ctx.measureText(t).width > maxW && l) { linhas.push(l); l = p; } else l = t; }
     linhas.push(l);
     const w = Math.max(...linhas.map(s => ctx.measureText(s).width)) + 26, h = linhas.length * 21 + 16;
-    let bx = Math.max(8, Math.min(W - w - 8, x - w * 0.8)), by = y - h - 12;   // cresce para a esquerda (longe das prateleiras)
+    const bx = Math.max(8, Math.min(W - w - 8, dir - w, x - w * 0.8)), by = y - h - 12;   // cresce para a esquerda (longe das prateleiras)
+    const cx = Math.max(bx + 16, Math.min(bx + w - 16, x));   // base da ponta sempre dentro do balão
     ctx.fillStyle = '#FBF1D4'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
     rrect(bx, by, w, h, 12); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x - 8, by + h - 1.5); ctx.lineTo(x, y); ctx.lineTo(x + 8, by + h - 1.5); ctx.fillStyle = '#FBF1D4'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - 8, by + h); ctx.lineTo(x, y); ctx.lineTo(x + 8, by + h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 8, by + h - 1.5); ctx.lineTo(x, y); ctx.lineTo(cx + 8, by + h - 1.5); ctx.fillStyle = '#FBF1D4'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 8, by + h); ctx.lineTo(x, y); ctx.lineTo(cx + 8, by + h); ctx.stroke();
     ctx.fillStyle = '#3b2210'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     linhas.forEach((s, i) => ctx.fillText(s, bx + w / 2, by + 8 + 10.5 + i * 21));
     ctx.restore();
@@ -180,6 +476,14 @@ const TAV_CATALOGO = {
         { id: 'embreve', emBreve: true, nome: 'Em breve',
           texto: 'Outros capitães andam perguntando pelo seu navio. Logo eles aparecem por aqui!' }
     ] },
+    mascotes: { titulo: 'Mascotes', itens: Object.keys(MASCOTES).map(id => ({
+        id: id, mascote: id, nome: MASCOTES[id].nome, preco: MASCOTES[id].preco, img: 'barco/' + id + '-1.png', texto: MASCOTES[id].texto })) },
+    armas: { titulo: 'Armas', itens: [
+        { id: 'arpao', arma: 'arpao', nome: ARMAS.arpao.nome, preco: ARMAS.arpao.preco, img: ARMAS.arpao.img,
+          texto: 'A cada ' + ARPAO_CADA + ' segundos, o arpão atravessa o mar e estoura todos os inimigos na linha do mais perto do navio.' },
+        { id: 'embreve', emBreve: true, nome: 'Em breve',
+          texto: 'A morsa está forjando armas novas. Dizem que tem até um canhão de verdade!' }
+    ] },
     runs: { titulo: 'Runs', itens: [
         { id: 'vida', rum: 'vida', nome: RUNS.vida.nome, preco: RUNS.vida.preco,
           texto: 'Um gole e o coração bate mais forte: +1 coração na hora.' },
@@ -199,7 +503,7 @@ for (const k in TAV_CATALOGO) for (const it of TAV_CATALOGO[k].itens) if (it.img
 // o que é seu (navios e capitães). Os clássicos já vêm de graça.
 let tavDono = {};
 try { tavDono = JSON.parse(localStorage.getItem('pirateLoja') || '{}') || {}; } catch (e) { tavDono = {}; }
-function tavTem(cat, id) { return id === 'classico' || !!tavDono[cat + ':' + id]; }
+function tavTem(cat, id) { return id === 'classico' || id === 'gaivota' || !!tavDono[cat + ':' + id]; }   // os clássicos (e a gaivota) já vêm de graça
 function tavSalvaDono() { try { localStorage.setItem('pirateLoja', JSON.stringify(tavDono)); } catch (e) { } }
 
 let tavPag = 0, tavVira = null;     // página aberta e animação de virar { de, para, t }
@@ -223,6 +527,9 @@ function tavLivroGeom() {
 // estado do botão de um item: { txt, pode, feito }
 function tavBotaoEstado(cat, it) {
     if (it.emBreve) return { txt: 'Em breve', pode: false, feito: false };
+    if (it.mascote && !mascoteOk(it.mascote)) return { txt: 'Em breve', pode: false, feito: false };   // mascote sem as imagens ainda
+    if (it.mascote && tavTem(cat, it.id)) return mascoteEquip === it.mascote ? { txt: 'No navio', pode: false, feito: true } : { txt: 'Levar', pode: true, feito: false };   // mascotes: um no navio por vez
+    if (it.arma && tavTem(cat, it.id)) return armaEquip === it.arma ? { txt: 'Equipado', pode: false, feito: true } : { txt: 'Equipar', pode: true, feito: false };   // armas: uma equipada por vez
     if (cat !== 'runs' && tavTem(cat, it.id)) return { txt: 'Adquirido', pode: false, feito: true };
     return { txt: 'Comprar', preco: it.preco, pode: wallet >= it.preco, feito: false };
 }
@@ -259,7 +566,7 @@ function tavPagina(cat, i, G) {
     mg.addColorStop(0, 'rgba(255,235,180,0.9)'); mg.addColorStop(1, 'rgba(200,160,90,0)');
     ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(cx, fy, fr * 1.15, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    if (it.emBreve) {
+    if (it.emBreve || (it.mascote && !mascoteOk(it.mascote))) {   // ainda não chegou: interrogação
         uiTxt('?', cx, fy + 4, fr * 1.1, '#6a4a2a', '#F4E6BC', FONTE_TXT, 6);
     } else if (it.rum) {
         rumDesenhaGarrafa(it.rum, cx, fy + fr * 0.95, fr * 1.9, false);
@@ -308,7 +615,7 @@ function tavPagina(cat, i, G) {
         drawCoin(x0 + w1 + 14 + fsb * 0.45, B.y + B.h / 2, fsb * 0.45);
         uiTxt(String(E.preco), x0 + w1 + 14 + fsb * 0.9 + 6 + w2 / 2, B.y + B.h / 2 + 1, fsb, '#FBEFC8', '#2a1a10', FONTE_NUM, 5);
     } else {
-        uiTxt((E.feito ? '✔ ' : '') + E.txt, B.x + B.w / 2, B.y + B.h / 2 + 1, fsb, '#FBEFC8', '#2a1a10', FONTE_TXT, 5);
+        uiTxt((E.feito ? '✔ ' : '') + tr(E.txt), B.x + B.w / 2, B.y + B.h / 2 + 1, fsb, '#FBEFC8', '#2a1a10', FONTE_TXT, 5);
     }
     ctx.restore();
     // número da página
@@ -401,27 +708,30 @@ function tavVirar(dir) {
 
 function tavCompra(cat, it) {
     const E = tavBotaoEstado(cat, it);
-    if (it.emBreve || E.feito) { sfx('erro'); return; }
+    if (it.emBreve || E.feito || E.txt === 'Em breve') { sfx('erro'); return; }
+    if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); tavAvisa(it.nome + ' equipado!', '#F2C14E'); return; }   // já é sua: só equipa
+    if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); tavAvisa(it.nome + ' vai no navio!', '#F2C14E'); return; }
     if (wallet < it.preco) {
         sfx('erro'); tavAvisa('Ouro insuficiente', '#E25B4A'); tavDiz('Sem ouro, sem negócio, capitão!', true); return;
     }
     wallet -= it.preco; save('pirateGold', wallet);
     if (it.rum) { rumEstoque[it.rum]++; rumSalva(it.rum); tavAvisa('+1 ' + it.nome, '#F2C14E'); }
-    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
+    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
     sfx('compra'); tavDiz('Ótima escolha, capitão!', true);
 }
 
 // arrastar o dedo para o lado vira a página do livro
 let tavArrasto = null;
-window.addEventListener('pointerdown', e => { if (state === 'shop' && tavSub) tavArrasto = { x: e.clientX, y: e.clientY }; });
+// (sem o livro aberto, arrastar troca de sala)
+window.addEventListener('pointerdown', e => { if (state === 'shop') tavArrasto = { x: e.clientX, y: e.clientY }; });
 window.addEventListener('pointerup', e => {
-    if (state !== 'shop' || !tavSub || !tavArrasto) return;
+    if (state !== 'shop' || !tavArrasto) return;
     const dx = e.clientX - tavArrasto.x, dy = e.clientY - tavArrasto.y;
     tavArrasto = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) tavVirar(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (tavSub) tavVirar(dx < 0 ? 1 : -1); else tavIrSala(dx < 0 ? 1 : -1); }
 });
 
-function tavDiz(txt, acena) { tavFala = txt; tavFalaT = 3; if (acena) tavAceno = 1.1; }
+function tavDiz(txt, acena) { tavFala = txt; tavFalaT = 3; tavFalaSala = tavSala; if (acena) tavAceno = 1.1; }
 function tavAvisa(txt, cor) { tavAviso = { txt: txt, t: 0, cor: cor }; }
 
 // ---------- toques ----------
@@ -435,15 +745,37 @@ function tavTap(x, y) {
         if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { tavSub = null; sfx('toque'); }
         return;
     }
-    if (Math.hypot(x - (W - 34), y - 40) < 30) { state = 'menu'; sfx('toque'); return; }
+    if (Math.hypot(x - (W - 34), y - 40) < 30) { trocaTela('menu', 'iris', null, { focoNovo: focoIlha('shop') }); sfx('toque'); sfx('portaTavernaFecha'); return; }   // bolinha abre de volta na ilha da Taverna (transicao.js)
+    if (tavDesliza) return;
+    const S = tavSetas();
+    if (Math.hypot(x - S.esq.x, y - S.esq.y) < S.esq.r + 14) { tavIrSala(-1); return; }
+    if (Math.hypot(x - S.dir.x, y - S.dir.y) < S.dir.r + 14) { tavIrSala(1); return; }
+    if (tavSala !== 0) {                // salas vizinhas: itens à venda abrem o livro; tocar no vendedor faz ele falar
+        for (const a of TAV_SALAS[tavSala].alvos || []) {
+            const R = tavSalaAlvoRect(a);
+            if (R && inRect(x, y, { x: R.x, y: R.y - 10, w: R.w, h: R.h + 40 })) { tavSub = a.cat; tavPag = 0; tavVira = null; sfx('livroAbre'); return; }
+        }
+        for (const e of TAV_SALAS[tavSala].enfeites || []) {   // bicho de enfeite: o vendedor avisa que não vende
+            const R = tavSalaEnfeiteRect(e);
+            if (R && inRect(x, y, R)) { if (e.muda) { tavCamaleaoTroca(); sfx('toque'); return; } tavDiz(TAV_NAO_VENDE); sfx('erro'); return; }
+        }
+        const r = tavVendedorRect(tavSala), v = r && TAV_SALAS[tavSala].vendedor;
+        if (r && inRect(x, y, r)) {
+            let f; do { f = v.falas[Math.floor(Math.random() * v.falas.length)]; } while (f === tavFala && v.falas.length > 1);
+            tavDiz(f); sfx(v.som && typeof Som !== 'undefined' && Som.temAmostra(v.som) ? v.som : 'boing');   // murmúrio do vendedor (sem o arquivo: boing)
+        }
+        return;
+    }
     const A = tavAlvos();
     for (const k of ['navios', 'capitaes', 'runs']) {
         if (inRect(x, y, A[k])) { tavSub = k; tavPag = 0; tavVira = null; sfx('livroAbre'); return; }
     }
+    // tocou num enfeite: o polvo avisa que não vende
+    for (const e of TAV_ENFEITES) { const r = tavEnfeiteRect(e); if (r && inRect(x, y, r)) { tavDiz(TAV_NAO_VENDE); sfx('erro'); return; } }
     // tocou no polvo: ele fala outra coisa
     const p = tavTx(TAV.polvo.x, TAV.polvo.y), w = TAV.polvo.w * p.k;
     if (Math.abs(x - p.x) < w / 2 && y < p.y && y > p.y - w * 0.75) {
         let f; do { f = TAV_FALAS[Math.floor(Math.random() * TAV_FALAS.length)]; } while (f === tavFala && TAV_FALAS.length > 1);
-        tavDiz(f); sfx('boing');
+        tavDiz(f); sfx(typeof Som !== 'undefined' && Som.temAmostra('polvoFala') ? 'polvoFala' : 'boing');   // polvo fala (sem o arquivo: boing)
     }
 }

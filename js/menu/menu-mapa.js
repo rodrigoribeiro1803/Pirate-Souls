@@ -7,7 +7,7 @@
 // ============================================================
 
 // onde cada ilha fica no mapa (pixels da imagem do mapa 756x1344) e a largura dela nessa mesma escala
-// -> para mudar, abra com ?ajustar e arraste as ilhas
+// -> para mudar de lugar, edite mx/my aqui
 const MAPA_ILHAS = {
     play:     { mx: 252, my: 560,  mw: 268, nome: 'Jogar',   img: 'ilha-jogar.png' },
     shop:     { mx: 505, my: 795,  mw: 268, nome: 'Taverna', img: 'ilha-taverna.png' },
@@ -383,9 +383,7 @@ function mapaEtiqueta(x, y, w, h) {                     // plaquinha de pergamin
     ctx.restore();
 }
 // posição da faixa: dx, dy = deslocamento (em pixels da imagem do mapa) a partir do lugar padrão, logo abaixo do logo
-// -> para mudar, use o modo ajuste (?ajustar) e arraste a faixa
 const MAPA_STATS = { dx: 0, dy: -12 };
-let mapaStatsRect = null;
 // coroa dourada = recorde (se existir assets/images/interface/icone-recorde.png, usa a imagem)
 const recordeImg = new Image(); recordeImg.src = 'assets/images/interface/icone-recorde.png';
 function mapaCoroa(x, y, s) {
@@ -448,7 +446,6 @@ function mapMenuStats() {
 
     // botão das conquistas no meio (conquistas.js)
     conqDesenhaBotao(cxF, y, r);
-    mapaStatsRect = { x: x1, y: y - r, w: x2 + w2 - x1, h: r * 2 };
 }
 
 // ---------- chamadas usadas pelo game.js ----------
@@ -463,11 +460,9 @@ function mapMenuDraw() {
     for (const k of ['play', 'shop', 'settings']) mapaIlha(k);
     mapaLogo();
     mapMenuStats();
-    if (MAPA_AJUSTAR) mapaDesenhaAjuste();
 }
 // toque: devolve 'play' | 'shop' | 'settings' | null
 function mapMenuHit(x, y) {
-    if (MAPA_AJUSTAR) return null;   // no modo ajuste, tocar não abre nada
     for (const k of ['play', 'shop', 'settings']) {
         const r = mapaPos(k);
         if (x > r.x - r.w / 2 - 8 && x < r.x + r.w / 2 + 8 && y > r.y - r.h / 2 && y < r.y + r.h / 2 + 34) return k;
@@ -475,51 +470,3 @@ function mapMenuHit(x, y) {
     return null;
 }
 
-
-// ============================================================
-// MODO AJUSTE: abra o jogo com  ?ajustar  no final do endereço (ex.: .../index.html?ajustar)
-// Arraste cada ilha com o dedo até o lugar certo; os números aparecem na tela.
-// Tire um print e mande para mim, ou copie os números para MAPA_ILHAS.
-// ============================================================
-const MAPA_AJUSTAR = /[?&]ajustar/.test(location.search);
-let mapaArrasta = null;
-if (MAPA_AJUSTAR) {
-    const canvas = document.getElementById('game');
-    canvas.addEventListener('pointerdown', e => {
-        if (state !== 'menu') return;
-        const R = mapaStatsRect;
-        if (R && e.clientX > R.x - 10 && e.clientX < R.x + R.w + 10 && e.clientY > R.y - 10 && e.clientY < R.y + R.h + 10) {
-            mapaArrasta = { k: 'stats', x: e.clientX, y: e.clientY }; return;   // a faixa de ouro / conquistas / recorde
-        }
-        const k = mapaIlhaEm(e.clientX, e.clientY);
-        if (k) mapaArrasta = { k: k, x: e.clientX, y: e.clientY };
-    });
-    canvas.addEventListener('pointermove', e => {
-        if (!mapaArrasta) return;
-        const d = mapaArrasta.k === 'stats' ? { get mx() { return MAPA_STATS.dx; }, set mx(v) { MAPA_STATS.dx = v; }, get my() { return MAPA_STATS.dy; }, set my(v) { MAPA_STATS.dy = v; } } : MAPA_ILHAS[mapaArrasta.k];
-        const kk = mapaTx(0, 0).k;
-        d.mx += (e.clientX - mapaArrasta.x) / kk; d.my += (e.clientY - mapaArrasta.y) / kk;
-        mapaArrasta.x = e.clientX; mapaArrasta.y = e.clientY;
-    });
-    const solta = () => { mapaArrasta = null; };
-    canvas.addEventListener('pointerup', solta); canvas.addEventListener('pointercancel', solta);
-}
-function mapaIlhaEm(x, y) {
-    for (const k of ['play', 'shop', 'settings']) {
-        const r = mapaPos(k);
-        if (x > r.x - r.w / 2 && x < r.x + r.w / 2 && y > r.y - r.h / 2 && y < r.y + r.h / 2 + 50) return k;
-    }
-    return null;
-}
-function mapaDesenhaAjuste() {
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, H - 88, W, 88);
-    ctx.fillStyle = '#fff'; ctx.font = '12px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('AJUSTAR: arraste as ilhas e a faixa.  tela ' + W + 'x' + H, 8, H - 72);
-    ctx.fillText('faixa: dx ' + Math.round(MAPA_STATS.dx) + '  dy ' + Math.round(MAPA_STATS.dy), 8, H - 56);
-    let y = H - 40;
-    for (const k of ['play', 'shop', 'settings']) {
-        const d = MAPA_ILHAS[k]; ctx.fillText(k + ': mx ' + Math.round(d.mx) + '  my ' + Math.round(d.my), 8, y); y += 14;
-    }
-    ctx.restore();
-}

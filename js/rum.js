@@ -12,10 +12,10 @@
 
 // ---------- Ajustes (mexa aqui para equilibrar) ----------
 const RUNS = {
-    vida:  { nome: 'Rum de Vida',  efeito: '+1 coração',          preco: 150, cor: '#B3261E', cor2: '#E25B4A', simbolo: 'coracao' },
-    tempo: { nome: 'Rum de Tempo', efeito: '8 s em câmera lenta', preco: 200, cor: '#1F4E8C', cor2: '#4F8BD6', simbolo: 'ampulheta' },
-    ouro:  { nome: 'Rum de Ouro',  efeito: '20 s de ouro x2',     preco: 250, cor: '#B9801A', cor2: '#F2C14E', simbolo: 'moeda' },
-    vigor: { nome: 'Rum de Vigor', efeito: '12 s de raios em cadeia', preco: 300, cor: '#1E7A2E', cor2: '#5BD06A', simbolo: 'raio' }
+    vida:  { nome: 'Rum de Vida',  preco: 150, cor: '#B3261E', cor2: '#E25B4A', simbolo: 'coracao' },
+    tempo: { nome: 'Rum de Tempo', preco: 200, cor: '#1F4E8C', cor2: '#4F8BD6', simbolo: 'ampulheta' },
+    ouro:  { nome: 'Rum de Ouro',  preco: 250, cor: '#B9801A', cor2: '#F2C14E', simbolo: 'moeda' },
+    vigor: { nome: 'Rum de Vigor', preco: 300, cor: '#1E7A2E', cor2: '#5BD06A', simbolo: 'raio' }
 };
 const RUM_VIDA_MAX = 4;         // com o Rum de Vida dá para ficar com até 4 corações
 const RUM_ORDEM = ['vida', 'tempo', 'ouro', 'vigor'];
@@ -45,8 +45,12 @@ function rumReset() { rumUsado = {}; rumTempoT = 0; rumOuroT = 0; rumVigorT = 0;
 // chamado pelo loop do game.js com o tempo real; devolve o tempo que o jogo deve andar
 function rumTick(dt) {
     if (state !== 'play' || paused || over) return dt;
+    const tempoAntes = rumTempoT;
     rumTempoT = Math.max(0, rumTempoT - dt);
+    if (tempoAntes > 0 && rumTempoT === 0) sfx('camaraLentaFim');   // acabou a câmera lenta
+    const ouroAntes = rumOuroT;
     rumOuroT = Math.max(0, rumOuroT - dt);
+    if (ouroAntes > 0 && rumOuroT === 0) sfx('modoOuroFim');   // acabou o Rum de Ouro
     rumVigorT = Math.max(0, rumVigorT - dt);
     rumRaiosTick(dt);
     if (rumGole) { rumGole.t += dt; if (rumGole.t > 1.1) rumGole = null; }
@@ -248,13 +252,13 @@ function rumBebe(t) {
     rumUsado[t] = true;
     rumGole = { tipo: t, t: 0 };
     sfx('gole');
-    setTimeout(() => sfx('hic'), 650);
     capReact('comemorando', 0.9);
     if (t === 'vida') {
         lives = Math.min(RUM_VIDA_MAX, lives + 1);
         floaters.push({ x: W - 60, y: 70, t: 0, text: '+1 ♥', col: '#E25B4A' });
     } else if (t === 'tempo') {
         rumTempoT = RUM_TEMPO_DUR;
+        sfx('camaraLenta');
         floaters.push({ x: W / 2, y: H * 0.3, t: 0, text: 'Câmera lenta!', col: '#8FC1FF' });
     } else if (t === 'ouro') {
         rumOuroT = RUM_OURO_DUR;

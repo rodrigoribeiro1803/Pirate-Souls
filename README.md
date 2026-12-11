@@ -8,7 +8,6 @@ Para jogar no PC: abra o `index.html` no navegador.
 
 - `index.html?boss=sereia` → chefe logo no começo (`sereia`, `fantasma`, `caranguejo`, `tubarao`, `kraken`, `baleia`, `tartaruga`)
 - `index.html?treino` → tela de Treino dos símbolos (grava os seus desenhos)
-- `index.html?ouro=5000` → define o seu ouro (**tirar antes de publicar**: fica no começo do `game.js`)
 
 ## Onde fica cada coisa
 
@@ -21,16 +20,18 @@ Pirate-Souls/
 ├── js/
 │   ├── idioma.js           → os 6 idiomas (tabela de traduções + bandeirinhas)
 │   ├── game.js             → o coração do jogo: loop, barco, capitão, canhão, baú, inimigos, vidas, pontos, telas
-│   ├── conves.js           → enfeites do convés: bandeira no mastro, rolo de corda, gaivota
+│   ├── conves.js           → enfeites do convés: bandeira no mastro, rolo de corda e o mascote (gaivota ou o comprado na taverna)
 │   ├── simbolos.js         → reconhecimento dos símbolos desenhados com o dedo
 │   ├── simbolos-treino.js  → os seus desenhos gravados no Treino (modelos extras do reconhecimento)
 │   ├── treino.js           → tela de Treino
 │   ├── som.js              → músicas e efeitos (sons de código + arquivos .mp3)
 │   ├── modo-ouro.js        → moeda de ouro (C) que dá ouro em dobro por um tempo
 │   ├── rum.js              → os Runs (Vida, Tempo, Ouro, Vigor) usados durante a partida
+│   ├── arsenal.js          → armas do Arsenal (uma equipada por vez; agem sozinhas na partida)
+│   ├── transicao.js        → transições de tela: bolinha com zoom (ilhas do mapa), vigia de latão (jogar de novo), esmaecer (painéis)
 │   ├── menu/
 │   │   ├── menu-mapa.js    → menu em forma de mapa do tesouro
-│   │   ├── taverna.js      → Taverna do polvo: prateleiras e livro de vendas
+│   │   ├── taverna.js      → Taverna: 3 salas (Mascotes ⟵ Taverna do polvo ⟶ Arsenal da morsa) e livro de vendas
 │   │   └── conquistas.js   → medalhas (Façanhas no Mar) e o Livro dos Chefes
 │   ├── chefes/
 │   │   ├── chefes.js       → base dos chefes + Sereia, Capitão Fantasma, Caranguejo e Tubarão
@@ -41,18 +42,18 @@ Pirate-Souls/
 │       └── fundo-*.js      → fundos animados (mar de dia + um para cada chefe)
 │
 └── assets/
-    ├── audio/          → musica-menu / musica-jogo / musica-chefe
+    ├── audio/          → musica-menu / musica-jogo / musica-chefe + ambiente-mapa / ambiente-taverna / ambiente-arsenal / ambiente-mascotes / ambiente-mar (som ambiente em loop)
     │   └── sfx/        → efeitos (o nome do arquivo = nome do som no código)
     ├── fonts/          → fontes piratas (.woff2)
     ├── icones-app/     → ícone do app (aba do navegador / tela inicial do celular)
     └── images/
         ├── barco/      → convés, canhão (canhao-1..5), baú (bau-1..4), bala, explosão, mar da frente, bandeira, gaivota
-        ├── capitao/    → quadros do capitão (capitao-<pose>-<n>) e o retrato da taverna (capitao-parado1)
+        ├── capitao/    → quadros do capitão (capitao-<pose>-<n>) e o retrato da taverna (capitao-parado1, sem hífen)
         ├── inimigos/   → barril
         ├── simbolos/   → plaquinhas dos símbolos
         ├── interface/  → logo, pergaminho, corações, moedas, ícones
         ├── menu/       → mapa, ilhas, criaturas do mapa
-        ├── taverna/    → fundo, polvo, prateleiras, garrafas de rum
+        ├── taverna/    → fundos das 3 salas, polvo, morsa, orangotango, prateleiras, rum, arpão, gaiola e camaleão
         ├── conquistas/ → medalhas, moldura, livro
         ├── fundos/     → imagens dos fundos (base, nuvens, peças que se mexem...)
         └── chefes/     → uma pasta por chefe (sereia, fantasma, caranguejo, tubarao, kraken, baleia, tartaruga)
@@ -62,7 +63,11 @@ Pirate-Souls/
 
 - **Arte nova** → vai na pasta do assunto (ex.: arte de um chefe novo → `assets/images/chefes/<chefe>/`).
 - **Chefe novo** → código em `js/chefes/`, fundo em `js/fundos/` e adicionar o `<script>` no `index.html`.
-- **Som novo** → `assets/audio/sfx/<nome>.mp3`; ele toca sozinho no lugar do som de código com o mesmo nome.
+- **Som novo** → `assets/audio/sfx/<nome>.mp3` (só .mp3); ele toca no lugar do som de código com o mesmo nome. Som que não existe no código precisa de uma entrada vazia `nome: () => { },` no objeto `S` do `som.js`.
+- **Som ambiente** → `assets/audio/ambiente-<lugar>.mp3` (mapa, taverna, arsenal, mascotes, mar). Sala da taverna sem arquivo próprio usa o `ambiente-taverna`. Toca em loop por baixo da música; nas lutas contra chefes toca o `ambiente-mar`.
+- **Mascote novo** → entrada no `MASCOTES` do `js/conves.js` (nome, preço, texto) + `assets/images/barco/<id>-1.png` (normal) e `<id>-2.png` (susto), olhando para a direita e com o mesmo enquadramento nas duas. `pe` = onde ficam os pés na largura (0 a 1) e `esc` = tamanho (1 = gaivota). Sem as duas imagens ele aparece como "Em breve". Som opcional: `assets/audio/sfx/<id>.mp3`.
+- **Salas da taverna** → tudo no `TAV_SALAS` do `taverna.js`: `vendedor` (imagens, posição, falas, `som`), `alvos` (o que abre o livro, com placa) e `enfeites` (bichos que não estão à venda, como o camaleão). Posições em pixels do fundo (756×1344).
+- **Trocar de tela** → use `trocaTela('menu', 'iris' | 'escotilha' | 'fade')` (transicao.js) em vez de `state = ...`, para ter a animação.
 - **Não redimensione** as imagens dos chefes, do capitão, do canhão e do baú: o código usa o tamanho delas em pixels para alinhar as partes.
 - `game.js` tem que ser sempre o último script do `index.html`, e o `idioma.js` o primeiro.
 - **Texto novo** → escreva em português no código normalmente e acrescente a tradução na tabela do `js/idioma.js` (frase que não estiver na tabela aparece em português).

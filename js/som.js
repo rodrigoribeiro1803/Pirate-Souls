@@ -1,14 +1,14 @@
 // ============================================================
 // SONS DO JOGO (carrega antes do chefes.js e do game.js)
-// Todos os efeitos são "fabricados" na hora pelo navegador (sem arquivos de áudio),
-// no estilo dos desenhos animados dos anos 1930: boings, apito de êmbolo, xilofone,
-// trombone triste, tuba, prato de orquestra...
+// Cada efeito toca o arquivo assets/audio/sfx/<nome>.mp3 se ele existir; senão, toca o som
+// "fabricado" aqui no código, no estilo dos desenhos animados dos anos 1930: boings, apito de
+// êmbolo, xilofone, trombone triste, tuba, prato de orquestra...
 //
 // Música: coloque os arquivos em  assets/audio/
 //     musica-menu.mp3   (mapa / menu)
 //     musica-jogo.mp3   (partida normal)
 //     musica-chefe.mp3  (luta contra chefe)
-// (também aceita .m4a, .ogg ou .wav). Se o arquivo não existir, fica só o efeito sonoro.
+// Se o arquivo não existir, fica só o efeito sonoro.
 //
 // Uso:  Som.tocar('estouro')   Som.musica('jogo')   Som.destravar()
 // ============================================================
@@ -16,9 +16,10 @@ const Som = (() => {
     const VOL_EFEITOS = 0.9;
     const VOL_MUSICA = 0.5;
     const PASTA = 'assets/audio/';
-    const EXT = ['mp3', 'm4a', 'ogg', 'wav'];
+    const EXT = ['mp3'];          // formatos aceitos (todos os arquivos do jogo são .mp3; outro formato a mais = um pedido a mais ao servidor)
 
-    let ac = null, saida = null, bus = null, busMusica = null;
+    const VOL_AMBIENTE = 0.2;     // volume dos sons ambiente (taverna, mapa, mar): 0 = mudo, 1 = máximo (baixinho para não cobrir a música)
+    let ac = null, saida = null, bus = null, busMusica = null, busAmb = null;
     let destravado = false;
     const ultimo = {};                 // controle para não repetir o mesmo som rápido demais
 
@@ -33,6 +34,7 @@ const Som = (() => {
         saida.connect(ac.destination);
         bus = ac.createGain(); bus.gain.value = VOL_EFEITOS; bus.connect(saida);
         busMusica = ac.createGain(); busMusica.gain.value = VOL_MUSICA; busMusica.connect(saida);
+        busAmb = ac.createGain(); busAmb.gain.value = VOL_AMBIENTE; busAmb.connect(saida);
         return ac;
     }
     const ligado = () => (typeof soundOn === 'undefined') || soundOn;
@@ -122,27 +124,13 @@ const Som = (() => {
         },
         pausa: (c, o, t) => { tom(c, o, t, { type: 'triangle', f: [700, 330], dur: 0.16, vol: 0.3 }); S.toque(c, o, t); },
         volta: (c, o, t) => { tom(c, o, t, { type: 'triangle', f: [330, 740], dur: 0.16, vol: 0.3 }); },
-        jogar: (c, o, t) => {                    // apito de êmbolo para cima + "tá-dá!"
-            S.apito(c, o, t);
-            xilofone(c, o, t + 0.34, 79, 0.3, 0.3); xilofone(c, o, t + 0.46, 84, 0.34, 0.5);
-        },
         apito: (c, o, t) => tom(c, o, t, { type: 'sine', f: [420, 1900], dur: 0.36, vol: 0.2, vib: [11, 40], lp: 3000 }),
         apitoBaixo: (c, o, t) => tom(c, o, t, { type: 'sine', f: [1700, 380], dur: 0.45, vol: 0.2, vib: [11, 40], lp: 3000 }),
         boing: (c, o, t) => {
             tom(c, o, t, { type: 'triangle', f: [150, 520, 130], dur: 0.38, vol: 0.34, vib: [26, 22], lp: 1800 });
             tom(c, o, t, { type: 'sine', f: [300, 1040, 260], dur: 0.38, vol: 0.12, vib: [26, 30] });
         },
-        // tiro
-        pavio: (c, o, t) => {                    // chiado do pavio queimando (estala e chia)
-            for (let i = 0; i < 7; i++) ruido(c, o, t + i * 0.02, { tipo: 'highpass', f: [3500 + Math.random() * 3000], dur: 0.04, vol: 0.1 + Math.random() * 0.08, q: 0.8 });
-        },
-        canhao: (c, o, t) => {                   // "BUM!" de desenho animado
-            tom(c, o, t, { type: 'sine', f: [170, 38], dur: 0.45, vol: 0.55, a: 0.004 });
-            tom(c, o, t, { type: 'triangle', f: [420, 90], dur: 0.25, vol: 0.25, a: 0.003 });
-            ruido(c, o, t, { tipo: 'lowpass', f: [2600, 120], dur: 0.4, vol: 0.4, q: 0.7 });
-            tom(c, o, t + 0.02, { type: 'sine', f: [900, 250], dur: 0.12, vol: 0.12 });
-        },
-        balaVoo: (c, o, t) => tom(c, o, t, { type: 'sine', f: [500, 1500], dur: 0.3, vol: 0.12, vib: [14, 30], lp: 2500 }),
+        // inimigos estourando
         estouro: (c, o, t) => {                  // barril: estalo de madeira + "plinc" de xilofone
             ruido(c, o, t, { f: [1400], dur: 0.09, vol: 0.55, q: 0.8 });
             ruido(c, o, t, { tipo: 'lowpass', f: [900, 200], dur: 0.18, vol: 0.35 });
@@ -163,6 +151,16 @@ const Som = (() => {
             tom(c, o, t + 0.07, { type: 'sine', f: [3520], dur: 0.15, vol: 0.05 });
         },
         // taverna e runs
+        polvoFala: () => { },                    // polvo da taverna falando: só toca se existir assets/audio/sfx/polvoFala.mp3 (senão o taverna.js toca o boing)
+        morsaFala: () => { },                    // morsa do Arsenal resmungando ao ser tocada: só toca se existir assets/audio/sfx/morsaFala.mp3 (senão boing)
+        orangotangoFala: () => { },              // orangotango dos Mascotes ao ser tocado: só toca se existir assets/audio/sfx/orangotangoFala.mp3 (senão boing)
+        modoOuroFim: () => { },                  // acabou o Modo Ouro / Rum de Ouro: só toca se existir assets/audio/sfx/modoOuroFim.mp3
+        camaraLenta: () => { },                  // Rum de Tempo começou: só toca se existir assets/audio/sfx/camaraLenta.mp3
+        camaraLentaFim: () => { },               // Rum de Tempo acabou: só toca se existir assets/audio/sfx/camaraLentaFim.mp3
+        inimigoAgua: () => { },                  // barril novo aparecendo (baixinho, toca muito): só toca se existir assets/audio/sfx/inimigoAgua.mp3
+        medalha: () => { },                      // conquista desbloqueada: só toca se existir assets/audio/sfx/medalha.mp3 (senão 3 moedas)
+        gaivota: () => { },                      // gaivota do convés abrindo as asas: só toca se existir assets/audio/sfx/gaivota.mp3
+        rato: () => { }, papagaio: () => { }, macaco: () => { }, arara: () => { }, coruja: () => { }, tucano: () => { }, gato: () => { }, cachorro: () => { },   // outros mascotes do convés (assets/audio/sfx/<nome>.mp3)
         compra: (c, o, t) => {                   // caixa registradora: "plim-plim" + moedas
             xilofone(c, o, t, 84, 0.3, 0.3); xilofone(c, o, t + 0.09, 91, 0.3, 0.5);
             S.moeda(c, o, t + 0.16);
@@ -174,7 +172,10 @@ const Som = (() => {
             ruido(c, o, t, { f: [4000, 1200], dur: 0.18, vol: 0.28, q: 1.5 });
             tom(c, o, t, { type: 'sawtooth', f: [1400, 300], dur: 0.14, vol: 0.12, lp: 3500 });
         },
-        hic: (c, o, t) => tom(c, o, t, { type: 'triangle', f: [500, 1100, 700], dur: 0.16, vol: 0.25, lp: 2500 }),
+        arpao: (c, o, t) => {                    // arpão cortando o ar (usa assets/audio/sfx/arpao.mp3 se existir)
+            ruido(c, o, t, { f: [500, 2600, 900], dur: 0.42, vol: 0.26, q: 1.2, a: 0.05 });
+            tom(c, o, t, { type: 'triangle', f: [240, 110], dur: 0.1, vol: 0.18 });
+        },
         // dano e fim
         vida: (c, o, t) => {                     // perdeu uma vida: "bonk" + "uóóó" de trombone
             tom(c, o, t, { type: 'triangle', f: [220, 70], dur: 0.16, vol: 0.5 });
@@ -323,6 +324,21 @@ const Som = (() => {
             tom(c, o, t + 0.25, { type: 'sine', f: [nota(69)], dur: 0.9, vol: 0.09, a: 0.05 });
             tom(c, o, t + 0.25, { type: 'sine', f: [nota(76)], dur: 0.9, vol: 0.06, a: 0.08 });
         },
+        // transições de tela (transicao.js)
+        transicaoAbre: () => { },                // 'fade' abrindo um painel por cima do mapa: só toca se existir assets/audio/sfx/transicaoAbre.mp3
+        zarpar: () => { },                       // mapa -> partida (junto com a escotilha): só toca se existir assets/audio/sfx/zarpar.mp3
+        portaTaverna: () => { },                 // mapa -> taverna (junto com a onda): só toca se existir assets/audio/sfx/portaTaverna.mp3
+        portaTavernaFecha: () => { },            // taverna -> mapa (junto com a onda): só toca se existir assets/audio/sfx/portaTavernaFecha.mp3
+        voltaMapa: () => { },                    // fim de jogo / pausa -> mapa (junto com a escotilha): só toca se existir assets/audio/sfx/voltaMapa.mp3
+        entraChefe: () => { },                   // 'Algo se aproxima...' (no lugar do chefeAviso): só toca se existir assets/audio/sfx/entraChefe.mp3
+        transicaoFecha: () => { },               // 'fade' fechando o painel e voltando ao mapa: só toca se existir assets/audio/sfx/transicaoFecha.mp3
+        escotilha: (c, o, t) => {                // vigia de latão: rangido + "CLANC" fechando, rangido abrindo
+            tom(c, o, t, { type: 'sawtooth', f: [90, 150, 80], dur: 0.38, vol: 0.1, lp: 650, vib: [19, 14] });
+            tom(c, o, t + 0.4, { type: 'square', f: [210, 120], dur: 0.12, vol: 0.2, lp: 1400 });
+            tom(c, o, t + 0.4, { type: 'triangle', f: [1250, 1180], dur: 0.45, vol: 0.09, a: 0.002 });
+            ruido(c, o, t + 0.4, { tipo: 'lowpass', f: [1500, 200], dur: 0.15, vol: 0.3 });
+            tom(c, o, t + 0.62, { type: 'sawtooth', f: [80, 130], dur: 0.4, vol: 0.08, lp: 600, vib: [22, 12] });
+        },
         folha: (c, o, t) => {                    // virar a página: "fssh" de papel
             ruido(c, o, t, { tipo: 'bandpass', f: [900, 4200, 1800], dur: 0.28, vol: 0.22, q: 0.7 });
             ruido(c, o, t + 0.2, { tipo: 'lowpass', f: [800], dur: 0.06, vol: 0.12 });
@@ -336,7 +352,7 @@ const Som = (() => {
     };
 
     // ---------- efeitos gravados (opcional) ----------
-    // Se existir  assets/audio/sfx/<nome>.mp3  (ou .ogg/.wav/.m4a), ele toca no lugar do som de código.
+    // Se existir  assets/audio/sfx/<nome>.mp3, ele toca no lugar do som de código.
     const amostras = {};        // nome -> AudioBuffer | 'nao'
     function carregarAmostra(nome, c) {
         if (amostras[nome] !== undefined) return;
@@ -364,10 +380,9 @@ const Som = (() => {
     // ---------- vibração ----------
     // Android: navigator.vibrate. iPhone: o Safari não tem vibração "oficial", mas um interruptor
     // invisível (<input switch>) dá um toque háptico quando é tocado por um gesto do usuário (iOS 17.4+).
-    let vibraOn = true, ioLabel = null;
+    let ioLabel = null;
     const VIBRA = { toque: 12, estouro: 20, concha: 26, bolha: 22, cocoRacha: 18, cocoEstoura: 26, chefeDano: 28, vida: 70, pocaoSplash: 40, vitoriaVoz: 60, fimDeJogoVoz: 90, fimDeJogo: 90, vitoria: 60 };
     function vibrar(ms) {
-        if (!vibraOn) return;
         try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch (e) { }
         try {
             if (!ioLabel) {
@@ -379,7 +394,6 @@ const Som = (() => {
             ioLabel.click();
         } catch (e) { }
     }
-    function ligarVibracao(v) { vibraOn = !!v; }
 
     // ---------- tocar ----------
     function tocar(nome, opc) {
@@ -412,11 +426,10 @@ const Som = (() => {
         tom(c, bus, agora + 0.07, { type: 'square', f: [1760 * k], dur: 0.2, vol: 0.1, a: 0.002, lp: 5000 });
     }
 
-    // iPhone: o áudio só liga depois do primeiro toque na tela
     // iPhone: o áudio só liga depois de um toque "de verdade" (soltar o dedo), e o botão lateral de
-    // silenciar também cala o Web Audio. Os dois truques abaixo resolvem isso.
-    // iPhone: cada faixa de música só pode tocar depois de ter sido "ligada" por um toque seu.
-    // Então, no primeiro toque, ligamos as três (mudas) e pausamos as que não são a atual.
+    // silenciar também cala o Web Audio. Os dois truques do destravar() resolvem isso.
+    // E cada faixa de música só pode tocar depois de ter sido "ligada" por um toque:
+    // no primeiro toque, ligamos as três (mudas) e pausamos as que não são a atual.
     let faixasLiberadas = false;
     function liberarFaixas() {
         if (faixasLiberadas || !ac) return;
@@ -461,7 +474,11 @@ const Som = (() => {
     // tenta destravar em qualquer toque/clique até funcionar (o iPhone aceita ao soltar o dedo)
     ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!destravado || (ac && ac.state !== 'running')) { destravado = false; destravar(); } }, { passive: true }));
     // ao voltar para o app, o iOS pode ter suspendido o áudio
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => { }); });
+    // e o som ambiente não fica tocando com o jogo minimizado (a música o game.js já abaixa)
+    document.addEventListener('visibilitychange', () => {
+        if (busAmb) busAmb.gain.value = document.hidden ? 0 : VOL_AMBIENTE;
+        if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => { });
+    });
 
     // ---------- música (arquivos que você traz) ----------
     const faixas = {};         // nome -> { el, no, falhou, ext }
@@ -586,27 +603,55 @@ const Som = (() => {
         musica(querendo, true);
     }
 
-    // ---------- para testar sem ouvir: renderiza um som e mede ----------
-    function medir(nome, seg) {
-        const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-        const oc = new OC(1, 44100 * (seg || 2), 44100);
-        const mix = oc.createGain(); mix.connect(oc.destination);
-        S[nome](oc, mix, 0.01);
-        return oc.startRendering().then(buf => {
-            const d = buf.getChannelData(0); let pico = 0, soma = 0, ult = 0;
-            for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pico) pico = a; soma += d[i] * d[i]; if (a > 0.01) ult = i; }
-            return { nome, pico: +pico.toFixed(3), rms: +Math.sqrt(soma / d.length).toFixed(4), fim: +(ult / 44100).toFixed(2) };
-        });
+    // ---------- som ambiente (arquivos que você traz) ----------
+    // assets/audio/ambiente-<nome>.mp3 toca em loop, baixinho, por baixo da música (troca suave entre telas).
+    // Nomes usados pelo game.js: mapa, taverna, arsenal, mascotes e mar (o mar também toca nos chefes).
+    // Se o arquivo não existir, simplesmente não toca nada.
+    const ambs = {};               // nome -> AudioBuffer | 'carregando' | 'nao'
+    let ambTocando = null, ambNo = null;
+    function carregaAmbiente(nome, c) {
+        if (ambs[nome] !== undefined) return;
+        ambs[nome] = 'carregando';
+        (async () => {
+            for (const ext of EXT) {
+                try {
+                    const r = await fetch(PASTA + 'ambiente-' + nome + '.' + ext);
+                    if (!r.ok) continue;
+                    ambs[nome] = await c.decodeAudioData(await r.arrayBuffer());
+                    return;
+                } catch (e) { }
+            }
+            ambs[nome] = 'nao';
+        })();
+    }
+    // nomes: um nome ou uma lista em ordem de preferência (ex.: ['taverna', 'mar']): toca o 1º que existir
+    function ambiente(nomes) {
+        if (!destravado || !ac) return;
+        const lista = !nomes ? [] : Array.isArray(nomes) ? nomes : [nomes];
+        let alvo = null;
+        if (ligado()) for (const n of lista) {
+            carregaAmbiente(n, ac);
+            if (ambs[n] === 'carregando') return;      // espera carregar antes de decidir
+            if (ambs[n] !== 'nao') { alvo = n; break; }
+        }
+        if (alvo === ambTocando) return;
+        const t = ac.currentTime;
+        if (ambNo) {                                   // a antiga some devagar
+            const v = ambNo;
+            v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 1.2);
+            try { v.src.stop(t + 1.3); } catch (e) { }
+        }
+        ambNo = null; ambTocando = alvo;
+        if (!alvo) return;
+        const b = ambs[alvo], src = ac.createBufferSource(); src.buffer = b; src.loop = true;
+        const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.5);
+        src.connect(g); g.connect(busAmb); src.start(t, Math.random() * b.duration);   // começa num ponto qualquer
+        ambNo = { src: src, g: g };
     }
 
     // carrega de uma vez todos os efeitos gravados (assim o primeiro toque já usa o arquivo)
     function precarregar() { const c = criar(); if (c) Object.keys(S).forEach(n => carregarAmostra(n, c)); }
-    // duração (s) de um efeito: do arquivo gravado, ou uma estimativa do som de código
-    function duracao(nome) { const b = amostras[nome]; return (b && b !== 'nao') ? b.duration : (nome === 'fimDeJogo' ? 2.4 : 0.5); }
-
     function temAmostra(nome) { const b = amostras[nome]; return !!b && b !== 'nao'; }
 
-    function estadoMusica() { return { querendo, tocando, tocandoAgora: Object.keys(faixas).filter(k => faixas[k].el && !faixas[k].el.paused), falhou: Object.keys(faixas).filter(k => faixas[k].falhou) }; }
-
-    return { _faixa: n => faixas[n], estadoMusica, vibrar, ligarVibracao, temAmostra, precarregar, duracao, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar, medir, nomes: () => Object.keys(S) };
+    return { ambiente, temAmostra, tocar, moeda, musica, volumeMusica, destravar, ligarDesligar };
 })();
