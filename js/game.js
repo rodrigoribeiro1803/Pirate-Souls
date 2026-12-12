@@ -89,6 +89,8 @@ let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
 let cannonT = 0, balls = [];     // canhão: tempo do tiro e bolas no ar
+const CONVES_ESQ = 35;        // capitão (e o canhão junto) mais para a esquerda, para o mascote caber entre ele e o baú (px)
+const CAP_X = () => W / 2 - CONVES_ESQ;   // onde o capitão fica no convés
 let capShift = 0;               // deslocamento do capitão para perto do canhão (px)
 let capQueue = null;             // próxima pose do capitão (ex.: tapando os ouvidos)
 
@@ -531,7 +533,7 @@ function cannonRect() {
     if (!canhaoNovo()) return null;                           // (imagens ainda carregando)
     const M = CANHAO_Q_META, k = CANHAO_Q_CORPO / M.bodyH, w = M.w * k, h = M.h * k;
     const corpoW = w * 0.62;                                  // largura das rodas (para não sair da tela)
-    const cx = Math.max(corpoW / 2 + 4, W / 2 - 80 - corpoW / 2);
+    const cx = Math.max(corpoW / 2 + 4, CAP_X() - 80 - corpoW / 2);
     return { x: cx - w / 2, y: shipMetrics().deckY + 6 - h + M.base * k, w: w, h: h };
 }
 function cannonMuzzle() {
@@ -619,7 +621,7 @@ function drawCaptainSprite(jy) {
     if (capQuadrosProntos()) {                          // capitão animado (quadros novos)
         const k = CAP_Q_ALTURA / CAP_Q_META.fig, w = CAP_Q_META.w * k, h = CAP_Q_META.h * k;
         ctx.save();
-        ctx.translate(W / 2 + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
+        ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
         if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
         ctx.drawImage(CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // capitão equipado (conves.js)
         ctx.restore();
@@ -705,7 +707,7 @@ function drawBarrel(x, y, sym, seed) {
 // Capitão desenhado por código (plano B)
 function drawCaptainShape(top, jy) {
     ctx.save();
-    ctx.translate(W / 2, top + 8 - jy);
+    ctx.translate(CAP_X(), top + 8 - jy);
     ctx.strokeStyle = '#120a06';
     ctx.lineWidth = 4;
     ctx.fillStyle = '#2E5A88';
@@ -833,6 +835,7 @@ function drawShip() {
 
     // 2) baú e canhão (na frente da borda, em cima do convés)
     drawChest();
+    convesGaivota(m);   // mascote no chão, entre o capitão e o baú (conves.js)
     drawCannon();
 
     // 3) capitão (na frente de tudo, com os pés no convés)
@@ -1017,30 +1020,58 @@ function ajArrasta(x) {
 function ajSolta() { ajArraste = null; }
 
 // ---------- tela de Ajustes: volume da música, volume dos efeitos, idioma e créditos ----------
+// Cada volume fica num "cartão" próprio: nome à esquerda e porcentagem à direita na linha de cima,
+// alto-falante e trilho com o pino na linha de baixo (assim o nome nunca fica atrás do pino).
 function ajustesGeom(P) {
     const cx = P.x + P.w / 2;
-    const sliders = [['musica', 'Música', 0.25], ['efeitos', 'Efeitos sonoros', 0.385]].map(([tipo, nome, fy]) => ({
-        tipo: tipo, nome: nome, txtY: P.y + P.h * fy, y: P.y + P.h * (fy + 0.05),
-        icX: P.x + P.w * 0.2, x0: P.x + P.w * 0.29, x1: P.x + P.w * 0.64,
-        r: Math.min(P.w * 0.05, 20), toque: Math.max(24, P.h * 0.04)
-    }));
-    const bw = P.w * 0.36, bh = Math.min(P.h * 0.058, 42), gx = P.w * 0.02, gy = P.h * 0.016;
-    const iy = P.y + P.h * 0.555;
+    const r = Math.min(P.w * 0.05, 20), fs = Math.min(P.w * 0.056, 21);
+    const cardX = P.x + P.w * 0.11, cardW = P.w * 0.78;
+    const bw = P.w * 0.37, bh = Math.min(P.h * 0.056, 42), gx = P.w * 0.025, gy = P.h * 0.015;
+    const cw = P.w * 0.46, ch = Math.min(P.h * 0.062, 46);
+    const linhas = Math.ceil(IDIOMAS.length / 2), grade = linhas * (bh + gy) - gy;
+    // cabe tudo entre o título (19,5%) e o pé do pergaminho (89%): o cartão de volume encolhe se a tela for baixa
+    const topo = P.y + P.h * 0.195, livre = P.h * 0.695;
+    let gap = P.h * 0.03, secao = P.h * 0.085, antesCred = P.h * 0.035;
+    let cardH = Math.max(P.h * 0.135, fs * 1.3 + r * 3.2);
+    const resto = () => 2 * cardH + gap + secao + grade + antesCred + ch;
+    if (resto() > livre) cardH = Math.max(fs * 1.15 + r * 2.5, cardH - (resto() - livre) / 2);
+    if (resto() > livre) { const k = Math.max(0.4, 1 - (resto() - livre) / (gap + secao + antesCred)); gap *= k; antesCred *= k; secao = Math.max(P.h * 0.06, secao * k); }
+    const sliders = [['musica', 'Música'], ['efeitos', 'Efeitos sonoros']].map(([tipo, nome], i) => {
+        const y0 = topo + i * (cardH + gap);
+        const icX = cardX + r * 0.95;
+        return { tipo: tipo, nome: nome, card: { x: cardX, y: y0, w: cardW, h: cardH }, fs: fs,
+            txtY: y0 + cardH * 0.26, y: y0 + cardH * 0.64,
+            icX: icX, x0: icX + r * 2.4, x1: cardX + cardW - r * 1.35,
+            r: r, toque: Math.max(24, cardH * 0.4) };
+    });
+    const fimSom = topo + 2 * cardH + gap;
+    const txtIdioma = fimSom + secao * 0.5;
+    const iy = fimSom + secao;
     const idiomas = IDIOMAS.map((l, i) => {
         const col = i % 2, lin = Math.floor(i / 2);
         return { id: l.id, nome: l.nome, bandeira: l.bandeira,
             x: cx + (col ? gx / 2 : -gx / 2 - bw), y: iy + lin * (bh + gy), w: bw, h: bh };
     });
-    const linhas = Math.ceil(IDIOMAS.length / 2), fimIdiomas = iy + linhas * (bh + gy) - gy;
-    const cw = P.w * 0.46, ch = Math.min(P.h * 0.062, 46);
-    const cy = Math.min(fimIdiomas + P.h * 0.035, P.y + P.h * 0.885 - ch);
-    return { sliders: sliders, txtIdioma: P.y + P.h * 0.515, idiomas: idiomas,
+    const cy = iy + grade + antesCred;
+    return { sliders: sliders, txtIdioma: txtIdioma, idiomas: idiomas,
         creditos: { x: cx - cw / 2, y: cy, w: cw, h: ch } };
+}
+// título de seção com risquinhos e pontinhos dos dois lados (igual ao do livro da taverna)
+function ajSecao(txt, cx, y, fs, largura) {
+    uiTxt(txt, cx, y, fs, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+    ctx.font = fs + 'px ' + FONTE_TXT; const tw = ctx.measureText(txt).width;
+    ctx.save(); ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.fillStyle = 'rgba(90,55,20,0.7)'; ctx.lineWidth = 2;
+    for (const d of [-1, 1]) {
+        const x1 = cx + d * (tw / 2 + 10), x2 = cx + d * Math.max(tw / 2 + 22, largura / 2);
+        ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x2 + d * 4, y, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
 }
 function desenhaAjustes(P) {
     const A = ajustesGeom(P), cx = P.x + P.w / 2;
     for (const s of A.sliders) desenhaSlider(P, s);
-    uiTxt('Idioma', cx, A.txtIdioma, P.w * 0.062, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+    ajSecao('Idioma', cx, A.txtIdioma, Math.min(P.w * 0.062, 24), P.w * 0.78);
     for (const b of A.idiomas) {
         const sel = b.id === idioma;
         ctx.save();
@@ -1076,11 +1107,25 @@ function desenhaAjustes(P) {
     if (tw > C.w * 0.82) fs *= C.w * 0.82 / tw;
     uiTxt('Créditos', C.x + C.w / 2, C.y + C.h / 2 + 1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
 }
-// controle deslizante de volume: ícone, trilho com 11 marquinhas (0 a 100), pino de madeira e a porcentagem
+// cartão de volume: nome e porcentagem em cima; alto-falante, trilho com 11 marquinhas (0 a 100) e pino embaixo
 function desenhaSlider(P, s) {
-    const v = typeof Som !== 'undefined' ? Som.volume(s.tipo) : 1;
-    uiTxt(s.nome, P.x + P.w / 2, s.txtY, P.w * 0.058, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
-    drawIcon(v > 0 ? 'som' : 'mudo', s.icX, s.y, s.r * 1.9);
+    const v = typeof Som !== 'undefined' ? Som.volume(s.tipo) : 1, K = s.card;
+    ctx.save();                                                                      // o cartão
+    ctx.fillStyle = 'rgba(120,75,30,0.13)'; ctx.strokeStyle = 'rgba(90,55,20,0.45)'; ctx.lineWidth = 2;
+    rrect(K.x, K.y, K.w, K.h, 12); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    // nome (à esquerda) e porcentagem (à direita), na linha de cima
+    const pctTxt = Math.round(v * 100) + '%';
+    ctx.font = s.fs + 'px ' + FONTE_NUM; const pw = ctx.measureText('100%').width;
+    let fs = s.fs; ctx.font = fs + 'px ' + FONTE_TXT;
+    const nx = K.x + K.w * 0.06, maxN = K.w * 0.88 - pw - 10, nw = ctx.measureText(s.nome).width;
+    if (nw > maxN) fs *= maxN / nw;
+    ctx.font = fs + 'px ' + FONTE_TXT;
+    uiTxt(s.nome, nx + Math.min(nw, maxN) / 2, s.txtY, fs, '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
+    ctx.font = s.fs + 'px ' + FONTE_NUM; const tw = ctx.measureText(pctTxt).width;
+    uiTxt(pctTxt, K.x + K.w * 0.94 - tw / 2, s.txtY + 1, s.fs, v > 0 ? '#4a2a10' : '#8a1c14', '#F4E6BC', FONTE_NUM, 3);
+    // alto-falante e trilho
+    drawIcon(v > 0 ? 'som' : 'mudo', s.icX, s.y, s.r * 1.7);
     const th = Math.max(8, s.r * 0.55), kx = s.x0 + (s.x1 - s.x0) * v;
     ctx.save();
     ctx.fillStyle = '#5E381C'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5;     // trilho vazio
@@ -1099,12 +1144,6 @@ function desenhaSlider(P, s) {
     ctx.restore();
     uiRedondo(kx, s.y, s.r * (ajArraste === s.tipo ? 1.12 : 1));                     // pino (cresce um pouco quando arrasta)
     ctx.save(); ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(kx, s.y, s.r * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    // porcentagem à direita do pino, sem encostar nele nem no 100% (o texto fica no lugar do "100%" mais largo)
-    let fs = Math.min(P.w * 0.05, 19);
-    ctx.font = fs + 'px ' + FONTE_NUM;
-    const esq = s.x1 + s.r * 1.12 + 6, larg = ctx.measureText('100%').width, cabe = P.x + P.w * 0.87 - esq;
-    if (larg > cabe) fs *= cabe / larg;
-    uiTxt(Math.round(v * 100) + '%', esq + Math.min(larg, cabe) / 2, s.y + 1, fs, v > 0 ? '#4a2a10' : '#8a1c14', '#F4E6BC', FONTE_NUM, 3);
 }
 
 // ---------- Créditos (botão nos Ajustes). Para mudar, é só editar esta lista ----------

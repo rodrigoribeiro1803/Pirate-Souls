@@ -132,12 +132,12 @@ function enguiaSolta(g) {
   const outras = enemies.filter(e => e.kind === 'faisca' && !e.doomed);
   const perto = outras.length && Math.random() < 0.4 ? outras[Math.floor(Math.random() * outras.length)] : null;
   const x = perto ? perto.x + (Math.random() - 0.5) * 110 : 40 + Math.random() * (W - 80);
-  enemies.push(novaFaisca(x, g.bottom - 20));
+  enemies.push(novaFaisca(x, BOSS_NASCE_Y));
 }
 // descarga: um raio sai da boca e solta um bolo de faíscas lá embaixo
 function enguiaDescarga(b) {
   const g = enguiaGeom();
-  const tx = 70 + Math.random() * (W - 140), ty = g.bottom + 45 + Math.random() * 40;
+  const tx = 70 + Math.random() * (W - 140), ty = 95 + Math.random() * 30;   // o bolo de faíscas cai no alto da tela
   enguiaRaios.push({ x0: g.cabeca.x, y0: g.cabeca.y, x1: tx, y1: ty, t: 0, dur: 0.4, grosso: true });
   for (let i = 0; i < ENGUIA_DESCARGA; i++) {
     const a = -Math.PI / 2 + i * (Math.PI * 2 / ENGUIA_DESCARGA);

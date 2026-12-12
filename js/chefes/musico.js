@@ -69,7 +69,7 @@ function musicoTick(dt) {
 function novaNota(x, y) {
   return { x: Math.min(W - 40, Math.max(40, x)), y: y, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28, kind: 'nota', born: 0 };
 }
-function musicoSolta(g) { enemies.push(novaNota(40 + Math.random() * (W - 80), g.bottom - 10)); }
+function musicoSolta(g) { enemies.push(novaNota(40 + Math.random() * (W - 80), BOSS_NASCE_Y)); }
 
 function musicoFight(b, dt) {
   if (!b.fase2 && b.hp <= b.max * MUSICO_FASE2) {
@@ -125,7 +125,7 @@ function musicoErrou(b) {
   sfx('musicoErro'); shake = Math.max(shake, 0.2);
   floaters.push({ x: W / 2, y: musicoGeom().bottom + 110, t: 0, text: 'Desafinou!', col: '#FF8A8A' });
   for (let i = 0; i < MUSICO_DESAFINOU && enemies.length < 9; i++) {
-    const e = novaNota(40 + Math.random() * (W - 80), musicoGeom().bottom - 10);
+    const e = novaNota(40 + Math.random() * (W - 80), BOSS_NASCE_Y);
     e.born = -0.12 * i; enemies.push(e);
   }
 }

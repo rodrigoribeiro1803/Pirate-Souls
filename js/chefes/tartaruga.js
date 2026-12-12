@@ -114,7 +114,7 @@ function tartarugaJogaCoco(b) {
   // cada coco cai numa faixa diferente da tela (sorteadas no começo da chuva)
   if (!b.faixas || !b.faixas.length) b.faixas = [0.14, 0.38, 0.62, 0.86].sort(() => Math.random() - 0.5);
   const alvoX = W * b.faixas.pop() + (Math.random() - 0.5) * 30;
-  const vy = -380 - Math.random() * 140, ate = g.bottom + 30 + Math.random() * 90;
+  const vy = -380 - Math.random() * 140, ate = 100 + Math.random() * 60;   // o coco para de voar no alto da tela
   const tempo = (-vy + Math.sqrt(vy * vy + 4 * 350 * Math.max(0, ate - py))) / 700;   // quanto tempo fica no ar
   e.voo = { vx: (alvoX - px) / tempo, vy: vy, ate: ate };
   e.born = 0.35;

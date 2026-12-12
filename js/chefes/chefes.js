@@ -373,11 +373,11 @@ function tubFight(b, dt) {
   if (b.cuspir > 0) {
     b.cuspeT -= dt;
     if (b.cuspeT <= 0) {
-      const g = tubGeom(), n = b.cuspidos;
+      const n = b.cuspidos;
       const col = n % 3, lin = Math.floor(n / 3);
       enemies.push({
         x: W * (0.2 + col * 0.3) + (lin % 2 ? 1 : -1) * W * 0.06,     // 3 por fileira, espalhados
-        y: g.bottom - 10 + lin * 68,                                  // fileiras bem separadas
+        y: BOSS_NASCE_Y - lin * 68,                                   // fileiras bem separadas, entrando por cima
         sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
         seed: Math.random() * 6.28, kind: 'peixe', born: 0
       });
@@ -437,16 +437,18 @@ function carangFoge() {
   b.fleeX = g.x;
 }
 
+// onde nascem os bichos dos chefes: logo abaixo da barra de vida e do nome do chefe (drawBossUI), para dar tempo de estourar
+const BOSS_NASCE_Y = 130;
 function spawnBossMinion() {
   const g = bossGeom();
   if (boss.kind === 'enguia') { enguiaSolta(g); return; }   // faísca (enguia.js)
   if (boss.kind === 'musico') { musicoSolta(g); return; }   // nota musical (musico.js)
   if (boss.kind === 'bruxa') { bruxaSolta(g); return; }   // bonequinho de palha (bruxa.js)
-  if (boss.kind === 'tartaruga') { enemies.push(novoCoco(40 + Math.random() * (W - 80), g.bottom - 20)); return; }   // coco com 2 símbolos (tartaruga.js)
+  if (boss.kind === 'tartaruga') { enemies.push(novoCoco(40 + Math.random() * (W - 80), BOSS_NASCE_Y)); return; }   // coco com 2 símbolos (tartaruga.js)
   const cr = boss.kind === 'caranguejo';
   enemies.push({
     x: cr ? Math.min(W - 40, Math.max(40, g.x + (Math.random() - 0.5) * g.w * 0.8)) : 40 + Math.random() * (W - 80),
-    y: g.bottom - 20,
+    y: BOSS_NASCE_Y,
     vx: cr ? (Math.random() - 0.5) * 70 : 0,
     sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
     seed: Math.random() * 6.28,

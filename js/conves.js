@@ -1,7 +1,7 @@
 // ======================================================
 //  ENFEITES DO CONVÉS (carregue ANTES do game.js)
 //  navio escolhido (NAVIOS: convés, mastro e bandeira), bandeira tremulando no mastro (canto direito),
-//  rolo de corda no chão e o mascote no poste da borda (gaivota, ou o que você comprou
+//  rolo de corda no chão e o mascote no chão, entre o capitão e o baú (gaivota, ou o que você comprou
 //  na sala dos Mascotes da taverna), que às vezes abre as asas / faz graça.
 //  Tudo é desenhado dentro do drawShip(), então sobe e desce junto com o navio.
 //  Carregue ANTES do taverna.js (o livro da sala dos Mascotes usa a lista MASCOTES).
@@ -10,9 +10,9 @@
 // ---------- Mascotes (só enfeite, não mudam o jogo) ----------
 // Cada um precisa de assets/images/barco/<id>-1.png (parado) e <id>-2.png (fazendo graça),
 // desenhados olhando para a DIREITA (o jogo espelha), com os pés embaixo do quadro.
-// pe = [pose 1, pose 2]: onde ficam os pés no quadro (fração da largura), em cima do poste. som = efeito tocado quando faz graça.
+// pe = [pose 1, pose 2]: onde ficam os pés no quadro (fração da largura), no chão. som = efeito tocado quando faz graça.
 // chao = [pose 1, pose 2]: quantos px (no quadro de 180 px de altura) há entre os pés e o fim da imagem
-// (rabo pendurado, pulo...), para os pés pisarem certinho no poste.
+// (rabo pendurado, pulo...), para os pés pisarem certinho no chão.
 // Sem as imagens, ele aparece como "Em breve" no livro e não dá para comprar.
 const MASCOTES = {
     gaivota:  { nome: 'Gaivota',  preco: 0,   pe: [0.453, 0.42], chao: [3, 3], som: 'gaivota',
@@ -44,9 +44,9 @@ function mascoteEquipa(id) { mascoteEquip = id; try { localStorage.setItem('pira
 function mascoteAtual() { return mascoteOk(mascoteEquip) ? mascoteEquip : 'gaivota'; }   // sem as imagens, volta para a gaivota
 
 // ---------- Navios (só visuais: trocam convés, mastro e bandeira) ----------
-// O baú, o canhão e o poste do mascote continuam iguais em todos.
+// O baú, o canhão e o mascote continuam iguais em todos.
 // Cada navio novo fica em assets/images/barco/navios/<id>/ com:
-//   barco-conves.png (1600×319, o poste do mascote em GAIVOTA_POSTE), mastro.png, bandeira-1/2/3.png (248×200)
+//   barco-conves.png (1600×319), mastro.png, bandeira-1/2/3.png (248×200)
 //   e, opcional, garrafa.png (o navio na garrafa do livro; sem ela o livro mostra uma miniatura do convés).
 // Sem as imagens, o navio aparece como "Em breve" no livro e não dá para comprar.
 const NAVIOS = {
@@ -92,13 +92,13 @@ function navioEquipa(id) { navioEquip = id; try { localStorage.setItem('pirateNa
 function navioAtual() { return navioEquip !== 'classico' && navioOk(navioEquip) ? navioEquip : 'classico'; }   // sem as imagens, volta para o clássico
 function navioImg(n) { return NAVIO_IMG[navioAtual() + ':' + n]; }   // peça do navio equipado (barco-conves, mastro, bandeira-1...)
 
-// ---------- Capitães (só visuais: trocam o capitão do convés, o retrato do livro e o boneco da Bruxa) ----------
+// ---------- Capitães (só visuais: trocam o capitão do convés e o retrato do livro) ----------
 // Cada capitão novo fica em assets/images/capitao/<id>/ com:
 //   os 11 quadros capitao-parado-1, capitao-comemorando-1..3, capitao-dano-1..3, capitao-canhao-1..4
-//   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro) e boneco.png (o boneco vodu da Bruxa).
+//   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro). O boneco da Bruxa é o coringa, igual para todos.
 // Sem os quadros, o capitão aparece como "Em breve" no livro e não dá para comprar.
 const CAPITAES = {
-    classico:   { nome: 'Capitão Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/capitao-parado1.png', boneco: 'chefes/bruxa/boneco-capitao.png',
+    classico:   { nome: 'Capitão Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
                   texto: 'O capitão de sempre: chapéu torto, sorriso maroto e um pavio mais curto que o do canhão.' },
     mare:       { nome: 'Capitã Maré', preco: 1000,
                   texto: 'Nasceu numa ilha, aprendeu a nadar antes de andar e conversa com as ondas. Elas respondem.' },
@@ -115,6 +115,7 @@ const CAPITAES = {
     urso:       { nome: 'Capitão Urso', preco: 5000,
                   texto: 'Grande feito um armário e forte feito um mastro. Abre barris com uma mão só e abraça com as duas.' }
 };
+const BONECO_CORINGA = 'assets/images/chefes/bruxa/boneco.png';   // boneco vodu da Bruxa: um só, igual para todos os capitães
 const CAP_QUADROS = { parado: 1, comemorando: 3, dano: 3, canhao: 4 };   // poses e quantos quadros cada uma tem
 const CAP_IMG = {};          // CAP_IMG[id] = { parado1: Image, comemorando1: Image, ..., retrato: Image, boneco: Image }
 for (const id in CAPITAES) {
@@ -122,7 +123,7 @@ for (const id in CAPITAES) {
     for (const p in CAP_QUADROS) for (let i = 1; i <= CAP_QUADROS[p]; i++) {
         const im = new Image(); im.src = pasta + 'capitao-' + p + '-' + i + '.png'; q[p + i] = im;
     }
-    for (const n of ['retrato', 'boneco']) { const im = new Image(); im.src = c[n] ? 'assets/images/' + c[n] : pasta + n + '.png'; q[n] = im; }
+    for (const n of ['retrato', 'boneco']) { const im = new Image(); im.src = c[n] ? 'assets/images/' + c[n] : n === 'boneco' ? BONECO_CORINGA : pasta + n + '.png'; q[n] = im; }
 }
 const capImgOk = im => !!im && im.complete && im.naturalWidth > 0;
 const capitaoOk = id => Object.keys(CAP_IMG[id]).every(k => k === 'retrato' || k === 'boneco' || capImgOk(CAP_IMG[id][k]));   // os 11 quadros
@@ -161,8 +162,8 @@ const convOk = n => { const im = CONVES_IMG[n]; return im && im.complete && im.n
 const BANDEIRA_H = 112;        // altura do quadro da bandeira na tela (px)
 const BANDEIRA_FPS = 7;        // velocidade do tremular
 const CORDA_H = 34;            // altura do rolo de corda
+const PET_VAO = { x: 0, y: -5, cap: 40, bau: 38 };   // mascote: x (+ direita, - esquerda) e y (+ desce, - sobe) em px. Ele fica no meio do vão entre o capitão e o baú (cap/bau = folga de cada lado)
 const GAIVOTA_H = 60;          // altura do quadro do mascote (gaivota e os outros)
-const GAIVOTA_POSTE = 0.665;   // onde fica o poste da borda no desenho do convés (0 = esquerda, 1 = direita)
 
 let gaivotaAsas = 0, gaivotaProx = 4;   // tempo de asas abertas / tempo até abrir de novo
 let gaivotaUltimo = null;
@@ -192,7 +193,7 @@ function convesCorda(m) {
     ctx.drawImage(im, x - w, m.deckY + 6 - h, w, h);
 }
 
-// mascote no poste da borda; de vez em quando faz graça (e leva susto quando o capitão leva dano)
+// mascote no chão, entre o capitão e o baú; de vez em quando faz graça (e leva susto quando o capitão leva dano)
 function convesGaivota(m) {
     const id = mascoteAtual(), M = MASCOTES[id];
     if (!mascoteOk(id) || !m.deck) return;
@@ -204,7 +205,7 @@ function convesGaivota(m) {
     if (capPose === 'dano' && capT > 0.5 && gaivotaAsas <= 0) { gaivotaAsas = 0.6; gaivotaGrita(); }   // susto junto com o capitão
     const pose = gaivotaAsas > 0 ? 2 : 1, im = MASCOTE_IMG[id + '-' + pose];
     const h = GAIVOTA_H * (M.esc || 1), w = h * im.naturalWidth / im.naturalHeight;   // esc: tamanho do bicho (1 = gaivota)
-    const px = W / 2 - m.w / 2 + m.w * GAIVOTA_POSTE, py = m.top + 7;   // topo do poste (as patas encostam na tampa)
+    const cp = chestPos(), px = (CAP_X() + PET_VAO.cap + cp.x - PET_VAO.bau) / 2 + PET_VAO.x, py = cp.base + PET_VAO.y;   // no chão do convés, no vão entre o capitão e o baú
     const resp = gaivotaAsas > 0 ? 1 : 1 + Math.sin(clock * 2.6) * 0.015;
     ctx.save(); ctx.translate(px, py); ctx.scale(-1, resp);              // olhando para a esquerda (para o capitão)
     const chao = M.chao ? M.chao[pose - 1] * h / im.naturalHeight : 0;   // desce o que sobra embaixo dos pés
@@ -217,5 +218,4 @@ function convesGaivota(m) {
 function drawConves(m) {
     convesBandeira(m);
     convesCorda(m);
-    convesGaivota(m);
 }

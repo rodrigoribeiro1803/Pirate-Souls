@@ -7,7 +7,7 @@
 //  - o boneco tem um símbolo no peito: desenhe esse símbolo para ARRANCAR os alfinetes
 //      (cada alfinete arrancado tira BRUXA_ARRANCA de vida dela, e o símbolo do boneco muda)
 //  - FASE 2 (metade da vida): ela costura mais rápido (mais bonequinhos)
-//  Um boneco por capitão: assets/images/chefes/bruxa/boneco-<capitão>.png (hoje só existe o 'capitao').
+//  Um boneco só para todos os capitães: assets/images/chefes/bruxa/boneco.png (BONECO_CORINGA em conves.js).
 //  Sem as imagens, tudo é desenhado no código (provisório).
 //  (carregue DEPOIS do chefes.js e ANTES do game.js)
 // ======================================================
@@ -22,12 +22,12 @@ const BRUXA_FASE2 = 0.5;              // fração da vida em que ela acelera
 const VODU_W = 96;                    // largura do bonequinho na tela
 const VODU_TILE = 30;                 // tamanho do símbolo no rosto do bonequinho
 const VODU_ROSTO = { x: 0, y: -0.226 };            // centro do rosto (fração da largura/altura, a partir do meio): ajuste se trocar a imagem
-const BONECO_PEITO = { x: 0.075, y: 0.06 };           // centro do remendo no peito do boneco (idem)
+const BONECO_PEITO = { x: 0, y: 0.138 };           // centro do remendo no peito do boneco (idem)
 const BONECO_TILE = 0.32;                         // símbolo do peito (fração da largura do boneco)
 // onde os alfinetes entram no boneco (fração da largura/altura) e a inclinação
 const BONECO_FUROS = [{ x: -0.16, y: -0.3, a: -0.7 }, { x: 0.38, y: 0.1, a: 0.9 }, { x: -0.12, y: 0.33, a: -1.1 }];
 const BRUXA_POSES = { costurando: 'bruxa-costurando.png', feitico: 'bruxa-feitico.png', dano: 'bruxa-dano.png' };
-// boneco de cada capitão: CAP_IMG[id].boneco (conves.js); sem a imagem, usa o do capitão clássico
+// boneco vodu: o coringa (CAP_IMG[id].boneco aponta para BONECO_CORINGA, conves.js)
 const bruxaCapitao = () => capImgOk(CAP_IMG[capitaoAtual()].boneco) ? capitaoAtual() : 'classico';
 
 // ---------- Imagens ----------
@@ -85,7 +85,7 @@ function bruxaTick(dt) {
 function novoVodu(x, y) {
   return { x: Math.min(W - 40, Math.max(40, x)), y: y, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28, kind: 'vodu', born: 0 };
 }
-function bruxaSolta(g) { enemies.push(novoVodu(40 + Math.random() * (W - 80), g.bottom - 10)); }
+function bruxaSolta(g) { enemies.push(novoVodu(40 + Math.random() * (W - 80), BOSS_NASCE_Y)); }
 
 function bruxaFight(b, dt) {
   if (!b.fase2 && b.hp <= b.max * BRUXA_FASE2) {
