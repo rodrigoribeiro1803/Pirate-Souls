@@ -439,7 +439,7 @@ function update(dt) {
     // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
     const speed = dificVelocidade();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
-    enemies.forEach(e => { if (!e.fugindo && !e.parada) e.y += speed * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
+    enemies.forEach(e => { if (!e.fugindo && !e.parada && !(e.preso > 0)) e.y += speed * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
@@ -509,8 +509,8 @@ const barrelImg = new Image();
 barrelImg.src = 'assets/images/inimigos/barril.png';
 
 // Imagens do navio, do capitão e do baú (ajuste os nomes se precisar)
-const deckImg = new Image();
-deckImg.src = 'assets/images/barco/barco-conves.png';
+// o convés vem do navio escolhido na taverna (NAVIOS em conves.js); sem imagem, o clássico
+const deckImg = NAVIO_IMG['classico:barco-conves'];
 const DECK_TARGET_H = 120;     // altura do barco na tela (mexa aqui para mudar o tamanho)
 // ---------- Canhão (apontado para cima) ----------
 // O capitão acende o pavio, o canhão dispara e a bola sobe e cai em arco no alvo.
@@ -595,14 +595,11 @@ let capDur = 1;
 
 // ---------- capitão animado (quadros) ----------
 // assets/images/capitao/capitao-<pose>-<n>.png : todos do mesmo tamanho, pés no meio da base
-const CAP_QUADROS = { parado: 1, comemorando: 3, dano: 3, canhao: 4 };
+// (os quadros de cada capitão são carregados em conves.js: CAP_QUADROS, CAP_IMG, capitaoAtual)
 const CAP_Q_ALTURA = 175;        // altura do capitão PARADO na tela (px)
 const CAP_Q_META = { w: 418, h: 277, fig: 261, base: 6 };   // medidas dos quadros (fig = altura do capitão parado no quadro)
-const capQ = {};
-for (const p in CAP_QUADROS) for (let i = 1; i <= CAP_QUADROS[p]; i++) {
-    const im = new Image(); im.src = 'assets/images/capitao/capitao-' + p + '-' + i + '.png'; capQ[p + i] = im;
-}
-function capQuadrosProntos() { for (const k in capQ) if (!ok(capQ[k])) return false; return true; }
+const capQ = CAP_IMG.classico;     // quadros do capitão clássico (o transicao.js pré-carrega)
+function capQuadrosProntos() { return capitaoOk('classico'); }
 // qual quadro mostrar agora
 function capQuadroAtual() {
     const u = capDur > 0 ? Math.min(0.999, Math.max(0, 1 - capT / capDur)) : 0;   // 0 = começou, 1 = acabou
@@ -624,7 +621,7 @@ function drawCaptainSprite(jy) {
         ctx.save();
         ctx.translate(W / 2 + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
         if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
-        ctx.drawImage(capQ[capQuadroAtual()], -w / 2, -h, w, h);
+        ctx.drawImage(CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // capitão equipado (conves.js)
         ctx.restore();
         return true;
     }
@@ -760,12 +757,13 @@ function drawDeckShape(top) {
 
 // medidas do navio: altura da imagem e linha do chão do convés (onde os pés pisam)
 function shipMetrics() {
-    if (ok(deckImg)) {
+    const dk = navioImg('barco-conves');
+    if (ok(dk)) {
         // preenche a largura; se ficar largo demais, corta as pontas igualmente
-        const s = Math.max((W + 16) / deckImg.naturalWidth, DECK_TARGET_H / deckImg.naturalHeight);
-        const h = deckImg.naturalHeight * s;
+        const s = Math.max((W + 16) / dk.naturalWidth, DECK_TARGET_H / dk.naturalHeight);
+        const h = dk.naturalHeight * s;
         const top = H - h + 10;            // 10px a mais para baixo: sem fresta quando balança
-        return { deck: true, s: s, w: deckImg.naturalWidth * s, h: h, top: top, deckY: top + h * DECK_STAND };
+        return { deck: true, s: s, w: dk.naturalWidth * s, h: h, top: top, deckY: top + h * DECK_STAND };
     }
     return { h: SHIP_H, deckY: H - DECK_H + 24 };
 }
@@ -826,7 +824,7 @@ function drawShip() {
 
     // 1) navio (fundo)
     if (m.deck) {
-        ctx.drawImage(deckImg, W / 2 - m.w / 2, m.top, m.w, m.h);
+        ctx.drawImage(navioImg('barco-conves'), W / 2 - m.w / 2, m.top, m.w, m.h);
     } else {
         drawDeckShape(top);
     }

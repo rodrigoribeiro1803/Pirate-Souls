@@ -20,7 +20,7 @@ Pirate-Souls/
 ├── js/
 │   ├── idioma.js           → os 6 idiomas (tabela de traduções + bandeirinhas)
 │   ├── game.js             → o coração do jogo: loop, barco, capitão, canhão, baú, inimigos, vidas, pontos, telas
-│   ├── conves.js           → enfeites do convés: bandeira no mastro, rolo de corda e o mascote (gaivota ou o comprado na taverna)
+│   ├── conves.js           → navios (NAVIOS: convés, mastro e bandeira de cada um), bandeira no mastro, rolo de corda e o mascote (gaivota ou o comprado na taverna)
 │   ├── simbolos.js         → reconhecimento dos símbolos desenhados com o dedo
 │   ├── simbolos-treino.js  → os seus desenhos gravados no Treino (modelos extras do reconhecimento)
 │   ├── treino.js           → tela de Treino
@@ -51,7 +51,8 @@ Pirate-Souls/
     ├── icones-app/     → ícone do app (aba do navegador / tela inicial do celular)
     └── images/
         ├── barco/      → convés, canhão (canhao-1..5), baú (bau-1..4), bala, explosão, mar da frente, bandeira, gaivota
-        ├── capitao/    → quadros do capitão (capitao-<pose>-<n>) e o retrato da taverna (capitao-parado1, sem hífen)
+        │   └── navios/<id>/ → os outros navios: barco-conves, mastro, bandeira-1..3 (e garrafa, opcional)
+        ├── capitao/    → quadros do capitão (capitao-<pose>-<n>) e o retrato da taverna (capitao-parado1, sem hífen); capitao/<id>/ → os outros capitães
         ├── inimigos/   → barril
         ├── simbolos/   → plaquinhas dos símbolos
         ├── interface/  → logo, pergaminho, corações, moedas, ícones
@@ -68,6 +69,8 @@ Pirate-Souls/
 - **Chefe novo** → código em `js/chefes/`, fundo em `js/fundos/` e adicionar o `<script>` no `index.html`.
 - **Som novo** → `assets/audio/sfx/<nome>.mp3` (só .mp3); ele toca no lugar do som de código com o mesmo nome. Som que não existe no código precisa de uma entrada vazia `nome: () => { },` no objeto `S` do `som.js`.
 - **Som ambiente** → `assets/audio/ambiente-<lugar>.mp3` (mapa, taverna, arsenal, mascotes, mar). Sala da taverna sem arquivo próprio usa o `ambiente-taverna`. Toca em loop por baixo da música; nas lutas contra chefes toca o `ambiente-mar`.
+- **Navio novo** → entrada no `NAVIOS` do `js/conves.js` (nome, preço, texto) + pasta `assets/images/barco/navios/<id>/` com `barco-conves.png` (1600×319, poste do mascote no mesmo lugar do clássico), `mastro.png`, `bandeira-1..3.png` (248×200, mastro à esquerda) e, se quiser, `garrafa.png` para o livro (sem ela o livro mostra uma miniatura). Sem as imagens ele aparece como "Em breve". O baú, o canhão e o mascote são iguais em todos os navios.
+- **Capitão novo** → entrada no `CAPITAES` do `js/conves.js` (nome, preço, texto) + pasta `assets/images/capitao/<id>/` com os 11 quadros `capitao-parado-1`, `capitao-comemorando-1..3`, `capitao-dano-1..3`, `capitao-canhao-1..4` (418×277, mesmo enquadramento do clássico), `retrato.png` (livro) e `boneco.png` (boneco vodu da Bruxa). Sem os quadros ele aparece como "Em breve". Equipado em `pirateCapitao`.
 - **Mascote novo** → entrada no `MASCOTES` do `js/conves.js` (nome, preço, texto) + `assets/images/barco/<id>-1.png` (normal) e `<id>-2.png` (susto), olhando para a direita e com o mesmo enquadramento nas duas. `pe` = onde ficam os pés na largura (0 a 1) e `esc` = tamanho (1 = gaivota). Sem as duas imagens ele aparece como "Em breve". Som opcional: `assets/audio/sfx/<id>.mp3`.
 - **Salas da taverna** → tudo no `TAV_SALAS` do `taverna.js`: `vendedor` (imagens, posição, falas, `som`), `alvos` (o que abre o livro, com placa) e `enfeites` (bichos que não estão à venda, como o camaleão). Posições em pixels do fundo (756×1344).
 - **Trocar de tela** → use `trocaTela('menu', 'iris' | 'escotilha' | 'fade')` (transicao.js) em vez de `state = ...`, para ter a animação.

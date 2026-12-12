@@ -185,6 +185,21 @@ const Som = (() => {
             ruido(c, o, t, { f: [4000, 1200], dur: 0.18, vol: 0.28, q: 1.5 });
             tom(c, o, t, { type: 'sawtooth', f: [1400, 300], dur: 0.14, vol: 0.12, lp: 3500 });
         },
+        rede: (c, o, t) => {                     // rede caindo: "fuuump" de corda
+            ruido(c, o, t, { f: [300, 1200, 400], dur: 0.35, vol: 0.22, q: 0.8, a: 0.04 });
+            tom(c, o, t + 0.28, { type: 'triangle', f: [180, 90], dur: 0.12, vol: 0.18 });
+        },
+        bacamarte: (c, o, t) => {                // tiro de bacamarte: "pum" seco com chumbinho
+            ruido(c, o, t, { tipo: 'lowpass', f: [2500, 300], dur: 0.25, vol: 0.45 });
+            tom(c, o, t, { type: 'triangle', f: [160, 50], dur: 0.2, vol: 0.35 });
+        },
+        pavioPolvora: (c, o, t) => {             // barril jogado: chiado curto do pavio
+            ruido(c, o, t, { f: [3500, 5000], dur: 0.4, vol: 0.1, q: 2 });
+        },
+        polvora: (c, o, t) => {                  // explosão do barril de pólvora
+            ruido(c, o, t, { tipo: 'lowpass', f: [1800, 120], dur: 0.7, vol: 0.55 });
+            tom(c, o, t, { type: 'sine', f: [110, 35], dur: 0.6, vol: 0.45 });
+        },
         arpao: (c, o, t) => {                    // arpão cortando o ar (usa assets/audio/sfx/arpao.mp3 se existir)
             ruido(c, o, t, { f: [500, 2600, 900], dur: 0.42, vol: 0.26, q: 1.2, a: 0.05 });
             tom(c, o, t, { type: 'triangle', f: [240, 110], dur: 0.1, vol: 0.18 });

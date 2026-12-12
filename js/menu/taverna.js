@@ -67,7 +67,7 @@ const TAV_SALAS = {
     '-1': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg',
             alvos: [{ cat: 'mascotes', placa: 'Bichos', img: 'mascotes-gaiola.png', x: 285, y: 374, w: 147, base: 0, balanca: 0.025,
                       frente: { img: 'mascotes-gancho.png', x: 264, y: 367 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
-            enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 428, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
+            enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 434, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
             vendedor: { parado: 'orangotango-parado.png', acenando: 'orangotango-acenando.png', som: 'orangotangoFala', x: 505, y: 915, h: 430, falas: [
                 'Bem-vindo, bem-vindo! Não pise no rato. Nem no outro rato.',
                 'Todo bicho aqui tem nome. Eu é que esqueci os nomes.',
@@ -566,25 +566,23 @@ function tavBalao(txt, x, y, a, limite) {
 // Navios e capitães: compra uma vez e fica seu ("Adquirido"). Runs: compra quantos quiser.
 // img: arquivo em assets/images/ (opcional)   desenho: função que desenha a figura (opcional)
 const TAV_CATALOGO = {
-    navios: { titulo: 'Navios', itens: [
-        { id: 'classico', nome: 'Navio Clássico', preco: 0, img: 'taverna/prateleira-navio.png',
-          texto: 'O velho navio de sempre. Range, balança, faz água nos dias de chuva... mas nunca afundou.' },
-        { id: 'embreve', emBreve: true, nome: 'Em breve',
-          texto: 'Novos navios estão chegando ao porto. O polvo jura que vale a espera!' }
-    ] },
-    capitaes: { titulo: 'Capitães', itens: [
-        { id: 'classico', nome: 'Capitão Clássico', preco: 0, img: 'capitao/capitao-parado1.png',
-          texto: 'O capitão de sempre: chapéu torto, sorriso maroto e um pavio mais curto que o do canhão.' },
-        { id: 'embreve', emBreve: true, nome: 'Em breve',
-          texto: 'Outros capitães andam perguntando pelo seu navio. Logo eles aparecem por aqui!' }
-    ] },
+    navios: { titulo: 'Navios', itens: Object.keys(NAVIOS).map(id => ({   // (conves.js)
+        id: id, navio: id, nome: NAVIOS[id].nome, preco: NAVIOS[id].preco, texto: NAVIOS[id].texto,
+        img: id === 'classico' ? 'taverna/prateleira-navio.png' : null })) },
+    capitaes: { titulo: 'Capitães', itens: Object.keys(CAPITAES).map(id => ({   // capitães em conves.js
+        id: id, capitao: id, nome: CAPITAES[id].nome, preco: CAPITAES[id].preco, texto: CAPITAES[id].texto,
+        img: CAPITAES[id].retrato || 'capitao/' + id + '/retrato.png' })) },
     mascotes: { titulo: 'Mascotes', itens: Object.keys(MASCOTES).map(id => ({
         id: id, mascote: id, nome: MASCOTES[id].nome, preco: MASCOTES[id].preco, img: 'barco/' + id + '-1.png', texto: MASCOTES[id].texto })) },
     armas: { titulo: 'Armas', itens: [
         { id: 'arpao', arma: 'arpao', nome: ARMAS.arpao.nome, preco: ARMAS.arpao.preco, img: ARMAS.arpao.img,
           texto: 'A cada ' + ARPAO_CADA + ' segundos, o arpão atravessa o mar e estoura todos os inimigos na linha do mais perto do navio.' },
-        { id: 'embreve', emBreve: true, nome: 'Em breve',
-          texto: 'A morsa está forjando armas novas. Dizem que tem até um canhão de verdade!' }
+        { id: 'rede', arma: 'rede', nome: ARMAS.rede.nome, preco: ARMAS.rede.preco, img: ARMAS.rede.img,
+          texto: 'A cada ' + REDE_CADA + ' segundos, uma rede cai no inimigo mais perto do navio e prende todos em volta por ' + REDE_PRESO + ' segundos.' },
+        { id: 'bacamarte', arma: 'bacamarte', nome: ARMAS.bacamarte.nome, preco: ARMAS.bacamarte.preco, img: ARMAS.bacamarte.img,
+          texto: 'A cada ' + BACA_CADA + ' segundos, um tiro em leque estoura os ' + BACA_ALVOS + ' inimigos mais perto do navio.' },
+        { id: 'polvora', arma: 'polvora', nome: ARMAS.polvora.nome, preco: ARMAS.polvora.preco, img: ARMAS.polvora.img,
+          texto: 'A cada ' + POLV_CADA + ' segundos, um barril voa até o maior grupo de inimigos e explode, estourando todos em volta.' }
     ] },
     runs: { titulo: 'Runs', itens: [
         { id: 'vida', rum: 'vida', nome: RUNS.vida.nome, preco: RUNS.vida.preco,
@@ -630,6 +628,10 @@ function tavLivroGeom() {
 function tavBotaoEstado(cat, it) {
     if (it.emBreve) return { txt: 'Em breve', pode: false, feito: false };
     if (it.mascote && !mascoteOk(it.mascote)) return { txt: 'Em breve', pode: false, feito: false };   // mascote sem as imagens ainda
+    if (it.navio && !navioOk(it.navio)) return { txt: 'Em breve', pode: false, feito: false };         // navio sem as imagens ainda
+    if (it.capitao && !capitaoOk(it.capitao)) return { txt: 'Em breve', pode: false, feito: false };   // capitão sem os quadros ainda
+    if (it.capitao && tavTem(cat, it.id)) return capitaoAtual() === it.capitao ? { txt: 'No comando', pode: false, feito: true } : { txt: 'Comandar', pode: true, feito: false };   // um capitão por vez
+    if (it.navio && tavTem(cat, it.id)) return navioAtual() === it.navio ? { txt: 'Navegando', pode: false, feito: true } : { txt: 'Navegar', pode: true, feito: false };   // um navio por vez
     if (it.mascote && tavTem(cat, it.id)) return mascoteEquip === it.mascote ? { txt: 'No navio', pode: false, feito: true } : { txt: 'Levar', pode: true, feito: false };   // mascotes: um no navio por vez
     if (it.arma && tavTem(cat, it.id)) return armaEquip === it.arma ? { txt: 'Equipado', pode: false, feito: true } : { txt: 'Equipar', pode: true, feito: false };   // armas: uma equipada por vez
     if (cat !== 'runs' && tavTem(cat, it.id)) return { txt: 'Adquirido', pode: false, feito: true };
@@ -668,17 +670,19 @@ function tavPagina(cat, i, G) {
     mg.addColorStop(0, 'rgba(255,235,180,0.9)'); mg.addColorStop(1, 'rgba(200,160,90,0)');
     ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(cx, fy, fr * 1.15, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    if (it.emBreve || (it.mascote && !mascoteOk(it.mascote))) {   // ainda não chegou: interrogação
+    if (it.emBreve || (it.mascote && !mascoteOk(it.mascote)) || (it.navio && !navioOk(it.navio)) || (it.capitao && !capitaoOk(it.capitao))) {   // ainda não chegou: interrogação
         uiTxt('?', cx, fy + 4, fr * 1.1, '#6a4a2a', '#F4E6BC', FONTE_TXT, 6);
     } else if (it.rum) {
         rumDesenhaGarrafa(it.rum, cx, fy + fr * 0.95, fr * 1.9, false);
+    } else if (it.navio && it.navio !== 'classico') {
+        navioMiniatura(it.navio, cx, fy, fr);                    // garrafa do navio, ou miniatura do convés (conves.js)
     } else {
         const im = tavCatImgs[it.img];
         if (tavOk(im)) {
             const caixa = fr * 2.1, ar = im.naturalWidth / im.naturalHeight;
             const w = ar >= 1 ? caixa : caixa * ar, h = ar >= 1 ? caixa / ar : caixa;
             ctx.drawImage(im, cx - w / 2, fy - h / 2, w, h);
-        }
+        } else if (it.arma) armaIcone(it.arma, cx, fy, fr * 0.9);   // arma sem imagem ainda: desenho provisório (arsenal.js)
     }
     // nome
     let ts = Math.min(R.w * 0.09, 26);
@@ -813,12 +817,14 @@ function tavCompra(cat, it) {
     if (it.emBreve || E.feito || E.txt === 'Em breve') { sfx('erro'); return; }
     if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); tavAvisa(it.nome + ' equipado!', '#F2C14E'); return; }   // já é sua: só equipa
     if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); tavAvisa(it.nome + ' vai no navio!', '#F2C14E'); return; }
+    if (it.capitao && tavTem(cat, it.id)) { capitaoEquipa(it.capitao); sfx('toque'); tavAvisa(it.nome + ' assumiu o comando!', '#F2C14E'); return; }
+    if (it.navio && tavTem(cat, it.id)) { navioEquipa(it.navio); sfx('toque'); tavAvisa('Agora você navega no ' + it.nome + '!', '#F2C14E'); return; }
     if (wallet < it.preco) {
         sfx('erro'); tavAvisa('Ouro insuficiente', '#E25B4A'); tavDiz('Sem ouro, sem negócio, capitão!', true); return;
     }
     wallet -= it.preco; save('pirateGold', wallet);
     if (it.rum) { rumEstoque[it.rum]++; rumSalva(it.rum); tavAvisa('+1 ' + it.nome, '#F2C14E'); }
-    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
+    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); if (it.navio) navioEquipa(it.navio); if (it.capitao) capitaoEquipa(it.capitao); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
     sfx('compra'); tavDiz('Ótima escolha, capitão!', true);
 }
 

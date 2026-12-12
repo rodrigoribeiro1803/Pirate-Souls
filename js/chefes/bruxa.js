@@ -27,15 +27,14 @@ const BONECO_TILE = 0.32;                         // símbolo do peito (fração
 // onde os alfinetes entram no boneco (fração da largura/altura) e a inclinação
 const BONECO_FUROS = [{ x: -0.16, y: -0.3, a: -0.7 }, { x: 0.38, y: 0.1, a: 0.9 }, { x: -0.12, y: 0.33, a: -1.1 }];
 const BRUXA_POSES = { costurando: 'bruxa-costurando.png', feitico: 'bruxa-feitico.png', dano: 'bruxa-dano.png' };
-// boneco de cada capitão (quando houver mais capitães, é só pôr outra linha: id do capitão -> arquivo)
-const BRUXA_BONECOS = { capitao: 'boneco-capitao.png' };
-const bruxaCapitao = () => 'capitao';   // quando houver escolha de capitão, devolva aqui o id do capitão escolhido
+// boneco de cada capitão: CAP_IMG[id].boneco (conves.js); sem a imagem, usa o do capitão clássico
+const bruxaCapitao = () => capImgOk(CAP_IMG[capitaoAtual()].boneco) ? capitaoAtual() : 'classico';
 
 // ---------- Imagens ----------
 function bruImg(n) { const i = new Image(); i.src = 'assets/images/chefes/bruxa/' + n; return i; }
 const BRU = { bonecos: {} };
 for (const [k, arq] of Object.entries(BRUXA_POSES)) BRU[k] = bruImg(arq);
-for (const [k, arq] of Object.entries(BRUXA_BONECOS)) BRU.bonecos[k] = bruImg(arq);
+for (const id in CAP_IMG) BRU.bonecos[id] = CAP_IMG[id].boneco;
 BRU.vodu = bruImg('vodu.png');
 BRU.alfinete = bruImg('alfinete.png');
 const xOk = im => im && im.complete && im.naturalWidth > 0;

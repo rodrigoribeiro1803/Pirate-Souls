@@ -1,6 +1,6 @@
 // ======================================================
 //  ENFEITES DO CONVÉS (carregue ANTES do game.js)
-//  bandeira tremulando no mastro (canto direito),
+//  navio escolhido (NAVIOS: convés, mastro e bandeira), bandeira tremulando no mastro (canto direito),
 //  rolo de corda no chão e o mascote no poste da borda (gaivota, ou o que você comprou
 //  na sala dos Mascotes da taverna), que às vezes abre as asas / faz graça.
 //  Tudo é desenhado dentro do drawShip(), então sobe e desce junto com o navio.
@@ -43,8 +43,116 @@ if (!MASCOTES[mascoteEquip]) mascoteEquip = 'gaivota';
 function mascoteEquipa(id) { mascoteEquip = id; try { localStorage.setItem('pirateMascote', id); } catch (e) { } }
 function mascoteAtual() { return mascoteOk(mascoteEquip) ? mascoteEquip : 'gaivota'; }   // sem as imagens, volta para a gaivota
 
+// ---------- Navios (só visuais: trocam convés, mastro e bandeira) ----------
+// O baú, o canhão e o poste do mascote continuam iguais em todos.
+// Cada navio novo fica em assets/images/barco/navios/<id>/ com:
+//   barco-conves.png (1600×319, o poste do mascote em GAIVOTA_POSTE), mastro.png, bandeira-1/2/3.png (248×200)
+//   e, opcional, garrafa.png (o navio na garrafa do livro; sem ela o livro mostra uma miniatura do convés).
+// Sem as imagens, o navio aparece como "Em breve" no livro e não dá para comprar.
+const NAVIOS = {
+    classico: { nome: 'Navio Clássico', preco: 0, pasta: 'barco/',
+                texto: 'O velho navio de sempre. Range, balança, faz água nos dias de chuva... mas nunca afundou.' },
+    jangada:  { nome: 'Jangada do Náufrago', preco: 800,
+                texto: 'Troncos, cordas e muita fé. A bandeira é a camisa do último náufrago que subiu nela.' },
+    escuna:   { nome: 'Escuna Tropical', preco: 1500,
+                texto: 'Leve como uma folha de coqueiro e cheirando a flor. Os inimigos até esquecem que é um navio pirata.' },
+    coral:    { nome: 'Navio de Coral', preco: 2000,
+                texto: 'Presente de uma sereia arrependida. Cresce um coral novo a cada viagem e as conchas cantam baixinho.' },
+    galeao:   { nome: 'Galeão Real', preco: 2500,
+                texto: 'Roubado da marinha do rei, com ouro em cada canto. O rei ainda está procurando.' },
+    junco:    { nome: 'Junco do Dragão', preco: 3200,
+                texto: 'Veio do outro lado do mundo, com lanternas acesas e um dragão de ouro na bandeira. Dá sorte, dizem.' },
+    nordico:  { nome: 'Drakkar Nórdico', preco: 3600,
+                texto: 'Escudos na amurada e uma cabeça de dragão na proa. Os remadores sumiram, mas o grito de guerra ficou.' },
+    fantasma: { nome: 'Navio Fantasma', preco: 4000,
+                texto: 'Ninguém sabe quem era o dono. À noite, dá para ouvir os passos de alguém no convés vazio.' },
+    congelado: { nome: 'Navio Congelado', preco: 5000,
+                texto: 'Passou cem anos preso no gelo e voltou a navegar. O convés ainda escorrega e o rum vem gelado.' },
+    tesouro:  { nome: 'Navio do Tesouro Amaldiçoado', preco: 6000,
+                texto: 'Coberto de ouro do casco à bandeira. Dizem que quem navega nele nunca mais quer descer.' },
+    robo:     { nome: 'Navio Robô', preco: 7000,
+                texto: 'Movido a engrenagens, vapor e parafusos. Faz bip-bop, solta fumaça e ninguém sabe quem construiu.' },
+    vulcao:   { nome: 'Navio Vulcânico', preco: 8000,
+                texto: 'Feito de pedra de vulcão, com lava correndo nas frestas. O mar ferve onde ele passa, e o capitão nunca passa frio.' }
+};
+const NAVIO_PECAS = ['barco-conves', 'mastro', 'bandeira-1', 'bandeira-2', 'bandeira-3'];
+const NAVIO_IMG = {};
+for (const id in NAVIOS) {
+    const pasta = 'assets/images/' + (NAVIOS[id].pasta || 'barco/navios/' + id + '/');
+    for (const n of NAVIO_PECAS.concat(id === 'classico' ? [] : ['garrafa'])) {
+        const im = new Image(); im.src = pasta + n + '.png'; NAVIO_IMG[id + ':' + n] = im;
+    }
+}
+const navioImgOk = (id, n) => { const im = NAVIO_IMG[id + ':' + n]; return !!im && im.complete && im.naturalWidth > 0; };
+const navioOk = id => NAVIO_PECAS.every(n => navioImgOk(id, n));
+let navioEquip = 'classico';
+try { navioEquip = localStorage.getItem('pirateNavio') || 'classico'; } catch (e) { }
+if (!NAVIOS[navioEquip]) navioEquip = 'classico';
+function navioEquipa(id) { navioEquip = id; try { localStorage.setItem('pirateNavio', id); } catch (e) { } }
+function navioAtual() { return navioEquip !== 'classico' && navioOk(navioEquip) ? navioEquip : 'classico'; }   // sem as imagens, volta para o clássico
+function navioImg(n) { return NAVIO_IMG[navioAtual() + ':' + n]; }   // peça do navio equipado (barco-conves, mastro, bandeira-1...)
+
+// ---------- Capitães (só visuais: trocam o capitão do convés, o retrato do livro e o boneco da Bruxa) ----------
+// Cada capitão novo fica em assets/images/capitao/<id>/ com:
+//   os 11 quadros capitao-parado-1, capitao-comemorando-1..3, capitao-dano-1..3, capitao-canhao-1..4
+//   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro) e boneco.png (o boneco vodu da Bruxa).
+// Sem os quadros, o capitão aparece como "Em breve" no livro e não dá para comprar.
+const CAPITAES = {
+    classico:   { nome: 'Capitão Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/capitao-parado1.png', boneco: 'chefes/bruxa/boneco-capitao.png',
+                  texto: 'O capitão de sempre: chapéu torto, sorriso maroto e um pavio mais curto que o do canhão.' },
+    mare:       { nome: 'Capitã Maré', preco: 1000,
+                  texto: 'Nasceu numa ilha, aprendeu a nadar antes de andar e conversa com as ondas. Elas respondem.' },
+    cozinheiro: { nome: 'Capitão Barrigudo', preco: 1500,
+                  texto: 'Cozinheiro de bordo promovido a capitão. Nunca perde uma batalha nem a hora do almoço.' },
+    monoculo:   { nome: 'Capitão Monóculo', preco: 2000,
+                  texto: 'Nobre, perfumado e cheio de pose. Pede licença antes de saquear e agradece depois.' },
+    ruiva:      { nome: 'Capitã Ruiva', preco: 2500,
+                  texto: 'Cabelo de fogo e pontaria certeira. Os sete mares já aprenderam a não discutir com ela.' },
+    tempestade: { nome: 'Capitã Tempestade', preco: 3200,
+                  texto: 'Onde ela navega, o céu escurece e os trovões batem continência.' },
+    barbaferro: { nome: 'Capitão Barba-de-Ferro', preco: 4000,
+                  texto: 'Velho, rabugento e duro na queda. Tem uma perna de pau, um gancho e mil histórias.' },
+    urso:       { nome: 'Capitão Urso', preco: 5000,
+                  texto: 'Grande feito um armário e forte feito um mastro. Abre barris com uma mão só e abraça com as duas.' }
+};
+const CAP_QUADROS = { parado: 1, comemorando: 3, dano: 3, canhao: 4 };   // poses e quantos quadros cada uma tem
+const CAP_IMG = {};          // CAP_IMG[id] = { parado1: Image, comemorando1: Image, ..., retrato: Image, boneco: Image }
+for (const id in CAPITAES) {
+    const c = CAPITAES[id], pasta = 'assets/images/' + (c.pasta || 'capitao/' + id + '/'), q = CAP_IMG[id] = {};
+    for (const p in CAP_QUADROS) for (let i = 1; i <= CAP_QUADROS[p]; i++) {
+        const im = new Image(); im.src = pasta + 'capitao-' + p + '-' + i + '.png'; q[p + i] = im;
+    }
+    for (const n of ['retrato', 'boneco']) { const im = new Image(); im.src = c[n] ? 'assets/images/' + c[n] : pasta + n + '.png'; q[n] = im; }
+}
+const capImgOk = im => !!im && im.complete && im.naturalWidth > 0;
+const capitaoOk = id => Object.keys(CAP_IMG[id]).every(k => k === 'retrato' || k === 'boneco' || capImgOk(CAP_IMG[id][k]));   // os 11 quadros
+let capitaoEquip = 'classico';
+try { capitaoEquip = localStorage.getItem('pirateCapitao') || 'classico'; } catch (e) { }
+if (!CAPITAES[capitaoEquip]) capitaoEquip = 'classico';
+function capitaoEquipa(id) { capitaoEquip = id; try { localStorage.setItem('pirateCapitao', id); } catch (e) { } }
+function capitaoAtual() { return capitaoEquip !== 'classico' && capitaoOk(capitaoEquip) ? capitaoEquip : 'classico'; }   // sem as imagens, volta para o clássico
+
+// figura do navio no livro da taverna: a garrafa, ou uma miniatura (convés + mastro com a bandeira)
+function navioMiniatura(id, cx, cy, r) {
+    if (navioImgOk(id, 'garrafa')) {
+        const im = NAVIO_IMG[id + ':garrafa'], caixa = r * 2.1, ar = im.naturalWidth / im.naturalHeight;
+        const w = ar >= 1 ? caixa : caixa * ar, h = ar >= 1 ? caixa / ar : caixa;
+        ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return;
+    }
+    const dk = NAVIO_IMG[id + ':barco-conves'], ms = NAVIO_IMG[id + ':mastro'], bd = NAVIO_IMG[id + ':bandeira-1'];
+    const corte = 0.42, sw = dk.naturalWidth * corte, sh = dk.naturalHeight;   // um pedaço do meio do convés
+    const w = r * 2.3, h = w * sh / sw, base = cy + r * 0.95;
+    ctx.save();
+    ctx.drawImage(dk, (dk.naturalWidth - sw) / 2, 0, sw, sh, cx - w / 2, base - h, w, h);
+    const k = h * 0.9 / bd.naturalHeight, mh = ms.naturalHeight * 0.62, px = cx + w * 0.18, topo = base - h * 0.62 - mh * k;
+    ctx.translate(px, topo); ctx.scale(-1, 1);
+    ctx.drawImage(ms, 0, 0, ms.naturalWidth, mh, 0, 0, ms.naturalWidth * k, mh * k);   // só a parte de cima do mastro
+    ctx.drawImage(bd, 0, 0, bd.naturalWidth * k, bd.naturalHeight * k);
+    ctx.restore();
+}
+
 const CONVES_IMG = {};
-for (const n of ['mastro', 'bandeira-1', 'bandeira-2', 'bandeira-3', 'corda']) {
+for (const n of ['corda']) {
     CONVES_IMG[n] = new Image(); CONVES_IMG[n].src = 'assets/images/barco/' + n + '.png';
 }
 const convOk = n => { const im = CONVES_IMG[n]; return im && im.complete && im.naturalWidth > 0; };
@@ -61,16 +169,17 @@ let gaivotaUltimo = null;
 
 // mastro com a bandeira, encostado na beirada direita (atrás do baú)
 function convesBandeira(m) {
-    if (!convOk('mastro') || !convOk('bandeira-1')) return null;
-    const fr = CONVES_IMG['bandeira-1'], k = BANDEIRA_H / fr.naturalHeight;
-    const mast = CONVES_IMG['mastro'], mh = mast.naturalHeight * k, mw = mast.naturalWidth * k;
+    const nv = navioAtual();
+    if (!navioImgOk(nv, 'mastro') || !navioImgOk(nv, 'bandeira-1')) return null;
+    const fr = navioImg('bandeira-1'), k = BANDEIRA_H / fr.naturalHeight;
+    const mast = navioImg('mastro'), mh = mast.naturalHeight * k, mw = mast.naturalWidth * k;
     const base = m.deckY + 4, topo = base - mh;
     const px = W - 8;                                      // onde o mastro encosta (lado direito)
     ctx.save();
     ctx.translate(px, topo); ctx.scale(-1, 1);             // espelhado: o pano voa para a esquerda
     ctx.drawImage(mast, 0, 0, mw, mh);
     const seq = [1, 2, 3, 2], n = seq[Math.floor(clock * BANDEIRA_FPS) % seq.length];
-    const im = CONVES_IMG['bandeira-' + n];
+    const im = navioImg('bandeira-' + n);
     ctx.drawImage(im, 0, 0, im.naturalWidth * k, BANDEIRA_H);
     ctx.restore();
     return { x: px - mw * 0.5, topo: topo, baseBandeira: topo + BANDEIRA_H * 0.92 };
