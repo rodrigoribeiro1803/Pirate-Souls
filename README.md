@@ -6,7 +6,7 @@ Para jogar no PC: abra o `index.html` no navegador.
 
 ## Atalhos de teste (no fim do endereço)
 
-- `index.html?boss=sereia` → chefe logo no começo (`sereia`, `fantasma`, `caranguejo`, `tubarao`, `kraken`, `baleia`, `tartaruga`)
+- `index.html?boss=sereia` → chefe logo no começo (`sereia`, `fantasma`, `caranguejo`, `tubarao`, `kraken`, `baleia`, `tartaruga`, `enguia`, `musico`, `bruxa`)
 - `index.html?treino` → tela de Treino dos símbolos (grava os seus desenhos)
 
 ## Onde fica cada coisa
@@ -35,9 +35,12 @@ Pirate-Souls/
 │   │   └── conquistas.js   → medalhas (Façanhas no Mar) e o Livro dos Chefes
 │   ├── chefes/
 │   │   ├── chefes.js       → base dos chefes + Sereia, Capitão Fantasma, Caranguejo e Tubarão
-│   │   ├── kraken.js       → Kraken (tentáculos, lampiões, escuridão)
+│   │   ├── kraken.js       → Kraken (corpo + 5 tentáculos recortados, lampiões, escuridão)
 │   │   ├── baleia.js       → Baleia Branca (mergulho, esguicho, bolhas)
-│   │   └── tartaruga.js    → Tartaruga-Ilha (cocos com 2 símbolos, chuva de cocos)
+│   │   ├── tartaruga.js    → Tartaruga-Ilha (cocos com 2 símbolos, chuva de cocos)
+│   │   ├── enguia.js       → Enguia Elétrica (só leva dano acesa, faíscas em cadeia)
+│   │   ├── musico.js       → Músico das Almas (notas no ritmo, repetir a melodia de símbolos)
+│   │   └── bruxa.js        → Bruxa Vodu (boneco do capitão, alfinetes)
 │   └── fundos/
 │       └── fundo-*.js      → fundos animados (mar de dia + um para cada chefe)
 │
@@ -56,7 +59,7 @@ Pirate-Souls/
         ├── taverna/    → fundos das 3 salas, polvo, morsa, orangotango, prateleiras, rum, arpão, gaiola e camaleão
         ├── conquistas/ → medalhas, moldura, livro
         ├── fundos/     → imagens dos fundos (base, nuvens, peças que se mexem...)
-        └── chefes/     → uma pasta por chefe (sereia, fantasma, caranguejo, tubarao, kraken, baleia, tartaruga)
+        └── chefes/     → uma pasta por chefe (sereia, fantasma, caranguejo, tubarao, kraken, baleia, tartaruga, enguia, musico, bruxa)
 ```
 
 ## Regrinhas para não bagunçar de novo
@@ -68,6 +71,8 @@ Pirate-Souls/
 - **Mascote novo** → entrada no `MASCOTES` do `js/conves.js` (nome, preço, texto) + `assets/images/barco/<id>-1.png` (normal) e `<id>-2.png` (susto), olhando para a direita e com o mesmo enquadramento nas duas. `pe` = onde ficam os pés na largura (0 a 1) e `esc` = tamanho (1 = gaivota). Sem as duas imagens ele aparece como "Em breve". Som opcional: `assets/audio/sfx/<id>.mp3`.
 - **Salas da taverna** → tudo no `TAV_SALAS` do `taverna.js`: `vendedor` (imagens, posição, falas, `som`), `alvos` (o que abre o livro, com placa) e `enfeites` (bichos que não estão à venda, como o camaleão). Posições em pixels do fundo (756×1344).
 - **Trocar de tela** → use `trocaTela('menu', 'iris' | 'escotilha' | 'fade')` (transicao.js) em vez de `state = ...`, para ter a animação.
+- **Imagem nova** → passe por um compressor de PNG (ex.: pngquant/TinyPNG) antes de colocar no jogo; todas as atuais já estão comprimidas.
+- **Filtros** (`ctx.filter`) não rodam a cada quadro: use `desenhaFiltrada(...)` do `taverna.js`, que guarda a imagem já filtrada.
 - **Não redimensione** as imagens dos chefes, do capitão, do canhão e do baú: o código usa o tamanho delas em pixels para alinhar as partes.
 - `game.js` tem que ser sempre o último script do `index.html`, e o `idioma.js` o primeiro.
 - **Texto novo** → escreva em português no código normalmente e acrescente a tradução na tabela do `js/idioma.js` (frase que não estiver na tabela aparece em português).

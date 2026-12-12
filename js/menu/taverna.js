@@ -82,7 +82,7 @@ const TAV_SALAS = {
             // itens à venda da sala: x = meio, y = onde a imagem apoia (base = fração da altura da imagem que fica nesse y), w = largura, rot = inclinação (rad)
             // zona = retângulo de algo que já está desenhado no fundo (pixels do fundo); placa = plaquinha embaixo (opcional)
             alvos: [
-                { cat: 'armas', semBrilho: true, clica: false, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4 },           // arpão deitado na parede de cima (sem placa)
+                { cat: 'armas', semBrilho: true, clica: false, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4, sombra: { dx: 1, dy: 4, blur: 4, a: 0.28 } },           // arpão deitado na parede de cima (sem placa)
                 { cat: 'armas', placa: 'Armas', zona: { x: 414, y: 548, w: 188, h: 150 } }               // espadas cruzadas (já desenhadas no fundo) com a placa
             ],
             vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 265, y: 915, h: 410, falas: [
@@ -411,7 +411,8 @@ function tavCenaSala(s) {
         if (!a.semBrilho) tavLuz(R.cx, R.cy, R.w * 0.6, 0.16 + 0.04 * Math.sin(clock * 2 + i));   // luz quente atrás (destaca na parede)
         const ang = R.rot + (a.balanca ? Math.sin(clock * 1.3 + i) * a.balanca : 0);   // balanço leve (gaiola pendurada)
         const desenha = (dx, dy, filtro, blur) => { ctx.save(); ctx.translate(R.cx + dx, R.cy + dy); ctx.rotate(ang); desenhaFiltrada(R.im, filtro, -R.iw / 2, -R.ih * R.base, R.iw, R.ih, blur); ctx.restore(); };
-        ctx.save(); ctx.globalAlpha = 0.35; desenha(6, 8, 'brightness(0)', 3); ctx.restore();   // sombra na parede
+        const sb = a.sombra || { dx: 6, dy: 8, blur: 3, a: 0.35 };   // sombra na parede (cada item pode ter a sua)
+        ctx.save(); ctx.globalAlpha = sb.a; desenha(sb.dx, sb.dy, 'brightness(0)', sb.blur); ctx.restore();
         desenha(0, 0, a.semBrilho ? 'none' : 'brightness(1.08) saturate(1.15)');
         const fr = a.frente && tavImgs[a.frente.img];          // pedaço do fundo que passa na frente (gancho atravessando a argola)
         if (tavOk(fr)) { const q = tavTx(a.frente.x, a.frente.y); ctx.drawImage(fr, q.x, q.y, fr.naturalWidth * q.k, fr.naturalHeight * q.k); }
