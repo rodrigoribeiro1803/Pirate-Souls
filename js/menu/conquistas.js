@@ -66,10 +66,10 @@ const CONQ_CHEFES = [
   {
     id: 'musico', nome: 'Músico das Almas', img: 'musico/musico-tocando.png', cx: 0.5, cy: 0.2, r: 0.22,
     fundo: 'fundo-musico-base.jpg',
-    historia: 'Dizem que ele era o melhor violinista dos sete mares, e que tocou tão bonito na noite do naufrágio que nem a morte teve coragem de interromper. Hoje ele toca para as almas dos afogados num palco feito do navio afundado. Cada nota do violino vira um espírito. Quem consegue repetir a sua melodia ganha um bis... quem desafina vira plateia para sempre.'
+    historia: 'Dizem que ele era o melhor violinista dos sete mares, e que tocou tão bonito na noite do naufrágio que nem a morte teve coragem de interromper. Hoje ele toca para as almas dos afogados num palco feito do navio afundado. Cada nota do violino vira um espírito. Quem repete a sua melodia sem errar arranca aplausos até dos mortos... quem desafina passa a eternidade na plateia.'
   },
   {
-    id: 'bruxa', nome: 'Bruxa Vodu dos Sete Mares', fem: true, img: 'bruxa/bruxa-costurando.png', cx: 0.5, cy: 0.24, r: 0.22,
+    id: 'bruxa', nome: 'Bruxa Vodu', fem: true, img: 'bruxa/bruxa-costurando.png', cx: 0.5, cy: 0.24, r: 0.22,
     fundo: 'fundo-bruxa-base.jpg',
     historia: 'No fundo de um manguezal onde o pântano encontra o mar mora uma bruxa que nenhum pirata ousa enfrentar de frente. Ela não precisa de canhões: basta um fio do seu cabelo, um retalho do seu casaco, e ela costura um boneco com a sua cara. Cada alfinete que ela espeta no boneco, você sente no corpo. Dizem que o único jeito de vencê-la é arrancar os alfinetes antes que ela termine o feitiço.'
   },

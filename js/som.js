@@ -327,7 +327,7 @@ const Som = (() => {
             tom(c, o, t, { type: 'sawtooth', f: [700, 260], dur: 0.6, vol: 0.12, lp: 1800, vib: [11, 25] });
             tom(c, o, t, { type: 'sawtooth', f: [740, 250], dur: 0.6, vol: 0.08, lp: 1800 });
         },
-        // Bruxa Vodu dos Sete Mares
+        // Bruxa Vodu
         bruxaEntra: (c, o, t) => {               // tambores de vodu + risada de bruxa (tremido descendo)
             [0, 0.18, 0.36, 0.5, 0.64].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 120 : 85, 50], dur: 0.22, vol: 0.4 }));
             for (let i = 0; i < 6; i++) tom(c, o, t + 0.9 + i * 0.11, { type: 'square', f: [900 - i * 70, 760 - i * 70], dur: 0.09, vol: 0.05, lp: 2200 });
