@@ -725,7 +725,6 @@ function tavPagina(cat, i, G) {
     }
     ctx.restore();
     // número da página
-    uiTxt('— ' + romano(i + 1) + ' —', cx, R.y + R.h - 14, Math.min(20, R.w * 0.06), '#4a2a10', '#F4E6BC', FONTE_TXT, 4);
 }
 
 // número em destaque: fonte grossa, negrito e vermelho escuro

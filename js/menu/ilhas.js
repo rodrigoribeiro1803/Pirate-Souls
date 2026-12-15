@@ -870,7 +870,6 @@ function modosPagEsq(i, G) {
     if (!aberto) ilhasCadeado(R.x + R.w / 2, R.y + R.h * 0.45, 1.1);
     modosSombra(R, G);
     ctx.restore();
-    uiTxt(romano(i * 2 + 1), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
 }
 
 // página direita: nome, texto, recorde e o botão Zarpar
@@ -921,7 +920,6 @@ function modosPagDir(i, G) {
     ctx.restore();
     if (aberto) uiTxt('Zarpar!', bx + Bt.w / 2, Bt.y + Bt.h / 2 + 1, Math.min(24, Bt.h * 0.5), '#FFE9A8', '#2a1a10', FONTE_TXT, 5);
     else ilhasCadeado(bx + Bt.w / 2, Bt.y + Bt.h / 2 + 2, 0.5);
-    uiTxt(romano(i * 2 + 2), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
 }
 
 function modosIconeRedemoinho(x, y, R, aberto, dificil) {

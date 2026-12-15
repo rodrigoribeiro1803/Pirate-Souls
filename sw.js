@@ -12,7 +12,7 @@
 //    o GitHub responde "igual" e não baixa de novo) e o jogo mostra "Nova versão disponível".
 //    Tocou em Atualizar → recarrega com a versão nova. Não tocou → entra na próxima abertura.
 // =====================================================================
-const VERSAO = 'v1.0.2';
+const VERSAO = 'v1.0.3';
 
 const CACHE = 'pirate-souls';            // tudo que o jogo já baixou
 const CACHE_NOVO = 'pirate-souls-novo';  // versão nova sendo preparada (vira a principal ao atualizar)

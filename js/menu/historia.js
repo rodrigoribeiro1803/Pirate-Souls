@@ -390,7 +390,6 @@ function histPagEsq(i, G) {
     }
     modosSombra(R, G);
     ctx.restore();
-    uiTxt(romano(i * 2 + 1), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
 }
 function histPagDir(i, G) {
     const L = histLivro, p = L.pags[i], R = G.dir;
@@ -418,7 +417,6 @@ function histPagDir(i, G) {
     modosSombra(R, G);
     ctx.restore();
     histBotaoMadeira(histBotao(G), i === L.pags.length - 1 ? 'Ver o mapa' : 'Continuar', true);
-    uiTxt(romano(i * 2 + 2), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
 }
 
 // ============================================================
