@@ -1662,7 +1662,8 @@ function telaCalma(now) {
     if (typeof transOcupada === 'function' && transOcupada()) return false;
     if (state === 'play') return paused || over;
     if (state === 'ilhas' && (ilhasVel || (ilhasNova >= 0 && ilhasNovaT < 3))) return false;   // mapa rolando no embalo ou barquinho navegando
-    return true;
+    // menu e taverna têm mar, navio e vendedores mexendo: a 30 quadros eles trepidam (ele reparou), ficam a 60
+    return state === 'ilhas' || state === 'modos' || state === 'settings' || state === 'livro' || state === 'conquistas' || state === 'historia';
 }
 function loop(now) {
     if (now - last < (telaCalma(now) ? QUADRO_CALMO : QUADRO_MIN) - 2) { requestAnimationFrame(loop); return; }
