@@ -1352,8 +1352,13 @@ function desenhaCreditos(P) {
 // ---------- botões do fim de jogo ----------
 // cartão do fim: mais alto na vitória do modo história (cabe a frase da história)
 function fimCardAltura() { return modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 270 + FIM_ESTRELAS_H + fimCardHistExtra() : 190; }
+// altura do letreiro do fim: sobe quando o cartão + botões (com o nome embaixo) não cabem na tela
+function fimBaseY() {
+    const precisa = 62 + fimCardAltura() + 58 + 32 + 36;
+    return Math.max(H * 0.16, Math.min(H * 0.34, H - 8 - precisa));
+}
 function fimBotoes() {
-    const ch = fimCardAltura(), cy = H * 0.34 + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
+    const ch = fimCardAltura(), cy = fimBaseY() + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
     return { menu: { x: W / 2 - 70, y: y, r: r }, denovo: { x: W / 2 + 70, y: y, r: r } };
 }
 const iconesFim = { menu: new Image(), denovo: new Image() };
@@ -1571,10 +1576,12 @@ function render() {
     if (over) {
         ctx.fillStyle = 'rgba(8,14,20,0.66)'; ctx.fillRect(0, 0, W, H);
         const venceu = ilhaResultado === 'vitoria', naIlha = modoJogo === 'historia';
+        letreiroCentroY = fimBaseY();
         if (venceu) letreiro('Ilha conquistada!', '', 0.5, 'vitoria');
         else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
+        letreiroCentroY = null;
         // cartão de pergaminho com o resultado
-        const cw = Math.min(W * 0.8, 320), ch = fimCardAltura(), cx = W / 2, cy = H * 0.34 + 62 + ch / 2;
+        const cw = Math.min(W * 0.8, 320), ch = fimCardAltura(), cx = W / 2, cy = fimBaseY() + 62 + ch / 2;
         ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
         const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
         gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
@@ -1633,12 +1640,17 @@ function loop(now) {
     if (typeof cargaCobrindo === 'function' && cargaCobrindo()) { last = now; cargaDesenha(); requestAnimationFrame(loop); return; }   // tela de carregamento (carregando.js)
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
-    transTick(dt);         // transição de tela (transicao.js)
-    musicTick();
-    if (!transEscondeTela()) render();   // durante o zoom da bolinha só a foto aparece: economiza o celular
-    transDesenha();        // a transição fica por cima de tudo
-    if (typeof cargaDesenha === 'function') cargaDesenha();   // carregamento sumindo por cima do menu
+    try {   // um erro num quadro não pode parar o jogo inteiro: registra e segue no próximo quadro
+        update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
+        transTick(dt);         // transição de tela (transicao.js)
+        musicTick();
+        if (!transEscondeTela()) render();   // durante o zoom da bolinha só a foto aparece: economiza o celular
+        transDesenha();        // a transição fica por cima de tudo
+        if (typeof cargaDesenha === 'function') cargaDesenha();   // carregamento sumindo por cima do menu
+    } catch (e) {
+        if (!loop.avisou) { console.error('Erro no quadro:', e); loop.avisou = true; }
+        ctx.setTransform(Math.min(window.devicePixelRatio || 1, 2), 0, 0, Math.min(window.devicePixelRatio || 1, 2), 0, 0);
+    }
     requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

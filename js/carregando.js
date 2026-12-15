@@ -96,3 +96,12 @@ function cargaBarquinho(x, y, k, rot) {   // desenhado no código: não depende 
     ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(18, -6); ctx.quadraticCurveTo(14, 6, 9, 7); ctx.lineTo(-11, 7); ctx.quadraticCurveTo(-16, 4, -18, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
 }
+
+// imagem que falhou ao baixar (internet ruim) não pode travar o jogo: o desenho dela é só pulado
+(() => {
+    const P = CanvasRenderingContext2D.prototype, desenha = P.drawImage;
+    P.drawImage = function (im, ...a) {
+        if (im instanceof HTMLImageElement && (!im.complete || im.naturalWidth === 0)) return;
+        return desenha.call(this, im, ...a);
+    };
+})();

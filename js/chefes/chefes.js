@@ -1070,6 +1070,7 @@ const LETREIROS = {
   tesouro:{ fill: '#F6D77A', fill2: '#D9A33A', edge: '#2a1a10', line: '#8a5a14', title: '#8a1c14', sub: '#5a3a1a', tail: '#B8841E' },
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
+let letreiroCentroY = null;   // quem precisar põe o letreiro em outra altura (fim de partida com cartão alto: game.js)
 function letreiro(title, sub, u, tema, wobble) {
   if (u <= 0 || u >= 1) return;
   const T = LETREIROS[tema] || LETREIROS.chefe;
@@ -1090,7 +1091,7 @@ function letreiro(title, sub, u, tema, wobble) {
   const w = Math.min(Math.max(tw + 110, sw + 100, 240), W - 16);
   const h = size * 1.55 + (sub ? size * 0.62 : 0) + 20;
   ctx.globalAlpha = closeU;
-  ctx.translate(W / 2, H * 0.34);
+  ctx.translate(W / 2, letreiroCentroY !== null ? letreiroCentroY : H * 0.34);
   ctx.rotate(Math.sin(clock * (wobble ? 3 : 1.2)) * (wobble ? 0.018 : 0.006) - 0.012);
   ctx.scale(Math.max(0.01, openU), Math.max(0.01, openU) * closeU);
   const bw = w - 44, x0 = -bw / 2, y0 = -h / 2;
