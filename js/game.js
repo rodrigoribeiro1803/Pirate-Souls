@@ -101,11 +101,13 @@ function restart() {
     shake = 0; jump = 0;
     coins = []; shownGold = 0; coinBump = 0;
     resetBoss();   // (chefes.js)
+    subReset();   // subchefe da ilha (subchefes.js)
     resetGoldMode();   // (modo-ouro.js)
     rumReset();   // runs da partida (rum.js)
     armaReset();   // arma equipada (arsenal.js)
     capPose = 'idle'; capT = 0; cannonT = 0; balls = []; capQueue = null; capShift = 0;
     bestInicio = best;
+    ilhaResultado = null;   // (ilhas.js)
 }
 restart();
 
@@ -115,6 +117,7 @@ function hit(sym) {
     if (typeof bruxaHit === 'function') bruxaHit(sym);   // símbolo do boneco vodu arranca os alfinetes (bruxa.js)
     if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => !e.doomed && (e.kind === 'coco' ? cocoMira(e, sym) : e.sym === sym));   // coco: 2 símbolos (tartaruga.js)
+    const alvoSub = subAlvo(sym); if (alvoSub) targets.push(alvoSub);   // subchefe da ilha (subchefes.js)
     if (targets.length === 0) return;
     targets.forEach(e => { if (e.kind === 'coco') e.pend[sym] = true; });
     jump = 0.25;
@@ -124,6 +127,7 @@ function hit(sym) {
 // estoura um inimigo (chamado quando a bola de canhão chega)
 function popEnemy(t) {
     if (t.kind === 'moedaOuro') { catchGoldCoin(t); return; }   // acertou a moeda: Modo Ouro!
+    if (t.kind === 'subchefe') { subAcerto(t); return; }   // acertou o subchefe (subchefes.js)
     if (!enemies.includes(t)) return;
     if (t.kind === 'coco' && cocoAcerto(t)) return;   // coco: o 1º acerto só racha (tartaruga.js)
     enemies = enemies.filter(e => e !== t);
@@ -239,6 +243,7 @@ function popEnemy(t) {
 canvas.addEventListener('pointerdown', e => {
     if (typeof Som !== 'undefined') Som.destravar();
     if (transOcupada()) return;                   // durante a transição de tela os toques não valem (transicao.js)
+    if (state === 'ilhas') { ilhasAperta(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }   // mapa das ilhas: arrasta para rolar (ilhas.js)
     if (state !== 'play') {
         menuTap(e.clientX, e.clientY);
         if (ajArraste) canvas.setPointerCapture(e.pointerId);   // segue o dedo mesmo se sair do controle
@@ -248,8 +253,12 @@ canvas.addEventListener('pointerdown', e => {
     if (over) {                                   // fim de jogo: casinha = menu, seta = jogar de novo
         if (clock - overEm < FIM_ESPERA) return;  // espera um pouquinho (não aperta sem querer)
         const FB = fimBotoes(), x = e.clientX, y = e.clientY;
-        if (Math.hypot(x - FB.menu.x, y - FB.menu.y) < FB.menu.r + 12) { trocaTela('menu', 'iris', null, { focoNovo: focoIlha('play') }); sfx('toque'); sfx('voltaMapa'); }
-        else if (Math.hypot(x - FB.denovo.x, y - FB.denovo.y) < FB.denovo.r + 12) { trocaTela('play', 'escotilha', restart); sfx('toque'); }
+        if (Math.hypot(x - FB.menu.x, y - FB.menu.y) < FB.menu.r + 12) { voltaIlhas(); sfx('toque'); sfx('voltaMapa'); }   // volta para o mapa das ilhas (ilhas.js)
+        else if (Math.hypot(x - FB.denovo.x, y - FB.denovo.y) < FB.denovo.r + 12) {
+            const prox = ilhaResultado === 'vitoria' && ilhaTemProxima();   // venceu a ilha: o botão leva para a próxima
+            if (prox) { histAbrirIlha = ilhaAtual + 1; voltaIlhas(); sfx('toque'); }   // abre o pergaminho da próxima ilha no mapa (historia.js)
+            else { trocaTela('play', 'escotilha', () => ilhaComeca(modoJogo, ilhaAtual)); sfx('toque'); }
+        }
         return;
     }
     if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('pausa'); drawing = false; current = []; return; }
@@ -259,6 +268,7 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
+    if (state === 'ilhas') { ilhasArrasta(e.clientX, e.clientY); return; }   // rolando o mapa das ilhas (ilhas.js)
     if (ajArraste) { ajArrasta(e.clientX); return; }   // controle de volume dos Ajustes
     if (drawing) current.push({ x: e.clientX, y: e.clientY });
 });
@@ -270,8 +280,8 @@ function endStroke() {
     ghosts.push({ pts: current, a: 1 });
     current = [];
 }
-canvas.addEventListener('pointerup', () => { ajSolta(); endStroke(); });
-canvas.addEventListener('pointercancel', () => { ajSolta(); endStroke(); });
+canvas.addEventListener('pointerup', e => { if (state === 'ilhas' && !transOcupada()) ilhasSolta(e.clientX, e.clientY); ajSolta(); endStroke(); });
+canvas.addEventListener('pointercancel', () => { ilhasToque = null; ajSolta(); endStroke(); });
 
 // ---------- Kit de interface pirata (botões redondos de madeira, textos com contorno) ----------
 const FONTE_TXT = '"New Rocker", Georgia, serif';
@@ -321,7 +331,7 @@ function pauseButtons() {
 function pauseTap(x, y) {
     const B = pauseButtons();
     if (inRect(x, y, B.resume)) { paused = false; sfx('volta'); }
-    else if (inRect(x, y, B.menu)) { trocaTela('menu', 'iris', () => { paused = false; }, { focoNovo: focoIlha('play') }); sfx('toque'); sfx('voltaMapa'); }
+    else if (inRect(x, y, B.menu)) { voltaIlhas(() => { paused = false; }); sfx('toque'); sfx('voltaMapa'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true;
     if (document.hidden && typeof Som !== 'undefined') Som.volumeMusica(0); });
@@ -424,7 +434,7 @@ function update(dt) {
     armaTick(dt);   // arma equipada age sozinha (arsenal.js)
 
     // chefe no comando? então os barris não nascem (chefes.js)
-    const bossBusy = bossUpdate(dt);
+    const bossBusy = bossUpdate(dt) | subUpdate(dt);   // subchefe da ilha também segura os barris (subchefes.js)
 
     if (!bossBusy) spawnIn -= dt;
     if (!bossBusy && spawnIn <= 0) {
@@ -451,7 +461,7 @@ function update(dt) {
     });
 
     // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
-    if (score > best) { best = score; save('pirateBestPts', best); }
+    modoGuardaRecorde();   // recorde do Infinito e do Difícil, cada um no seu (ilhas.js); a história não tem recorde
     conqCheckPontos();   // conquistas de pontos (conquistas.js)
 
     if (lives <= 0) {
@@ -469,14 +479,19 @@ const DIFIC_VEL_DEGRAU = 0.007, DIFIC_VEL_MAX = 0.26;   // +0,7% da tela por seg
 const DIFIC_INT_INI = 2.4, DIFIC_INT_100 = 1.1;     // tempo entre barris (s)
 const DIFIC_INT_DEGRAU = 0.04, DIFIC_INT_MIN = 0.55;    // -0,04 s a cada 100 pontos, até o mínimo
 function dificDegraus(n) { return n < 100 ? 0 : Math.floor(n / 100); }   // 100-199 = 1 degrau, 200-299 = 2...
-function dificVelocidade() {
-    if (boss) return H * (0.08 + 0.025 * Math.min(1, score / 600));   // capangas dos chefes também apertam um pouco
-    if (score < 100) return H * (DIFIC_VEL_INI + (DIFIC_VEL_100 - DIFIC_VEL_INI) * score / 100);
-    return H * Math.min(DIFIC_VEL_MAX, DIFIC_VEL_100 + DIFIC_VEL_DEGRAU * (dificDegraus(score) - 1));
+function dificPontos() { return score + ilhaDific(); }   // nas ilhas mais adiante os barris já começam mais rápidos (ilhas.js)
+function dificVelocidade() { return dificVelBase() * modoVelMult(); }   // Modo Difícil: mais rápido (ilhas.js)
+function dificIntervalo() { return dificIntBase() * modoIntMult(); }
+function dificVelBase() {
+    const sc = dificPontos();
+    if (boss) return H * (0.08 + 0.025 * Math.min(1, sc / 600));   // capangas dos chefes também apertam um pouco
+    if (sc < 100) return H * (DIFIC_VEL_INI + (DIFIC_VEL_100 - DIFIC_VEL_INI) * sc / 100);
+    return H * Math.min(DIFIC_VEL_MAX, DIFIC_VEL_100 + DIFIC_VEL_DEGRAU * (dificDegraus(sc) - 1));
 }
-function dificIntervalo() {
-    if (score < 100) return DIFIC_INT_INI + (DIFIC_INT_100 - DIFIC_INT_INI) * score / 100;
-    return Math.max(DIFIC_INT_MIN, DIFIC_INT_100 - DIFIC_INT_DEGRAU * (dificDegraus(score) - 1));
+function dificIntBase() {
+    const sc = dificPontos();
+    if (sc < 100) return DIFIC_INT_INI + (DIFIC_INT_100 - DIFIC_INT_INI) * sc / 100;
+    return Math.max(DIFIC_INT_MIN, DIFIC_INT_100 - DIFIC_INT_DEGRAU * (dificDegraus(sc) - 1));
 }
 
 // ---------- Desenho ----------
@@ -606,7 +621,7 @@ function capQuadrosProntos() { return capitaoOk('classico'); }
 function capQuadroAtual() {
     const u = capDur > 0 ? Math.min(0.999, Math.max(0, 1 - capT / capDur)) : 0;   // 0 = começou, 1 = acabou
     const pega = (pose, seq) => pose + seq[Math.floor(u * seq.length)];
-    if (over) return 'dano2';
+    if (over) return ilhaResultado === 'vitoria' ? 'comemorando2' : 'dano2';   // venceu a ilha: comemora
     if (capT > 0) {
         if (capPose === 'comemorando') return pega('comemorando', [1, 2, 2, 3]);
         if (capPose === 'dano') return pega('dano', [1, 2, 2, 3]);
@@ -936,6 +951,9 @@ function drawPanel(title) {
 function drawMenu() {
     if (state === 'abertura') { drawAbertura(); return; }
     if (state === 'shop') { tavDesenha(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }   // taverna em tela cheia (taverna.js)
+    if (state === 'ilhas') { ilhasDesenha(); return; }   // mapa das ilhas do modo história (ilhas.js)
+    if (state === 'modos') { modosDesenha(); return; }   // escolha de modo (ilhas.js)
+    if (state === 'historia') { histDesenha(); return; }   // livro da abertura / do final (historia.js)
     mapMenuDraw();   // menu em forma de mapa do tesouro (menu-mapa.js)
 
     if (state === 'conquistas') {
@@ -949,6 +967,12 @@ function drawMenu() {
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
+}
+
+// sai da partida: modo história volta para o mapa das ilhas; Infinito e Difícil voltam para a escolha de modo
+function voltaIlhas(aoTrocar) {
+    const tela = modoJogo === 'historia' ? 'ilhas' : 'modos';
+    trocaTela(tela, 'iris', () => { if (aoTrocar) aoTrocar(); if (tela === 'ilhas') ilhasAbre(); }, { focoNovo: focoVoltaIlhas() });
 }
 
 // foco da bolinha (transicao.js) numa ilha do mapa: { x, y, r }
@@ -978,7 +1002,7 @@ function menuTap(x, y) {
     if (state === 'menu') {
         if (conqTocouBotao(x, y)) { trocaTela('conquistas', 'fade', null, { mudo: true }); sfx('conquistas'); return; }   // troféu (conquistas.js)
         const alvo = mapMenuHit(x, y);   // ilha tocada no mapa (menu-mapa.js)
-        if (alvo === 'play') { trocaTela('play', 'iris', restart, { foco: focoIlha('play') }); sfx('toque'); sfx('zarpar'); }
+        if (alvo === 'play') { trocaTela('modos', 'iris', null, { foco: focoIlha('play') }); sfx('toque'); }   // abre a escolha de modo (ilhas.js)
         else if (alvo === 'shop') {   // bolinha de desenho animado fechando na ilha da Taverna (transicao.js)
             trocaTela('shop', 'iris', tavAbre, { foco: focoIlha('shop') });
             sfx('toque'); sfx('portaTaverna');
@@ -986,6 +1010,8 @@ function menuTap(x, y) {
         else if (alvo) { trocaTela(alvo, 'iris', null, { foco: focoIlha(alvo) }); sfx('toque'); }   // Ajustes: bolinha com zoom na ilha
         return;
     }
+    if (state === 'modos') { modosTap(x, y); return; }   // escolha de modo (ilhas.js)
+    if (state === 'historia') { histTap(x, y); return; }   // livro da abertura / do final (historia.js)
     if (state === 'shop') { tavTap(x, y); return; }   // taverna (taverna.js)
     if (state === 'livro') { livroTap(x, y); return; }   // livro dos chefes (conquistas.js)
     const P = panelRect();
@@ -1176,8 +1202,10 @@ function desenhaCreditos(P) {
 }
 
 // ---------- botões do fim de jogo ----------
+// cartão do fim: mais alto na vitória do modo história (cabe a frase da história)
+function fimCardAltura() { return modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 270 : 190; }
 function fimBotoes() {
-    const ch = 190, cy = H * 0.34 + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
+    const ch = fimCardAltura(), cy = H * 0.34 + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
     return { menu: { x: W / 2 - 70, y: y, r: r }, denovo: { x: W / 2 + 70, y: y, r: r } };
 }
 const iconesFim = { casa: new Image(), denovo: new Image() };
@@ -1185,7 +1213,7 @@ iconesFim.casa.src = 'assets/images/interface/icone-casa.png';
 iconesFim.denovo.src = 'assets/images/interface/icone-denovo.png';
 function desenhaIconeFim(ic, x, y, r) {
     const im = iconesFim[ic];
-    if (ok(im)) {                                         // arte do ícone
+    if (im && ok(im)) {                                         // arte do ícone
         const caixa = r * 1.3, s = caixa / Math.max(im.naturalWidth, im.naturalHeight);
         const w = im.naturalWidth * s, h = im.naturalHeight * s;
         ctx.drawImage(im, x - w / 2, y - h / 2 + 1, w, h);
@@ -1200,6 +1228,12 @@ function desenhaIconeFim(ic, x, y, r) {
         ctx.lineTo(11 * k, -1 * k); ctx.lineTo(11 * k, 13 * k); ctx.lineTo(-11 * k, 13 * k); ctx.lineTo(-11 * k, -1 * k); ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#6A4020'; ctx.beginPath(); ctx.rect(-4 * k, 3 * k, 8 * k, 10 * k); ctx.fill(); ctx.stroke();   // porta
+    } else if (ic === 'proxima') {                        // seta para a frente (próxima ilha)
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-14 * k, -6 * k); ctx.lineTo(2 * k, -6 * k); ctx.lineTo(2 * k, -15 * k); ctx.lineTo(16 * k, 0);
+        ctx.lineTo(2 * k, 15 * k); ctx.lineTo(2 * k, 6 * k); ctx.lineTo(-14 * k, 6 * k); ctx.closePath();
+        ctx.fill(); ctx.stroke();
     } else {                                              // seta em loop
         const R = 12 * k;
         ctx.lineWidth = 9 * k; ctx.strokeStyle = '#2a1a10';
@@ -1242,6 +1276,7 @@ function render() {
         else if (e.kind === 'vodu') drawVodu(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
+    subDesenha();   // subchefe da ilha (subchefes.js)
     drawGoldCoin();   // moeda do Modo Ouro caindo
     drawBalls();
     drawBossFX();
@@ -1355,31 +1390,39 @@ function render() {
     armaDesenha();   // arpão voando (arsenal.js)
     rumDesenhaConves();   // botões dos runs no casco (rum.js)
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
+    subDesenhaUI();   // aviso e nome do subchefe (subchefes.js)
     drawGoldTimer();   // contador do Modo Ouro
     conqDesenhaAviso();   // "Conquista desbloqueada!"
 
     if (paused) drawPauseScreen();
     if (over) {
         ctx.fillStyle = 'rgba(8,14,20,0.66)'; ctx.fillRect(0, 0, W, H);
-        letreiro('Fim de jogo', '', 0.5, 'fim');
+        const venceu = ilhaResultado === 'vitoria', naIlha = modoJogo === 'historia';
+        if (venceu) letreiro('Ilha conquistada!', '', 0.5, 'vitoria');
+        else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
         // cartão de pergaminho com o resultado
-        const cw = Math.min(W * 0.8, 320), ch = 190, cx = W / 2, cy = H * 0.34 + 62 + ch / 2;
+        const cw = Math.min(W * 0.8, 320), ch = fimCardAltura(), cx = W / 2, cy = H * 0.34 + 62 + ch / 2;
         ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
         const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
         gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
         ctx.fillStyle = gr; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5; ctx.lineJoin = 'round';
         rrect(cx - cw / 2, cy - ch / 2, cw, ch, 16); ctx.fill(); ctx.stroke();
         ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8; rrect(cx - cw / 2 + 6, cy - ch / 2 + 6, cw - 12, ch - 12, 12); ctx.stroke();
+        if (naIlha && venceu) fimCardHistoria(cx, cy - ch / 2, cw, ch);   // frase da história (historia.js)
+        else {
         uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         uiTxt(String(score), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
-        if (score > bestInicio) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
-        else uiTxt('Recorde: ' + best, cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
+        if (naIlha) { const c = CONQ_CHEFES.find(x => x.id === ILHAS[ilhaAtual].chefe); uiTxt(c ? c.nome : '', cx, cy - ch / 2 + 118, 22, venceu ? '#1E6A4A' : '#6a4220', '#F4E6BC', FONTE_TXT, 3); }   // nome do chefe da ilha
+        else if (score > modoRecordeInicio()) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
+        else uiTxt('Recorde: ' + modoRecorde(), cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
+        }
         drawCoin(cx - 38, cy + ch / 2 - 34, 11);
         uiTxt(String(gold), cx + 4, cy + ch / 2 - 33, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
         // botões: casinha (menu) e seta em loop (jogar de novo)
         const FB = fimBotoes(), on = clock - overEm > FIM_ESPERA;
         ctx.save(); if (!on) ctx.globalAlpha = 0.5;
-        for (const [b, ic, txt] of [[FB.menu, 'casa', 'Menu'], [FB.denovo, 'denovo', 'Jogar de novo']]) {
+        const prox = venceu && ilhaTemProxima();
+        for (const [b, ic, txt] of [[FB.menu, 'casa', naIlha ? 'Mapa' : 'Menu'], [FB.denovo, prox ? 'proxima' : 'denovo', prox ? 'Próxima ilha' : 'Jogar de novo']]) {
             uiRedondo(b.x, b.y, b.r, false);
             desenhaIconeFim(ic, b.x, b.y, b.r);
             uiTxt(txt, b.x, b.y + b.r + 18, 17, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);

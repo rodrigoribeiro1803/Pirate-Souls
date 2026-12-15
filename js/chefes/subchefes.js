@@ -1,0 +1,428 @@
+// ============================================================
+// SUBCHEFES do Modo História: 1 por ilha, no meio dos barris
+// (carrega depois do chefes.js e antes do game.js)
+//
+// A ilha fica: barris → subchefe → barris → chefe.
+// - O subchefe chega quando o ouro da partida passa da metade dos 'barris' da ilha (SUB_METADE).
+// - Enquanto ele luta, os barris nascem mais devagar (SUB_BARRIS_MAIS_DEVAGAR) e, em alguns, saem dele.
+// - Cada acerto no símbolo dele tira 1 de vida e troca o símbolo. A vida cresce de 3 (ilha 1) a 5 (ilha 10).
+// - Vencido, o chefe da ilha só vem depois da outra metade dos barris.
+// - Só existem no Modo História. Teste: index.html?ilhas&sub (subchefe logo no começo de qualquer ilha).
+//
+// SUBCHEFE NOVO: uma linha em SUBCHEFES (chave = id do chefe da ilha) e, se o jeito de lutar for novo,
+// um caso em subMexe / subReage / subDesenhaCorpo.
+//
+// Artes (opcionais; sem elas usa imagens do jogo ou desenho no código):
+//   assets/images/subchefes/<id>.png   (ex.: baiacu.png)
+//   assets/images/subchefes/<id>-2.png → 2ª pose quando o jeito dele pede (baiacu cheio, ermitão fechado,
+//                                        arraia acesa, narval na investida, tentáculo preparando o golpe)
+// ============================================================
+
+// jeito de lutar:
+//  desce     = desce devagar até o navio; acerto empurra para cima (chegou = perde 1 vida e volta lá em cima)
+//  some      = desce devagar; acerto faz sumir numa fumaça e aparecer em outro lugar
+//  zigue     = desce em zigue-zague rápido
+//  bau       = desce; acerto faz fechar o baú e ficar imune um tempinho
+//  arremessa = fica lá em cima e os barris saem dele
+//  acende    = plana de um lado para o outro; só leva dano aceso
+//  sequencia = mostra 2 símbolos: desenhar os dois em ordem tira 1 de vida
+//  investida = avisa a linha e desce rápido de uma vez
+//  golpe     = tentáculo do lado; de tempos em tempos prepara um golpe no navio (acertar cancela)
+const SUBCHEFES = {
+    sereia:     { id: 'baiacu',      nome: 'Baiacu Inflado',      jeito: 'desce', alt: 100 },
+    fantasma:   { id: 'contramestre', nome: 'Contramestre Caveira', jeito: 'some',      prov: 'chefes/fantasma/capanga.png', alt: 160 },
+    tartaruga:  { id: 'macaco',      nome: 'Macaco dos Cocos',    jeito: 'arremessa', prov: 'barco/macaco-1.png', alt: 190 },
+    tubarao:    { id: 'remora',      nome: 'Rêmora Dentuça',      jeito: 'zigue', alt: 80 },
+    caranguejo: { id: 'ermitao',     nome: 'Ermitão do Baú',      jeito: 'bau',       prov: 'barco/bau-1.png', alt: 105 },
+    enguia:     { id: 'arraia',      nome: 'Arraia Elétrica',     jeito: 'acende', alt: 115 },
+    musico:     { id: 'tambor',      nome: 'Tambor Fantasma',     jeito: 'sequencia', alt: 125 },
+    baleia:     { id: 'narval',      nome: 'Narval',              jeito: 'investida', alt: 175 },
+    bruxa:      { id: 'espantalho',  nome: 'Espantalho de Palha', jeito: 'arremessa', prov: 'chefes/bruxa/boneco.png', alt: 170 },
+    kraken:     { id: 'tentaculo',   nome: 'Tentáculo Guardião',  jeito: 'golpe',     prov: 'chefes/kraken/kraken-tentaculo-3.png', alt: 0 }
+};
+const SUB_METADE = 0.5;               // chega quando o ouro passa desta fração dos barris da ilha
+const SUB_HP_MIN = 3, SUB_HP_MAX = 5; // vida na 1ª e na última ilha
+const SUB_BARRIS_MAIS_DEVAGAR = 1.7;  // durante a luta, o intervalo dos barris fica 1,7x maior
+const SUB_DESCE = 0.38;               // velocidade de descida (x a dos barris)
+const SUB_TOPO = 150;                 // altura onde ele fica / volta (px)
+const SUB_OURO = 5;                   // ouro de presente ao vencer
+const SUB_TESTE = /[?&]sub\b/.test(location.search);
+
+let sub = null;          // subchefe em cena
+let subFeito = false;    // já foi vencido nesta partida
+let subAt = Infinity;    // ouro em que ele chega
+let subAviso = -1;       // hora em que começou o aviso
+let subSpawnIn = 1;
+
+const subImgs = {};
+function subImg(p) {
+    if (!p) return null;
+    if (!subImgs[p]) { const im = new Image(); im.src = 'assets/images/' + p; subImgs[p] = im; }
+    return ilhasOk(subImgs[p]) ? subImgs[p] : null;
+}
+function subDados() { return modoJogo === 'historia' && ILHAS[ilhaAtual] ? SUBCHEFES[ILHAS[ilhaAtual].chefe] : null; }
+
+// chamado no restart()
+function subReset() {
+    sub = null; subFeito = false; subAviso = -1; subSpawnIn = 1;
+    subAt = subDados() ? (SUB_TESTE ? 2 : Math.floor(ilhaBarris() * SUB_METADE)) : Infinity;
+}
+// enquanto o subchefe não for vencido, o chefe não vem (chefes.js)
+function subOcupado() { return !!sub || (!subFeito && subAt !== Infinity && gold >= subAt); }
+
+function subSimbolo(fora) {
+    let s; do { s = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]; } while (s === fora && SYMBOLS.length > 1);
+    return s;
+}
+function subChao() { return shipMetrics().deckY - 75; }
+
+function subComeca() {
+    const D = subDados();
+    const hp = Math.round(SUB_HP_MIN + (SUB_HP_MAX - SUB_HP_MIN) * ilhaAtual / Math.max(1, ILHAS.length - 1));
+    sub = { kind: 'subchefe', d: D, jeito: D.jeito, fase: 'entra', t: 0, hp: hp, max: hp,
+            x: W / 2, y: -120, sym: subSimbolo(), hurt: 0, imune: 0, cx: W / 2, estado: 'espera', et: 0,
+            seq: [subSimbolo(), subSimbolo()], idx: 0, idxT: 0, golpeIn: 4, aceso: false };
+    if (sub.jeito === 'sequencia') while (sub.seq[1] === sub.seq[0]) sub.seq[1] = subSimbolo();
+    if (sub.jeito === 'golpe') { sub.x = W * 0.74; sub.y = H + 40; }
+    if (sub.jeito === 'acende') sub.y = SUB_TOPO + 40;
+    if (sub.jeito === 'investida') sub.x = 60 + Math.random() * (W - 120);
+    subSpawnIn = 2.2;
+    sfx(typeof Som !== 'undefined' && Som.temAmostra && Som.temAmostra('entraChefe') ? 'entraChefe' : 'chefeAviso');
+}
+
+// ---------- a cada quadro (game.js); devolve true enquanto os barris normais não devem nascer ----------
+function subUpdate(dt) {
+    if (!sub) {
+        if (subFeito || subAt === Infinity || gold < subAt || boss || bossPending) return false;
+        if (subAviso < 0) subAviso = clock;
+        if (enemies.length === 0 && clock - subAviso > 1.2) subComeca();   // espera a tela limpar
+        return true;
+    }
+    const s = sub;
+    s.t += dt; s.hurt = Math.max(0, s.hurt - dt); s.imune = Math.max(0, s.imune - dt);
+    if (s.fase === 'entra') {
+        const alvoY = s.jeito === 'golpe' ? H * 0.52 : s.jeito === 'acende' ? SUB_TOPO + 40 : SUB_TOPO;
+        s.y += (alvoY - s.y) * Math.min(1, dt * 3);
+        if (s.t > 1.6) { s.fase = 'luta'; s.t = 0; }
+        return true;
+    }
+    if (s.fase === 'morre') {
+        if (s.t > 0.9) {
+            subFeito = true; sub = null; subAviso = -1;
+            nextBossAt = gold + Math.max(5, ilhaBarris() - subAt);   // a outra metade dos barris antes do chefe
+            spawnIn = 1;
+        }
+        return true;
+    }
+    subMexe(s, dt);
+    // barris durante a luta (alguns saem do próprio subchefe)
+    subSpawnIn -= dt;
+    if (subSpawnIn <= 0) {
+        const doSub = s.jeito === 'arremessa' || s.jeito === 'sequencia';
+        enemies.push({ x: doSub ? Math.max(40, Math.min(W - 40, s.x + (Math.random() - 0.5) * 80)) : 40 + Math.random() * (W - 80),
+                       y: doSub ? s.y + 30 : -40, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28 });
+        sfx(doSub ? 'toque' : 'inimigoAgua');
+        if (doSub) s.joga = 0.3;
+        subSpawnIn = dificIntervalo() * SUB_BARRIS_MAIS_DEVAGAR;
+    }
+    if (s.joga) s.joga = Math.max(0, s.joga - dt);
+    return true;
+}
+
+function subChega(s) {   // chegou ao navio: perde 1 vida e volta lá para cima
+    lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida');
+    for (let i = 0; i < 10; i++) debris.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 420, vy: -Math.random() * 300, rot: 0, vr: 8, dw: 10, dh: 3, life: 0.7, t: 0 });
+    s.y = -60; s.x = 60 + Math.random() * (W - 120); s.cx = s.x;
+}
+
+function subMexe(s, dt) {
+    const chao = subChao(), vel = dificVelocidade() * SUB_DESCE;
+    switch (s.jeito) {
+        case 'desce': case 'some': case 'bau':
+            if (!(s.jeito === 'bau' && s.imune > 0)) s.y += vel * dt;
+            s.x = s.cx + Math.sin(s.t * 1.3) * 24;
+            if (s.y > chao) subChega(s);
+            break;
+        case 'zigue':
+            s.y += vel * 1.35 * dt;
+            s.x = W / 2 + Math.sin(s.t * 2.6) * (W / 2 - 60);
+            if (s.y > chao) subChega(s);
+            break;
+        case 'arremessa':
+            s.x = W / 2 + Math.sin(s.t * 0.7) * W * 0.22;
+            break;
+        case 'acende': {
+            const ciclo = 3.6, u = (s.t % ciclo) / ciclo;   // apagada 1,8 s, acesa 1,8 s
+            s.aceso = u >= 0.5;
+            s.x = W / 2 + Math.sin(s.t * 0.9) * (W / 2 - 70);
+            s.y += vel * 0.45 * dt;
+            if (s.y > chao) subChega(s);
+            break;
+        }
+        case 'sequencia':
+            s.x = W / 2 + Math.sin(s.t * 0.8) * W * 0.18;
+            s.y = SUB_TOPO + Math.sin(s.t * 3.06) * 8;   // no ritmo
+            if (s.idx > 0) { s.idxT += dt; if (s.idxT > 4) { s.idx = 0; floaters.push({ x: s.x, y: s.y - 60, t: 0, text: 'Desafinou!', col: '#C9A6FF' }); } }
+            break;
+        case 'investida':
+            s.et += dt;
+            if (s.estado === 'espera') {
+                s.y += (SUB_TOPO - s.y) * Math.min(1, dt * 4);
+                if (s.et > 1.6) { s.estado = 'vai'; s.et = 0; sfx('chefeAviso'); }
+            } else {
+                s.y += Math.max(vel * 3.2, H * 0.32) * dt;
+                if (s.y > chao) { subChega(s); s.estado = 'espera'; s.et = 0; }
+            }
+            break;
+        case 'golpe':
+            s.x = W * 0.74 + Math.sin(s.t * 0.9) * 14;
+            s.golpeIn -= dt;
+            if (s.golpeIn <= 0 && s.estado !== 'prepara') { s.estado = 'prepara'; s.et = 0; sfx('chefeAviso'); }
+            if (s.estado === 'prepara') {
+                s.et += dt;
+                if (s.et > 1.6) {   // pancada no navio
+                    lives--; shake = 0.5; capReact('dano', 0.7); sfx('vida');
+                    s.estado = 'espera'; s.golpeIn = 4.5;
+                }
+            }
+            break;
+    }
+}
+
+// ---------- acertos ----------
+// hit() do game.js: devolve o subchefe como alvo se o símbolo bate (o canhão atira nele)
+function subAlvo(sym) {
+    const s = sub;
+    if (!s || s.fase !== 'luta') return null;
+    if (s.jeito === 'sequencia') return sym === s.seq[s.idx] ? s : null;
+    if (sym !== s.sym) return null;
+    if (s.jeito === 'acende' && !s.aceso) { floaters.push({ x: s.x, y: s.y - 50, t: 0, text: 'Apagada!', col: '#9FE4FF' }); sfx('erro'); return null; }
+    if (s.jeito === 'bau' && s.imune > 0) { floaters.push({ x: s.x, y: s.y - 50, t: 0, text: 'Plin!', col: '#D8D8D8' }); sfx('erro'); return null; }
+    return s;
+}
+// a bola chegou nele (popEnemy do game.js)
+function subAcerto(s) {
+    if (s !== sub || s.fase !== 'luta') return;
+    if (s.jeito === 'sequencia') {
+        s.idx++; s.idxT = 0;
+        if (s.idx < s.seq.length) { floaters.push({ x: s.x, y: s.y - 60, t: 0, text: s.idx + '/' + s.seq.length, col: '#C9A6FF' }); sfx('musicoNota'); return; }
+        s.idx = 0; s.seq = [subSimbolo(), subSimbolo()];
+        while (s.seq[1] === s.seq[0]) s.seq[1] = subSimbolo();
+    }
+    s.hp--; s.hurt = 0.35;
+    pops.push({ x: s.x, y: s.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
+    score += 1; scoreBump = 0.18; floaters.push({ x: s.x, y: s.y - 40, t: 0, text: '+1' });
+    gold += 1; wallet += 1; save('pirateGold', wallet); coins.push({ sx: s.x, sy: s.y, t: 0 });
+    capReact('comemorando', 0.55); sfx('estouro');
+    if (s.hp <= 0) {
+        s.fase = 'morre'; s.t = 0;
+        for (let i = 0; i < SUB_OURO; i++) { gold++; wallet++; coins.push({ sx: s.x + (i - 2) * 16, sy: s.y - i * 6, t: -i * 0.08 }); }
+        save('pirateGold', wallet);
+        for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = 150 + Math.random() * 250; debris.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, rot: 0, vr: 10, dw: 12, dh: 4, life: 0.9, t: 0 }); }
+        shake = 0.3;
+        return;
+    }
+    s.sym = subSimbolo(s.sym);
+    subReage(s);
+}
+function subReage(s) {
+    switch (s.jeito) {
+        case 'desce': case 'zigue': s.y = Math.max(SUB_TOPO * 0.6, s.y - 130); break;
+        case 'some': {
+            for (let i = 0; i < 10; i++) debris.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 160, vy: -40 - Math.random() * 80, rot: 0, vr: 0, bub: 6 + Math.random() * 10, life: 0.8, t: 0, g: 0 });
+            s.cx = 60 + Math.random() * (W - 120); s.x = s.cx; s.y = SUB_TOPO * 0.7 + Math.random() * 120;
+            break;
+        }
+        case 'bau': s.imune = 1.6; break;
+        case 'acende': s.t = Math.floor(s.t / 3.6) * 3.6 + 0.01; break;   // apaga na hora
+        case 'investida': s.estado = 'espera'; s.et = 0; s.y = Math.min(s.y, SUB_TOPO); s.x = 60 + Math.random() * (W - 120); break;
+        case 'golpe': if (s.estado === 'prepara') { s.estado = 'espera'; s.golpeIn = 4.5; floaters.push({ x: s.x, y: s.y - 80, t: 0, text: 'Bloqueado!', col: '#FFE9A8' }); } break;
+    }
+}
+
+// ============================================================
+// DESENHO
+// ============================================================
+function subDesenha() {
+    const s = sub; if (!s) return;
+    ctx.save();
+    if (s.fase === 'morre') { ctx.globalAlpha = Math.max(0, 1 - s.t / 0.9); }
+    // aviso da investida do narval: linha até o navio
+    if (s.jeito === 'investida' && s.fase === 'luta' && s.estado === 'espera' && s.et > 0.4) {
+        ctx.save(); ctx.globalAlpha = 0.25 + 0.25 * Math.sin(clock * 14);
+        ctx.strokeStyle = '#FF5A3A'; ctx.lineWidth = 6; ctx.setLineDash([14, 12]);
+        ctx.beginPath(); ctx.moveTo(s.x, s.y + 40); ctx.lineTo(s.x, subChao()); ctx.stroke();
+        ctx.restore();
+    }
+    const tremor = s.hurt > 0 ? Math.sin(s.hurt * 60) * 6 : (s.jeito === 'golpe' && s.estado === 'prepara' ? Math.sin(clock * 40) * 4 : 0);
+    ctx.translate(s.x + tremor, s.y);
+    subDesenhaCorpo(s);
+    if (s.hurt > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= s.hurt * 1.5; subDesenhaCorpo(s); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.restore();
+    if (s.fase !== 'luta') return;
+    // símbolo(s) e vida
+    const tile = 46, ty = subSimboloY(s), tx = s.x + (s.jeito === 'investida' ? (s.x > W / 2 ? -74 : 74) : 0);   // narval: ao lado do corpo
+    if (s.jeito === 'sequencia') {
+        for (let n = 0; n < 2; n++) {
+            ctx.save(); if (n < s.idx) ctx.globalAlpha = 0.35;
+            drawSymbolTile(s.seq[n], s.x + (n - 0.5) * (tile + 8), ty, tile);
+            ctx.restore();
+        }
+        uiTxt('→', s.x, ty, 18, '#F6EBC8', '#2a1a10', FONTE_TXT, 3);
+    } else {
+        ctx.save();
+        if ((s.jeito === 'acende' && !s.aceso) || (s.jeito === 'bau' && s.imune > 0)) ctx.globalAlpha = 0.3;
+        drawSymbolTile(s.sym, tx, ty, tile);
+        ctx.restore();
+    }
+    const pw = 14, gap = 5, tot = s.max * pw + (s.max - 1) * gap, py = ty + tile / 2 + 12;
+    for (let i = 0; i < s.max; i++) {
+        ctx.fillStyle = i < s.hp ? '#D2402E' : 'rgba(40,20,10,0.55)'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
+        rrect(tx - tot / 2 + i * (pw + gap), py, pw, 8, 3); ctx.fill(); ctx.stroke();
+    }
+}
+function subSimboloY(s) {   // plaquinha do símbolo logo abaixo do corpo
+    if (s.jeito === 'golpe') return s.y - 150;
+    if (s.jeito === 'arremessa') return s.y + (s.d.alt || 110) * 0.62;
+    if (s.jeito === 'desce') return s.y + 50 * (1 + 0.7 * Math.max(0, Math.min(1, s.y / subChao()))) + 30;   // o baiacu incha
+    if (s.jeito === 'some') return s.y + (s.d.alt || 120) * 0.5 + 26;
+    if (s.jeito === 'investida') return s.y - 10;
+    return s.y + 62;
+}
+// letreiro de chegada (chamado junto do drawBossUI)
+function subDesenhaUI() {
+    if (!sub && subAviso >= 0 && !subFeito) letreiro('Subchefe à vista!', '', Math.min((clock - subAviso) / 3, 0.8), 'aviso', true);
+    if (sub && sub.fase === 'entra') letreiro(sub.d.nome, 'Subchefe', Math.min(sub.t / 1.6, 0.99), 'chefe');
+}
+
+// corpo (origem no centro dele)
+function subDesenhaCorpo(s) {
+    const id = s.d.id;
+    const segunda = (s.jeito === 'desce' && s.y > subChao() * 0.55) || (s.jeito === 'bau' && s.imune > 0) || (s.jeito === 'acende' && s.aceso)
+                 || (s.jeito === 'investida' && s.estado === 'vai') || (s.jeito === 'golpe' && s.estado === 'prepara');
+    let im = (segunda && subImg('subchefes/' + id + '-2.png')) || subImg('subchefes/' + id + '.png');
+    const arte = !!im;   // arte final (senão, provisória)
+    if (!im && s.d.prov) im = subImg(s.d.prov);
+    if (im) {
+        let h = s.d.alt || 120;
+        if (s.jeito === 'golpe') h = H * 0.6;
+        if (s.jeito === 'desce') h *= 1 + 0.6 * Math.max(0, Math.min(1, s.y / subChao()));   // baiacu incha descendo
+        const w = h * im.naturalWidth / im.naturalHeight;
+        if (s.jeito === 'arremessa' && id === 'macaco' && !arte) subPalmeira(h);   // a arte final já tem a palmeira
+        if (s.jeito === 'zigue') ctx.scale(Math.cos(s.t * 2.6) >= 0 ? 1 : -1, 1);   // rêmora vira para o lado em que nada
+        if (id === 'ermitao' && !arte) subErmitao(s, w, h, im);
+        else ctx.drawImage(im, -w / 2, s.jeito === 'golpe' ? -h * 0.35 : -h / 2, w, h);
+        if (s.jeito === 'golpe' && s.estado === 'prepara') { ctx.fillStyle = 'rgba(255,60,40,' + (0.25 + 0.2 * Math.sin(clock * 20)) + ')'; ctx.beginPath(); ctx.arc(0, -h * 0.25, 50, 0, 6.28); ctx.fill(); }
+        return;
+    }
+    if (id === 'baiacu') subBaiacu(s);
+    else if (id === 'remora') subRemora(s);
+    else if (id === 'arraia') subArraia(s);
+    else if (id === 'tambor') subTambor(s);
+    else if (id === 'narval') subNarval(s);
+}
+
+// ----- provisórios desenhados no código -----
+function subContorno(lw) { ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = lw || 4; }
+function subOlho(x, y, r, bravo) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1a1008'; ctx.beginPath(); ctx.arc(x + r * 0.2, y + r * 0.1, r * 0.5, 0, 6.28); ctx.fill();
+    if (bravo) { ctx.beginPath(); ctx.moveTo(x - r * 1.2, y - r * 1.3); ctx.lineTo(x + r * 1.1, y - r * 0.7); ctx.stroke(); }
+}
+function subBaiacu(s) {
+    const k = 1 + 0.7 * Math.max(0, Math.min(1, s.y / subChao())), r = 38 * k;
+    subContorno(4);
+    ctx.fillStyle = '#E8C25A';
+    for (let i = 0; i < 16; i++) {   // espinhos
+        const a = i / 16 * 6.28 + s.t * 0.3;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.12) * r, Math.sin(a - 0.12) * r); ctx.lineTo(Math.cos(a) * (r + 12 * k), Math.sin(a) * (r + 12 * k)); ctx.lineTo(Math.cos(a + 0.12) * r, Math.sin(a + 0.12) * r); ctx.fill(); ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r); g.addColorStop(0, '#FFF0A0'); g.addColorStop(1, '#D9A23A');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F6E6C0'; ctx.beginPath(); ctx.ellipse(0, r * 0.4, r * 0.7, r * 0.45, 0, 0, 6.28); ctx.fill();
+    subOlho(-r * 0.35, -r * 0.2, 9 * Math.sqrt(k), true); subOlho(r * 0.35, -r * 0.2, 9 * Math.sqrt(k), true);
+    ctx.beginPath(); ctx.ellipse(0, r * 0.18, 8, 5 + 2 * Math.sin(s.t * 6), 0, 0, 6.28); ctx.fillStyle = '#7a2a1a'; ctx.fill(); ctx.stroke();
+}
+function subRemora(s) {
+    const vira = Math.cos(s.t * 2.6) >= 0 ? 1 : -1;
+    ctx.scale(vira, 1); subContorno(4);
+    ctx.fillStyle = '#7C8C96';
+    ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(-84, -20); ctx.lineTo(-80, 0); ctx.lineTo(-84, 20); ctx.closePath(); ctx.fill(); ctx.stroke();   // rabo
+    ctx.beginPath(); ctx.ellipse(0, 0, 62, 24, 0, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#B8C6CC'; ctx.beginPath(); ctx.ellipse(6, 9, 48, 11, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(30 + i * 6, 6); ctx.lineTo(33 + i * 6, 15); ctx.lineTo(36 + i * 6, 6); ctx.fill(); ctx.stroke(); }   // dentuça
+    subOlho(36, -8, 7, true);
+}
+function subArraia(s) {
+    subContorno(4);
+    if (s.aceso) { const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 110); g.addColorStop(0, 'rgba(140,230,255,0.6)'); g.addColorStop(1, 'rgba(140,230,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 110, 0, 6.28); ctx.fill(); }
+    const bate = Math.sin(s.t * 4) * 8;
+    ctx.fillStyle = s.aceso ? '#5FC6E8' : '#3A4A66';
+    ctx.beginPath(); ctx.moveTo(0, -36); ctx.quadraticCurveTo(70, -20 + bate, 84, 6 + bate); ctx.quadraticCurveTo(40, 22, 0, 34); ctx.quadraticCurveTo(-40, 22, -84, 6 + bate); ctx.quadraticCurveTo(-70, -20 + bate, 0, -36); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 34); ctx.quadraticCurveTo(6, 70, -4, 96); ctx.stroke();   // rabo
+    subOlho(-14, -10, 6, true); subOlho(14, -10, 6, true);
+    if (s.aceso) { ctx.strokeStyle = '#E8FFFF'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = clock * 9 + i * 2.1; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 40, Math.sin(a) * 20); ctx.lineTo(Math.cos(a) * 70, Math.sin(a) * 34 + 8); ctx.stroke(); } }
+}
+function subTambor(s) {
+    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 90); g.addColorStop(0, 'rgba(180,140,255,0.4)'); g.addColorStop(1, 'rgba(180,140,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 90, 0, 6.28); ctx.fill();
+    subContorno(4);
+    ctx.fillStyle = '#7A3A6A'; ctx.beginPath(); ctx.ellipse(0, 24, 46, 14, 0, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillRect(-46, -24, 92, 48); ctx.beginPath(); ctx.moveTo(-46, -24); ctx.lineTo(-46, 24); ctx.moveTo(46, -24); ctx.lineTo(46, 24); ctx.stroke();
+    ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 5; i++) { ctx.moveTo(-46 + i * 23, -20); ctx.lineTo(-34 + i * 23, 20); } ctx.stroke();
+    subContorno(4); ctx.fillStyle = '#EDE2C8'; ctx.beginPath(); ctx.ellipse(0, -24, 46, 14, 0, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(-14, -24, 4, 0, 6.28); ctx.arc(14, -24, 4, 0, 6.28); ctx.fill();   // carinha de fantasma no couro
+    const b = Math.sin(s.t * 6.4) * 10;   // baquetas
+    ctx.strokeStyle = '#C9A6FF'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-60, -60 + b); ctx.lineTo(-20, -30); ctx.moveTo(60, -60 - b); ctx.lineTo(20, -30); ctx.stroke();
+}
+function subNarval(s) {
+    const vai = s.estado === 'vai';
+    ctx.rotate(Math.PI / 2);   // de cabeça para baixo, apontando o chifre para o navio
+    subContorno(4);
+    ctx.fillStyle = '#9FB6C8';
+    ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(-86, -22); ctx.lineTo(-80, 0); ctx.lineTo(-86, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 64, 30, 0, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#E6EEF2'; ctx.beginPath(); ctx.ellipse(8, 12, 46, 12, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#F4ECD0'; ctx.beginPath(); ctx.moveTo(60, -6); ctx.lineTo(130 + (vai ? 10 : 0), 0); ctx.lineTo(60, 6); ctx.closePath(); ctx.fill(); ctx.stroke();   // chifre
+    subOlho(40, -8, 7, true);
+}
+function subPalmeira(h) {
+    ctx.save(); subContorno(4);
+    ctx.strokeStyle = '#6a4220'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(-90, h * 0.9); ctx.quadraticCurveTo(-60, -h * 0.2, -10, -h * 0.55); ctx.stroke();
+    ctx.fillStyle = '#3E8A3A'; ctx.strokeStyle = '#1e3a1a'; ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) { const a = -2.6 + i * 0.6; ctx.beginPath(); ctx.ellipse(-10 + Math.cos(a) * 40, -h * 0.55 + Math.sin(a) * 18, 44, 10, a, 0, 6.28); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+}
+function subErmitao(s, w, h, im) {   // baú do jogo como concha, com olhos e patas
+    subContorno(4); ctx.fillStyle = '#D2603A';
+    for (const lado of [-1, 1]) for (let i = 0; i < 2; i++) {
+        const a = Math.sin(s.t * 8 + i * 2) * 6;
+        ctx.beginPath(); ctx.moveTo(lado * w * 0.3, h * 0.2); ctx.lineTo(lado * (w * 0.55 + i * 10), h * 0.42 + a); ctx.stroke();
+    }
+    if (s.imune <= 0) {   // aberto: olhos de fora
+        for (const lado of [-1, 1]) { ctx.beginPath(); ctx.moveTo(lado * 12, -h * 0.3); ctx.lineTo(lado * 16, -h * 0.62); ctx.stroke(); subOlho(lado * 16, -h * 0.66, 8, true); }
+    }
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+}
+
+// ============================================================
+// TRADUÇÕES
+// ============================================================
+const SUB_TR = {
+    en: { 'Subchefe': 'Mini-boss', 'Subchefe à vista!': 'Mini-boss ahead!', 'Apagada!': 'Dark!', 'Bloqueado!': 'Blocked!', 'Desafinou!': 'Off-beat!',
+          'Baiacu Inflado': 'Puffed Pufferfish', 'Contramestre Caveira': 'Skull Bosun', 'Macaco dos Cocos': 'Coconut Monkey', 'Rêmora Dentuça': 'Bucktooth Remora', 'Ermitão do Baú': 'Chest Hermit',
+          'Arraia Elétrica': 'Electric Ray', 'Tambor Fantasma': 'Ghost Drum', 'Narval': 'Narwhal', 'Espantalho de Palha': 'Straw Scarecrow', 'Tentáculo Guardião': 'Guardian Tentacle' },
+    es: { 'Subchefe': 'Subjefe', 'Subchefe à vista!': '¡Subjefe a la vista!', 'Apagada!': '¡Apagada!', 'Bloqueado!': '¡Bloqueado!', 'Desafinou!': '¡Desafinó!',
+          'Baiacu Inflado': 'Pez Globo Inflado', 'Contramestre Caveira': 'Contramaestre Calavera', 'Macaco dos Cocos': 'Mono de los Cocos', 'Rêmora Dentuça': 'Rémora Dientona', 'Ermitão do Baú': 'Ermitaño del Cofre',
+          'Arraia Elétrica': 'Raya Eléctrica', 'Tambor Fantasma': 'Tambor Fantasma', 'Narval': 'Narval', 'Espantalho de Palha': 'Espantapájaros de Paja', 'Tentáculo Guardião': 'Tentáculo Guardián' },
+    it: { 'Subchefe': 'Sottocapo', 'Subchefe à vista!': 'Sottocapo in vista!', 'Apagada!': 'Spenta!', 'Bloqueado!': 'Bloccato!', 'Desafinou!': 'Stonato!',
+          'Baiacu Inflado': 'Pesce Palla Gonfio', 'Contramestre Caveira': 'Nostromo Teschio', 'Macaco dos Cocos': 'Scimmia dei Cocchi', 'Rêmora Dentuça': 'Remora Dentona', 'Ermitão do Baú': 'Paguro del Forziere',
+          'Arraia Elétrica': 'Razza Elettrica', 'Tambor Fantasma': 'Tamburo Fantasma', 'Narval': 'Narvalo', 'Espantalho de Palha': 'Spaventapasseri di Paglia', 'Tentáculo Guardião': 'Tentacolo Guardiano' },
+    fr: { 'Subchefe': 'Sous-boss', 'Subchefe à vista!': 'Sous-boss en vue !', 'Apagada!': 'Éteinte !', 'Bloqueado!': 'Bloqué !', 'Desafinou!': 'Fausse note !',
+          'Baiacu Inflado': 'Poisson-Globe Gonflé', 'Contramestre Caveira': 'Maître d\'Équipage Crâne', 'Macaco dos Cocos': 'Singe aux Noix de Coco', 'Rêmora Dentuça': 'Rémora Dentue', 'Ermitão do Baú': 'Bernard du Coffre',
+          'Arraia Elétrica': 'Raie Électrique', 'Tambor Fantasma': 'Tambour Fantôme', 'Narval': 'Narval', 'Espantalho de Palha': 'Épouvantail de Paille', 'Tentáculo Guardião': 'Tentacule Gardien' },
+    ja: { 'Subchefe': '中ボス', 'Subchefe à vista!': '中ボスあらわる！', 'Apagada!': '光ってない！', 'Bloqueado!': 'ふせいだ！', 'Desafinou!': 'リズムがずれた！',
+          'Baiacu Inflado': 'ふくれフグ', 'Contramestre Caveira': 'ドクロ甲板長', 'Macaco dos Cocos': 'ヤシの実ザル', 'Rêmora Dentuça': '出っ歯コバンザメ', 'Ermitão do Baú': '宝箱ヤドカリ',
+          'Arraia Elétrica': 'デンキエイ', 'Tambor Fantasma': 'おばけ太鼓', 'Narval': 'イッカク', 'Espantalho de Palha': 'わらのかかし', 'Tentáculo Guardião': '番人の触手' }
+};
+for (const l in SUB_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], SUB_TR[l]);

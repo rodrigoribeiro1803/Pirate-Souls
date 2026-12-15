@@ -100,8 +100,19 @@ function rollBossAt(from) {
 const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa'];
 let chefesFaltam = [], ultimoChefe = null;   // chefes que ainda não apareceram nesta partida
 
+// chefes que podem ser sorteados no Mar Sem Fim (modo infinito): só os já vencidos no modo história (ilhas.js)
+function chefesSorteaveis() {
+  const v = typeof chefesDoInfinito === 'function' ? chefesDoInfinito() : CHEFES_TODOS.slice();
+  return v.length ? v : CHEFES_TODOS.slice();   // (lista vazia só acontece no teste com ?boss)
+}
+function chefeNaPartida() {   // vai ter chefe nesta partida?
+  if (/[?&]boss/.test(location.search)) return true;
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return true;
+  return typeof chefesDoInfinito !== 'function' || chefesDoInfinito().length > 0;
+}
+
 function resetBoss() {
-  chefesFaltam = CHEFES_TODOS.slice(); ultimoChefe = null;
+  chefesFaltam = chefesSorteaveis(); ultimoChefe = null;
   if (typeof krakenReset === 'function') krakenReset();
   if (typeof baleiaReset === 'function') baleiaReset();
   if (typeof tartarugaReset === 'function') tartarugaReset();
@@ -110,7 +121,9 @@ function resetBoss() {
   if (typeof bruxaReset === 'function') bruxaReset();
   boss = null; bossPending = false; potions = []; splashes = [];
   blurT = 0; blurMix = 0; potionFlash = 0; curses = []; curseFlash = 0;
-  nextBossAt = /[?&]boss/.test(location.search) ? 1 : rollBossAt(0);   // ?boss no endereço = chefe logo (teste)
+  nextBossAt = /[?&]boss/.test(location.search) ? 1                    // ?boss no endereço = chefe logo (teste)
+    : (typeof modoJogo !== 'undefined' && modoJogo === 'historia') ? ilhaBarris()   // ilha: o chefe dela vem depois de X de ouro (ilhas.js)
+    : chefeNaPartida() ? rollBossAt(0) : Infinity;
 }
 
 const bossEase = u => 1 - Math.pow(1 - Math.min(Math.max(u, 0), 1), 3);
@@ -120,12 +133,16 @@ const easeBack = u => { u = Math.min(Math.max(u, 0), 1); const c = 1.70158; retu
 function pickBossKind() {
   const m = /[?&]boss=(\w+)/.exec(location.search);
   if (m && ['fantasma', 'sereia', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa'].includes(m[1])) return m[1];
-  // na mesma partida nenhum chefe repete até todos aparecerem (depois começa outra rodada)
-  if (!chefesFaltam.length) chefesFaltam = CHEFES_TODOS.filter(k => k !== ultimoChefe);
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return ILHAS[ilhaAtual].chefe;   // ilha: sempre o chefe dela (ilhas.js)
+  // Mar Sem Fim: na mesma partida nenhum chefe repete até todos aparecerem (depois começa outra rodada)
+  const lista = chefesSorteaveis();
+  if (lista.length === 1) { ultimoChefe = lista[0]; return lista[0]; }
+  chefesFaltam = chefesFaltam.filter(k => lista.includes(k));
+  if (!chefesFaltam.length) chefesFaltam = lista.filter(k => k !== ultimoChefe);
   const outros = chefesFaltam.filter(k => k !== 'caranguejo');
   const k = chefesFaltam.includes('caranguejo') && (!outros.length || Math.random() < CARANG_CHANCE) ? 'caranguejo' : outros[Math.floor(Math.random() * outros.length)];
   chefesFaltam = chefesFaltam.filter(x => x !== k);
-  if (!chefesFaltam.length) chefesFaltam = CHEFES_TODOS.filter(x => x !== k);   // nova rodada (sem repetir o que acabou de sair)
+  if (!chefesFaltam.length) chefesFaltam = lista.filter(x => x !== k);   // nova rodada (sem repetir o que acabou de sair)
   ultimoChefe = k;
   return k;
 }
@@ -216,7 +233,7 @@ function bossUpdate(dt) {
   enemies.forEach(e => { if (e.swap > 0) e.swap = Math.max(0, e.swap - dt); });
 
   if (!boss) {
-    if (!bossPending && gold >= nextBossAt) { bossPending = true; sfx(temSom('entraChefe') ? 'entraChefe' : 'chefeAviso'); }   // 'Algo se aproxima...'
+    if (!bossPending && gold >= nextBossAt && !subOcupado()) { bossPending = true; sfx(temSom('entraChefe') ? 'entraChefe' : 'chefeAviso'); }   // 'Algo se aproxima...' (o subchefe da ilha vem antes: subchefes.js)
     if (bossPending && enemies.length === 0) startBoss();
     return bossPending || !!boss;
   }
@@ -281,6 +298,7 @@ function bossUpdate(dt) {
     b.outT += dt;
     if (b.outT >= 1.0) {
       boss = null; bossPending = false;
+      if (typeof ilhaFimChefe === 'function' && ilhaFimChefe(b)) return false;   // modo história: a luta da ilha acabou (ilhas.js)
       nextBossAt = rollBossAt(gold);
       spawnIn = 1.2;
       return false;
