@@ -1103,6 +1103,9 @@ function ajustesTap(x, y, P) {
         ajIdiomaAberto = false; sfx('toque');
         return;
     }
+    // tocar no alto-falante muta na hora (e tocar de novo volta ao volume de antes)
+    const ic = A.sliders.find(s => Math.abs(x - s.icX) < s.r * 1.5 && Math.abs(y - s.y) < s.toque);
+    if (ic && typeof Som !== 'undefined') { ajMutaTroca(ic.tipo); return; }
     const sl = A.sliders.find(s => x > s.x0 - s.r - 14 && x < s.x1 + s.r + 14 && Math.abs(y - s.y) < s.toque);
     if (sl) { ajArraste = sl.tipo; ajArrasta(x); return; }   // começa a arrastar (o pointermove continua)
     if (inRect(x, y, A.idioma)) { ajIdiomaAberto = true; ajIdiomaT = clock; sfx('toque'); return; }
@@ -1118,6 +1121,18 @@ function ajArrasta(x) {
     if (v !== antes) Som.tocar('toque', s.tipo === 'musica' ? { musica: true } : null);   // ouve na hora como ficou o volume (o da música toca no canal da música)
 }
 function ajSolta() { ajArraste = null; }
+function ajMutaTroca(tipo) {
+    const k = 'pirateVolAntes_' + tipo, atual = Som.volume(tipo);
+    if (atual > 0) {
+        try { localStorage.setItem(k, atual); } catch (e) { }
+        Som.volume(tipo, 0);
+    } else {
+        let antes = 1;
+        try { const v = Number(localStorage.getItem(k)); if (v > 0) antes = v; } catch (e) { }
+        Som.volume(tipo, antes);
+    }
+    sfx('toque');   // (com os efeitos no zero não se ouve, como deve ser)
+}
 
 // ---------- tela de Ajustes: volume da música, volume dos efeitos, idioma e créditos ----------
 // Cada volume fica num "cartão" próprio: nome à esquerda e porcentagem à direita na linha de cima,
