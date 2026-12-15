@@ -167,7 +167,7 @@ function ilhaFimChefe(b) {
     shownGold = gold; shownScore = score;
     if (b.fugiu) {                                   // o Caranguejo fugiu com o tesouro: tenta de novo
         ilhaResultado = 'fugiu';
-        setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 300);
+        setTimeout(() => sfx('fimDeJogo'), 300);
         return true;
     }
     ilhaResultado = 'vitoria';
@@ -193,7 +193,8 @@ function ilhaGuardaEstrelas(n) {
     const o = ilhasEstrelas(), id = ILHAS[ilhaAtual].chefe, antes = o[id] || 0;
     ilhaEstrelasGanhas = n; ilhaEstrelasMelhorou = antes > 0 && n > antes;
     if (n > antes) { o[id] = n; try { localStorage.setItem('pirateEstrelas', JSON.stringify(o)); } catch (e) { } }
-    for (let k = 0; k < n; k++) setTimeout(() => { if (typeof Som !== 'undefined') Som.moeda(); vibra(20); }, (ESTRELA_ESPERA + k * ESTRELA_PASSO) * 1000);
+    for (let k = 0; k < n; k++) setTimeout(() => { sfx('estrela'); vibra(20); }, (ESTRELA_ESPERA + k * ESTRELA_PASSO) * 1000);
+    setTimeout(() => sfx('almaLibertada'), (ESTRELA_ESPERA + n * ESTRELA_PASSO + 0.25) * 1000);   // tripulante livre (medalhão colorido)
 }
 const ESTRELA_ESPERA = 0.7, ESTRELA_PASSO = 0.35;   // no cartão de vitória: 1ª estrela aparece em 0,7 s, depois uma a cada 0,35 s
 // estrela de 5 pontas: cheia = dourada, vazia = buraco escuro
@@ -334,6 +335,7 @@ function ilhasDesenha() {
         if (ilhasScroll < L[0]) { ilhasScroll += (L[0] - ilhasScroll) * Math.min(1, dt * 10); ilhasVel = 0; }
         if (ilhasScroll > L[1]) { ilhasScroll += (L[1] - ilhasScroll) * Math.min(1, dt * 10); ilhasVel = 0; }
     }
+    if (ilhasNova > 0 && ilhasNovaT === 0 && dt > 0) { sfx('maldicaoSome'); setTimeout(() => sfx('ilhaDestrava'), 350); }   // voltou de uma vitória: cor voltando + barquinho navegando
     if (ilhasNova >= 0) ilhasNovaT += dt;
 
     ilhasFundo();

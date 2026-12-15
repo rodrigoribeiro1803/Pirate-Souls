@@ -178,6 +178,12 @@ const Som = (() => {
             xilofone(c, o, t, 84, 0.3, 0.3); xilofone(c, o, t + 0.09, 91, 0.3, 0.5);
             S.moeda(c, o, t + 0.16);
         },
+        estrela: () => { },                      // modo história: cada estrela do cartão de vitória (assets/audio/sfx/estrela.mp3)
+        almaLibertada: () => { },                // tripulante libertado (cartão de vitória)
+        maldicaoSome: () => { },                 // cor voltando ao mapa depois da vitória
+        ilhaDestrava: () => { },                 // barquinho navegando até a ilha nova
+        guardiaoVence: () => { },                // Guardião derrotado
+        tutorialDica: () => { },                 // mãozinha do tutorial aparece
         gole: (c, o, t) => {                     // "glub glub"
             for (let i = 0; i < 3; i++) tom(c, o, t + i * 0.14, { type: 'sine', f: [260, 120], dur: 0.12, vol: 0.32, lp: 900 });
         },
@@ -219,8 +225,6 @@ const Som = (() => {
         fantasmaEntra: () => { },                // risada do Capitão Fantasma (só toca se existir o arquivo)
         maldicao: () => { },                     // golpe + onda da Maldição (só toca se existir o arquivo)
         capangaEstouro: () => { },               // capanga estourando (só toca se existir o arquivo)
-        vitoriaVoz: () => { },                   // só toca se existir assets/audio/sfx/vitoriaVoz.mp3
-        fimDeJogoVoz: () => { },                 // só toca se existir assets/audio/sfx/fimDeJogoVoz.mp3
         erro: (c, o, t) => tom(c, o, t, { type: 'triangle', f: [260, 170], dur: 0.1, vol: 0.12 }),
         // chefes
         chefeAviso: (c, o, t) => {               // tuba assustadora + apito descendo devagar

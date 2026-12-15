@@ -215,7 +215,7 @@ function subAcerto(s) {
     gold += 1; wallet += 1; save('pirateGold', wallet); coins.push({ sx: s.x, sy: s.y, t: 0 });
     capReact('comemorando', 0.55); sfx('estouro');
     if (s.hp <= 0) {
-        s.fase = 'morre'; s.t = 0;
+        s.fase = 'morre'; s.t = 0; sfx('guardiaoVence');
         for (let i = 0; i < SUB_OURO; i++) { gold++; wallet++; coins.push({ sx: s.x + (i - 2) * 16, sy: s.y - i * 6, t: -i * 0.08 }); }
         save('pirateGold', wallet);
         for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = 150 + Math.random() * 250; debris.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, rot: 0, vr: 10, dw: 12, dh: 4, life: 0.9, t: 0 }); }

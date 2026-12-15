@@ -532,7 +532,7 @@ function tutTick(dt) {
         if (!e) return false;   // deixa nascer o 1º barril
         tut = { alvo: e, t: 0, mostra: false };
     }
-    if (!tut.mostra && tut.alvo.y >= H * TUT_Y) { tut.mostra = true; tut.t = 0; tut.y = tut.alvo.y; }
+    if (!tut.mostra && tut.alvo.y >= H * TUT_Y) { tut.mostra = true; tut.t = 0; tut.y = tut.alvo.y; sfx('tutorialDica'); }
     if (tut.mostra) { tut.t += dt; tut.alvo.y = tut.y; }   // segura o barril parado (o 'parada' é zerado pelo musico.js)
     return true;   // segura os outros barris
 }

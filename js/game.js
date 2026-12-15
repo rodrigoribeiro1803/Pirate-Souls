@@ -277,7 +277,7 @@ canvas.addEventListener('pointerdown', e => {
         }
         return;
     }
-    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('pausa'); drawing = false; current = []; return; }
+    if (Math.hypot(e.clientX - (W - 30), e.clientY - PAUSE_BTN.y) < PAUSE_BTN.r + 10) { paused = true; sfx('toque'); drawing = false; current = []; return; }
     if (rumTap(e.clientX, e.clientY)) return;   // tocou numa garrafa de rum no convés (rum.js)
     drawing = true;
     current = [{ x: e.clientX, y: e.clientY }];
@@ -355,7 +355,7 @@ function pauseTap(x, y) {
         return;
     }
     const B = pauseButtons();
-    if (inRect(x, y, B.resume)) { paused = false; sfx('volta'); }
+    if (inRect(x, y, B.resume)) { paused = false; sfx('toque'); }
     else if (inRect(x, y, B.ajustes)) { pauseAjustes = true; ajTela = 'ajustes'; sfx('toque'); }
     else if (inRect(x, y, B.menu)) { voltaIlhas(() => { paused = false; }); sfx('toque'); sfx('voltaMapa'); }
 }
@@ -504,7 +504,7 @@ function update(dt) {
     if (lives <= 0) {
         over = true; overEm = clock;
         if (typeof tavLembra === 'function') tavLembra('fim', score > bestInicio);   // o polvo da taverna comenta na próxima visita
-        setTimeout(() => sfx(typeof Som !== 'undefined' && Som.temAmostra('fimDeJogoVoz') ? 'fimDeJogoVoz' : 'fimDeJogo'), 450);   // só a voz "You lose!" (se o arquivo não existir, toca o trombone)
+        setTimeout(() => sfx('fimDeJogo'), 450);   // som de derrota (sem voz, decisão dele 15/12)
         shownGold = gold; shownScore = score;
     }
 }

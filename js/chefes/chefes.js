@@ -526,7 +526,7 @@ function bossDie() {
   if (typeof tavLembra === 'function') tavLembra('chefe', b.kind);   // o polvo da taverna comenta na próxima visita
   impacto(0.45, [70, 50, 140]);   // golpe final
   b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'sereia' ? 'parada' : 'parado'; b.bote = null; b.acesa = false; b.seq = null;
-  sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
+  sfx('vitoria');   // som de vitória (sem voz, decisão dele 15/12)
   blurT = 0; potions = []; curses = []; curseFlash = 0;
   const g = bossGeom();
   // as conchas / capangas que sobraram estouram (sem ouro)
