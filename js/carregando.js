@@ -27,6 +27,7 @@ const cargaLS = (k, pad) => { try { return localStorage.getItem(k) || pad; } cat
 function cargaPrioridade(url) {
     const m = /assets\/images\/(.+)$/.exec(url); if (!m) return -1;
     const p = m[1];
+    if (p === 'ilhas/mapa-barquinho.png') return -1;   // barquinho da barra de carregamento
     if (p.startsWith('ilhas/') && !p.startsWith('ilhas/chegada-')) return 0;   // mapa das ilhas (logo depois do menu)
     if (p.startsWith('modos/')) return 1;
     if (p === 'interface/pergaminho.png') return 2;   // ajustes/pausa: não precisa para o menu aparecer
@@ -118,14 +119,67 @@ function cargaChefePronto() {
     return false;
 }
 
+// dicas que passam embaixo da barra (uma a cada CARGA_DICA_T segundos)
+const CARGA_DICAS = [
+    'Desenhe o símbolo do barril para estourá-lo.',
+    'Os Guardiões aparecem na metade de cada ilha.',
+    'Termine a ilha sem perder vidas para ganhar 3 estrelas.',
+    'Gaste seu ouro na taverna: navios, capitães e mascotes.',
+    'Cada Lenda do Oceano vencida liberta uma alma da tripulação.',
+    'Quanto mais rápido você desenha, mais longe o navio vai.',
+    'Vença as Lendas na história para enfrentá-las no modo Infinito.'
+];
+const CARGA_DICA_T = 4;
 const CARGA_TR = {
-    en: { 'Carregando...': 'Loading...', 'Içando as velas...': 'Hoisting the sails...' },
-    es: { 'Carregando...': 'Cargando...', 'Içando as velas...': 'Izando las velas...' },
-    it: { 'Carregando...': 'Caricamento...', 'Içando as velas...': 'Issando le vele...' },
-    fr: { 'Carregando...': 'Chargement...', 'Içando as velas...': 'On hisse les voiles...' },
-    ja: { 'Carregando...': 'よみこみ中...', 'Içando as velas...': '帆をあげているよ...' }
+    en: { 'Carregando...': 'Loading...', 'Içando as velas...': 'Hoisting the sails...', 'Dica': 'Tip',
+          'Desenhe o símbolo do barril para estourá-lo.': 'Draw the symbol on a barrel to blow it up.',
+          'Os Guardiões aparecem na metade de cada ilha.': 'Guardians show up halfway through each island.',
+          'Termine a ilha sem perder vidas para ganhar 3 estrelas.': 'Finish an island without losing a life to earn 3 stars.',
+          'Gaste seu ouro na taverna: navios, capitães e mascotes.': 'Spend your gold at the tavern: ships, captains and pets.',
+          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': 'Every Ocean Legend you defeat frees a crew soul.',
+          'Quanto mais rápido você desenha, mais longe o navio vai.': 'The faster you draw, the farther your ship sails.',
+          'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'Beat the Legends in the story to face them in Endless mode.' },
+    es: { 'Carregando...': 'Cargando...', 'Içando as velas...': 'Izando las velas...', 'Dica': 'Consejo',
+          'Desenhe o símbolo do barril para estourá-lo.': 'Dibuja el símbolo del barril para hacerlo estallar.',
+          'Os Guardiões aparecem na metade de cada ilha.': 'Los Guardianes aparecen a mitad de cada isla.',
+          'Termine a ilha sem perder vidas para ganhar 3 estrelas.': 'Termina la isla sin perder vidas para ganar 3 estrellas.',
+          'Gaste seu ouro na taverna: navios, capitães e mascotes.': 'Gasta tu oro en la taberna: barcos, capitanes y mascotas.',
+          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': 'Cada Leyenda del Océano vencida libera un alma de la tripulación.',
+          'Quanto mais rápido você desenha, mais longe o navio vai.': 'Cuanto más rápido dibujes, más lejos llegará el barco.',
+          'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'Vence a las Leyendas en la historia para enfrentarlas en el modo Infinito.' },
+    it: { 'Carregando...': 'Caricamento...', 'Içando as velas...': 'Issando le vele...', 'Dica': 'Consiglio',
+          'Desenhe o símbolo do barril para estourá-lo.': 'Disegna il simbolo del barile per farlo esplodere.',
+          'Os Guardiões aparecem na metade de cada ilha.': 'I Guardiani arrivano a metà di ogni isola.',
+          'Termine a ilha sem perder vidas para ganhar 3 estrelas.': "Finisci l'isola senza perdere vite per ottenere 3 stelle.",
+          'Gaste seu ouro na taverna: navios, capitães e mascotes.': "Spendi l'oro alla taverna: navi, capitani e mascotte.",
+          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': "Ogni Leggenda dell'Oceano sconfitta libera un'anima dell'equipaggio.",
+          'Quanto mais rápido você desenha, mais longe o navio vai.': 'Più veloce disegni, più lontano va la nave.',
+          'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'Batti le Leggende nella storia per affrontarle in modalità Infinita.' },
+    fr: { 'Carregando...': 'Chargement...', 'Içando as velas...': 'On hisse les voiles...', 'Dica': 'Astuce',
+          'Desenhe o símbolo do barril para estourá-lo.': 'Dessine le symbole du tonneau pour le faire exploser.',
+          'Os Guardiões aparecem na metade de cada ilha.': 'Les Gardiens arrivent au milieu de chaque île.',
+          'Termine a ilha sem perder vidas para ganhar 3 estrelas.': "Termine l'île sans perdre de vie pour gagner 3 étoiles.",
+          'Gaste seu ouro na taverna: navios, capitães e mascotes.': "Dépense ton or à la taverne : navires, capitaines et compagnons.",
+          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': "Chaque Légende de l'Océan vaincue libère une âme de l'équipage.",
+          'Quanto mais rápido você desenha, mais longe o navio vai.': 'Plus tu dessines vite, plus ton navire va loin.',
+          'Vença as Lendas na história para enfrentá-las no modo Infinito.': "Bats les Légendes dans l'histoire pour les affronter en mode Infini." },
+    ja: { 'Carregando...': 'よみこみ中...', 'Içando as velas...': '帆をあげているよ...', 'Dica': 'ヒント',
+          'Desenhe o símbolo do barril para estourá-lo.': 'たるのマークをなぞって、ばくはつさせよう。',
+          'Os Guardiões aparecem na metade de cada ilha.': 'ガーディアンは島のとちゅうであらわれる。',
+          'Termine a ilha sem perder vidas para ganhar 3 estrelas.': 'ライフをへらさずに島をクリアすると星3つ！',
+          'Gaste seu ouro na taverna: navios, capitães e mascotes.': 'ゴールドは酒場で使おう：船、船長、ペット。',
+          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': '海の伝説をたおすたびに、仲間の魂がひとつ自由になる。',
+          'Quanto mais rápido você desenha, mais longe o navio vai.': 'はやくなぞるほど、船は遠くまで進む。',
+          'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'ストーリーで伝説をたおすと、エンドレスモードでも戦える。' }
 };
 for (const l in CARGA_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], CARGA_TR[l]);
+
+const CARGA_IMG = {};
+for (const [k, u] of [['logo', 'interface/logo.png'], ['barco', 'ilhas/mapa-barquinho.png']]) {
+    CARGA_IMG[k] = new Image(); CARGA_IMG[k].src = 'assets/images/' + u;
+}
+const cargaOk = im => im && im.complete && im.naturalWidth > 0;
+const CARGA_DICA0 = Math.floor(Math.random() * CARGA_DICAS.length);
 
 function cargaSeg() { return (performance.now() - CARGA.t0) / 1000; }
 function cargaFracao() { return CARGA.total ? CARGA.prontas / CARGA.total : 0; }
@@ -148,32 +202,51 @@ function cargaDesenha() {
     const a = CARGA.fim >= 0 ? 1 - (s - CARGA.fim) / CARGA_SAI : 1;
     ctx.save();
     ctx.globalAlpha = Math.max(0, a);
-    // fundo de madeira escura com cantos sombreados
+    // visual limpo: fundo liso azul-noite, logo no centro, barra fina com o barquinho
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#2a1a10'); g.addColorStop(1, '#140c06');
+    g.addColorStop(0, '#10283a'); g.addColorStop(1, '#06121b');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const v = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.2, W / 2, H * 0.45, Math.max(W, H) * 0.7);
-    v.addColorStop(0, 'rgba(255,200,110,0.10)'); v.addColorStop(1, 'rgba(0,0,0,0.5)');
+    const v = ctx.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H * 0.4, Math.max(W, H) * 0.6);
+    v.addColorStop(0, 'rgba(120,190,220,0.10)'); v.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-    // título
-    const tt = Math.min(W * 0.13, 56);
-    uiTxt('Pirate Souls', W / 2, H * 0.4, tt, '#FFE9A8', '#1a0f08', FONTE_TXT, 8);
-    // barra (corda e mar) com o barquinho navegando na ponta
-    const bw = Math.min(W * 0.7, 320), bh = 16, bx = (W - bw) / 2, by = H * 0.56;
-    ctx.fillStyle = '#0f0905'; rrect(bx - 4, by - 4, bw + 8, bh + 8, 11); ctx.fill();
-    ctx.fillStyle = '#1d2a33'; rrect(bx, by, bw, bh, 8); ctx.fill();
-    ctx.save(); rrect(bx, by, bw, bh, 8); ctx.clip();
+    const L = CARGA_IMG.logo, bob = Math.sin(s * 1.6) * 3;
+    let ly = H * 0.4;
+    if (cargaOk(L)) {
+        const lw = Math.min(W * 0.7, 340), lh = lw * L.naturalHeight / L.naturalWidth;
+        ctx.drawImage(L, W / 2 - lw / 2, ly - lh / 2 + bob, lw, lh); ly += lh / 2;
+    } else { uiTxt('Pirate Souls', W / 2, ly + bob, Math.min(W * 0.13, 56), '#FFE9A8', '#06121b', FONTE_TXT, 6); ly += 30; }
+    const bw = Math.min(W * 0.56, 260), bh = 6, bx = (W - bw) / 2, by = Math.min(ly + 70, H * 0.72);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; rrect(bx, by, bw, bh, 3); ctx.fill();
     const f = bw * CARGA.mostrado;
-    const ag = ctx.createLinearGradient(0, by, 0, by + bh);
-    ag.addColorStop(0, '#FFE08A'); ag.addColorStop(1, '#D99A1E');
-    ctx.fillStyle = ag; ctx.fillRect(bx, by, f, bh);
-    ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(bx, by + 3, f, 3);
-    ctx.restore();
-    ctx.strokeStyle = '#E8C98A'; ctx.lineWidth = 2; rrect(bx, by, bw, bh, 8); ctx.stroke();
-    cargaBarquinho(bx + f, by - 2 + Math.sin(s * 4) * 2, 1 + Math.min(W, 500) / 1000, Math.sin(s * 3) * 0.08);
+    ctx.fillStyle = '#F2C866'; rrect(bx, by, Math.max(bh, f), bh, 3); ctx.fill();
+    const B = CARGA_IMG.barco, bxx = bx + Math.max(f, 6), byy = by - 2 + Math.sin(s * 4) * 1.5, rot = Math.sin(s * 3) * 0.06;
+    if (cargaOk(B)) {   // a arte do mapa tem a proa para a esquerda: espelha para navegar para a direita
+        const w = 46, h = w * B.naturalHeight / B.naturalWidth;
+        ctx.save(); ctx.translate(bxx, byy); ctx.rotate(rot); ctx.scale(-1, 1);
+        ctx.drawImage(B, -w / 2, -h * 0.85, w, h); ctx.restore();
+    } else cargaBarquinho(bxx, byy - 4, 0.8, rot);
     const pct = Math.round(CARGA.mostrado * 100);
-    uiTxt(pct + '%', W / 2, by + bh + 30, 20, '#FFE9A8', '#1a0f08', FONTE_NUM, 4);
-    uiTxt(pct < 100 ? 'Carregando...' : 'Içando as velas...', W / 2, by + bh + 60, 17, '#E8C98A', '#1a0f08', FONTE_TXT, 4);
+    ctx.save(); ctx.globalAlpha *= 0.85;
+    uiTxt(pct + '%', W / 2, by + 26, 15, '#F6EBC8', 'rgba(0,0,0,0)', FONTE_NUM, 1);
+    ctx.restore();
+    // dica da vez (troca com esmaecer)
+    const n = Math.floor(s / CARGA_DICA_T), fase = s - n * CARGA_DICA_T;
+    const da = Math.min(1, fase / 0.4, (CARGA_DICA_T - fase) / 0.4);
+    const dica = (typeof tr === 'function' ? tr('Dica') : 'Dica') + ': ' + (typeof tr === 'function' ? tr(CARGA_DICAS[(CARGA_DICA0 + n) % CARGA_DICAS.length]) : CARGA_DICAS[(CARGA_DICA0 + n) % CARGA_DICAS.length]);
+    ctx.save(); ctx.globalAlpha *= Math.max(0, da);
+    const tam = Math.max(12, Math.min(14, W * 0.034));
+    ctx.font = tam + 'px ' + FONTE_TXT;
+    const linhas = [], max = Math.min(W * 0.86, 420), sep = /[\u3040-\u30ff\u4e00-\u9faf]/.test(dica) ? '' : ' ';
+    let cur = '';
+    for (const p of (sep ? dica.split(' ') : [...dica])) {
+        const t = cur ? cur + sep + p : p;
+        if (ctx.measureText(t).width > max && cur) { linhas.push(cur); cur = p; } else cur = t;
+    }
+    if (cur) linhas.push(cur);
+    const ly0 = H - 40 - (linhas.length - 1) * (tam + 6);
+    ctx.globalAlpha *= 0.7;
+    linhas.forEach((l, i) => uiTxt(l, W / 2, ly0 + i * (tam + 6), tam, '#CFE3EC', 'rgba(0,0,0,0)', FONTE_TXT, 1));
+    ctx.restore();
     ctx.restore();
     return true;
 }
