@@ -2,8 +2,12 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0;
 
+// Nitidez máxima do desenho. 2 = tela "retina" cheia; 1.5 desenha quase metade dos pixels de 2 e
+// quase não se nota no celular (esse é o maior alívio para o celular não esquentar).
+const NITIDEZ_MAX = 1.5;
+function telaDpr() { return Math.min(NITIDEZ_MAX, window.devicePixelRatio || 1); }
 function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);   // no máximo 2x: em celular de tela 3x quase não muda a nitidez e desenha menos da metade dos pixels
+    const dpr = telaDpr();
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = W * dpr;
@@ -1635,8 +1639,18 @@ function musicTick() {
 // ---------- Loop principal ----------
 let last = performance.now();
 const QUADRO_MIN = 1000 / 61;   // no máximo ~60 quadros por segundo (tela de 90/120 Hz não precisa desenhar o dobro e esquenta o celular)
+const QUADRO_CALMO = 1000 / 31; // telas paradas (menus, pausa, fim de partida) sem ninguém tocando: ~30 quadros por segundo
+let ultimoToque = 0;
+['pointerdown', 'pointermove', 'wheel', 'keydown'].forEach(ev => window.addEventListener(ev, () => { ultimoToque = performance.now(); }, { passive: true }));
+function telaCalma(now) {
+    if (now - ultimoToque < 1500) return false;                  // dedo na tela ou acabou de tocar: 60 quadros
+    if (typeof transOcupada === 'function' && transOcupada()) return false;
+    if (state === 'play') return paused || over;
+    if (state === 'ilhas' && (ilhasVel || (ilhasNova >= 0 && ilhasNovaT < 3))) return false;   // mapa rolando no embalo ou barquinho navegando
+    return true;
+}
 function loop(now) {
-    if (now - last < QUADRO_MIN - 2) { requestAnimationFrame(loop); return; }
+    if (now - last < (telaCalma(now) ? QUADRO_CALMO : QUADRO_MIN) - 2) { requestAnimationFrame(loop); return; }
     if (typeof cargaCobrindo === 'function' && cargaCobrindo()) { last = now; cargaDesenha(); requestAnimationFrame(loop); return; }   // tela de carregamento (carregando.js)
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
@@ -1649,7 +1663,7 @@ function loop(now) {
         if (typeof cargaDesenha === 'function') cargaDesenha();   // carregamento sumindo por cima do menu
     } catch (e) {
         if (!loop.avisou) { console.error('Erro no quadro:', e); loop.avisou = true; }
-        ctx.setTransform(Math.min(window.devicePixelRatio || 1, 2), 0, 0, Math.min(window.devicePixelRatio || 1, 2), 0, 0);
+        ctx.setTransform(telaDpr(), 0, 0, telaDpr(), 0, 0);
     }
     requestAnimationFrame(loop);
 }

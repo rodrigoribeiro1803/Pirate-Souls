@@ -14,7 +14,7 @@
 // ============================================================
 const Som = (() => {
     const VOL_EFEITOS = 0.9;
-    const VOL_MUSICA = 0.5;
+    const VOL_MUSICA = 0.85;    // as músicas são mais baixas que os efeitos: 0.5 deixava quase sumindo no celular
     const PASTA = 'assets/audio/';
     const EXT = ['mp3'];          // formatos aceitos (todos os arquivos do jogo são .mp3; outro formato a mais = um pedido a mais ao servidor)
 
@@ -521,21 +521,6 @@ const Som = (() => {
 
     // iPhone: o áudio só liga depois de um toque "de verdade" (soltar o dedo), e o botão lateral de
     // silenciar também cala o Web Audio. Os dois truques do destravar() resolvem isso.
-    // E cada faixa de música só pode tocar depois de ter sido "ligada" por um toque:
-    // no primeiro toque, ligamos as três (mudas) e pausamos as que não são a atual.
-    let faixasLiberadas = false;
-    function liberarFaixas() {
-        if (faixasLiberadas || !ac) return;
-        faixasLiberadas = true;
-        ['menu', 'jogo', 'chefe'].forEach(n => {
-            const f = faixa(n);
-            if (f.falhou) return;
-            ligaNo(f);
-            if (f.g) f.g.gain.value = 0;
-            f.el.play().then(() => { if (tocando !== n) f.el.pause(); }).catch(() => { faixasLiberadas = false; });
-            if (LOOPS[n] && f.no) { const e2 = segundo(f); e2.play().then(() => { if (!(f.prep && tocando === n)) e2.pause(); }).catch(() => { }); }   // libera o 2º tocador também (iPhone)
-        });
-    }
     let mudoEl = null;
     function destravar() {
         const c = criar(); if (!c) return;
@@ -560,7 +545,6 @@ const Som = (() => {
         if (c.state !== 'running') c.resume().catch(() => { });
         // toca um instante de silêncio (truque do iOS)
         try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) { }
-        liberarFaixas();
         if (c.state === 'running' && !destravado) { destravado = true; tocarMusicaPendente(); }
         else if (!destravado) c.resume().then(() => { if (c.state === 'running' && !destravado) { destravado = true; tocarMusicaPendente(); } }).catch(() => { });
     }
@@ -570,127 +554,91 @@ const Som = (() => {
     // e o som ambiente não fica tocando com o jogo minimizado (a música o game.js já abaixa)
     document.addEventListener('visibilitychange', () => {
         if (busAmb) busAmb.gain.value = document.hidden ? 0 : VOL_AMBIENTE * curva(vol.efeitos);
+        // com o jogo minimizado o áudio para de vez (poupa bateria); volta sozinho ao abrir
+        if (document.hidden && ac && ac.state === 'running' && ac.suspend) ac.suspend().catch(() => { });
         if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => { });
     });
 
     // ---------- música (arquivos que você traz) ----------
-    const faixas = {};         // nome -> { el, no, falhou, ext }
+    // Cada faixa é baixada e decodificada inteira (como os efeitos) e toca pelo próprio Web Audio:
+    // nada de <audio> escondido, então ela entra sempre que o áudio está destravado, emenda o loop
+    // sem falha (loopStart/loopEnd) e não gasta processador com tocadores extras.
+    // Para poupar memória do celular, só as 2 últimas faixas usadas ficam decodificadas.
+    const faixas = {};         // nome -> { buf: AudioBuffer | 'carregando' | 'nao', src, g, usada }
     let querendo = null;       // faixa pedida
-    let tocando = null;
+    let tocando = null;        // faixa que deveria estar tocando agora
     let volAlvo = 1;           // 0..1 (abaixa durante o pause)
-    let fadeId = null;
-
-    function faixa(nome) {
-        let f = faixas[nome];
-        if (f) return f;
-        f = faixas[nome] = { el: null, no: null, falhou: false, i: 0, vol: 0 };
-        const el = new Audio();
-        el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
-        const tenta = () => { if (f.i >= EXT.length) { f.falhou = true; return; } el.src = PASTA + 'musica-' + nome + '.' + EXT[f.i]; };
-        el.addEventListener('error', () => { f.i++; tenta(); });
-        if (LOOPS[nome]) el.loop = false;        // estas fazem a emenda sozinhas (LOOPS)
-        el.addEventListener('ended', () => { if (LOOPS[nome] && tocando === nome) { el.currentTime = LOOPS[nome].ini; el.play().catch(() => { }); } });
-        f.el = el; tenta();
-        return f;
-    }
-    function ligaNo(f) {
-        if (f.no || !ac) return;
-        try {
-            f.no = ac.createMediaElementSource(f.el); f.g = ac.createGain(); f.g.gain.value = 0;
-            f.ga = ac.createGain(); f.no.connect(f.ga); f.ga.connect(f.g); f.g.connect(busMusica);
-            f.ativo = f.el;
-        }
-        catch (e) { f.no = null; }
-    }
-
-    // ---------- emenda perfeita da música (sem parecer que recomeça) ----------
+    let busFaixas = null;      // ganho do pause entre as faixas e o volume da música
+    const FADE_MUSICA = 0.9;   // segundos da troca suave entre faixas
     // Em vez de voltar para o 0:00, a música pula de 'fim' para 'ini': dois trechos iguais da música,
-    // então a emenda não se percebe. Usa 2 tocadores: o segundo já começa tocando mudo um pouco antes,
-    // e na hora certa um vira o volume para o outro (como um DJ trocando de disco).
+    // então a emenda não se percebe.
     const LOOPS = {
         menu: { ini: 6.32, fim: 83.82 }       // musica-menu.mp3: o trecho em 83.82 s é igual ao de 6.32 s
     };
-    const LOOP_PREPARA = 1.2;                 // segundos antes do fim para ligar o 2º tocador (mudo)
-    const LOOP_TROCA = 0.08;                  // duração da troca de volume (s)
-    function segundo(f) {                     // 2º tocador da mesma faixa
-        if (f.el2) return f.el2;
-        const el2 = new Audio(); el2.preload = 'auto'; el2.crossOrigin = 'anonymous';
-        el2.src = f.el.currentSrc || f.el.src;
-        try { f.no2 = ac.createMediaElementSource(el2); f.gb = ac.createGain(); f.gb.gain.value = 0; f.no2.connect(f.gb); f.gb.connect(f.g); }
-        catch (e) { f.no2 = null; }
-        f.el2 = el2;
-        return el2;
+    function decodifica(c, dados) {           // Safari antigo só tem a versão com callback
+        return new Promise((ok, erro) => {
+            try { const p = c.decodeAudioData(dados, ok, erro); if (p && p.then) p.then(ok, erro); } catch (e) { erro(e); }
+        });
     }
-    function pausaFaixa(f) { f.el.pause(); if (f.el2) f.el2.pause(); f.prep = false; }
-    function ganhoDe(f, el) { return el === f.el ? f.ga : f.gb; }
-    setInterval(() => {
-        const f = tocando && faixas[tocando], L = tocando && LOOPS[tocando];
-        if (!f || !L || !f.no || !f.ativo || f.ativo.paused) return;
-        const a = f.ativo, t = a.currentTime;
-        if (t > L.fim + 0.5) { a.currentTime = L.ini; return; }            // (se perdeu a hora, volta direto)
-        const outro = a === f.el ? segundo(f) : f.el;
-        if (!f.no2 && outro !== f.el) return;                              // sem 2º tocador: deixa o loop normal
-        const esperado = L.ini - (L.fim - t);                              // onde o outro deveria estar agora
-        if (!f.prep && t >= L.fim - LOOP_PREPARA && t < L.fim) {
-            ganhoDe(f, outro).gain.value = 0;
-            try { outro.currentTime = Math.max(0, esperado); } catch (e) { }
-            outro.play().catch(() => { });
-            f.prep = true; f.ajustou = false;
-            return;
-        }
-        if (f.prep && !f.ajustou && t >= L.fim - 0.4) {                    // corrige o atraso do play()
-            if (Math.abs(outro.currentTime - esperado) > 0.025) { try { outro.currentTime = esperado; } catch (e) { } }
-            f.ajustou = true;
-        }
-        if (f.prep && t >= L.fim - LOOP_TROCA / 2) {                       // troca de tocador
-            const agora = ac.currentTime, gA = ganhoDe(f, a), gO = ganhoDe(f, outro);
-            gA.gain.cancelScheduledValues(agora); gA.gain.setValueAtTime(gA.gain.value, agora); gA.gain.linearRampToValueAtTime(0, agora + LOOP_TROCA);
-            gO.gain.cancelScheduledValues(agora); gO.gain.setValueAtTime(gO.gain.value, agora); gO.gain.linearRampToValueAtTime(1, agora + LOOP_TROCA);
-            f.ativo = outro; f.prep = false;
-            setTimeout(() => { if (f.ativo !== a) a.pause(); }, LOOP_TROCA * 1000 + 120);
-        }
-    }, 15);
+    function faixa(nome) {
+        return faixas[nome] || (faixas[nome] = { buf: null, src: null, g: null, usada: 0 });
+    }
+    function carregaFaixa(nome) {
+        const f = faixa(nome);
+        if (f.buf) return;
+        f.buf = 'carregando';
+        fetch(PASTA + 'musica-' + nome + '.' + EXT[0])
+            .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+            .then(d => decodifica(ac, d))
+            .then(b => { f.buf = b; if (tocando === nome && !f.src) iniciaFaixa(nome); })
+            .catch(() => { f.buf = 'nao'; });
+    }
+    function iniciaFaixa(nome) {
+        const f = faixa(nome), b = f.buf;
+        if (!b || b === 'carregando' || b === 'nao') return;
+        const t = ac.currentTime, src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = b; src.loop = true;
+        const L = LOOPS[nome];
+        if (L && L.fim < b.duration) { src.loopStart = L.ini; src.loopEnd = L.fim; }
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + FADE_MUSICA);
+        src.connect(g); g.connect(busFaixas); src.start(t);
+        f.src = src; f.g = g; f.usada = performance.now();
+    }
+    function paraFaixa(nome) {
+        const f = faixas[nome];
+        if (!f || !f.src) return;
+        const t = ac.currentTime, g = f.g, src = f.src;
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + FADE_MUSICA);
+        try { src.stop(t + FADE_MUSICA + 0.05); } catch (e) { }
+        src.onended = () => { try { src.disconnect(); g.disconnect(); } catch (e) { } };
+        f.src = null; f.g = null; f.usada = performance.now();
+    }
+    function liberaMemoria() {                // mantém decodificadas só a atual e a anterior
+        const prontas = Object.keys(faixas).filter(n => faixas[n].buf && typeof faixas[n].buf === 'object' && !faixas[n].src && n !== tocando)
+            .sort((a, b) => faixas[b].usada - faixas[a].usada);
+        prontas.slice(1).forEach(n => { faixas[n].buf = null; });
+    }
     function tocarMusicaPendente() { musica(querendo, true); }
     function musica(nome, forca) {
         if (!forca && nome === querendo) return;
         querendo = nome;
         if (!destravado) return;
         const c = criar(); if (!c) return;
+        if (!busFaixas) { busFaixas = c.createGain(); busFaixas.gain.value = volAlvo; busFaixas.connect(busMusica); }
         const alvo = vol.musica > 0 ? nome : null;
         if (alvo === tocando && !forca) return;
-        const antiga = tocando && faixas[tocando];
+        if (tocando && tocando !== alvo) paraFaixa(tocando);
         tocando = alvo;
-        let nova = null;
         if (alvo) {
-            nova = faixa(alvo);
-            if (!nova.falhou) {
-                ligaNo(nova);
-                if (nova.el.paused && (!nova.el2 || nova.el2.paused)) {
-                    pausaFaixa(nova); nova.ativo = nova.el;
-                    if (nova.ga) { nova.ga.gain.cancelScheduledValues(0); nova.ga.gain.value = 1; }
-                    if (nova.gb) { nova.gb.gain.cancelScheduledValues(0); nova.gb.gain.value = 0; }
-                    try { nova.el.currentTime = 0; } catch (e) { } nova.el.play().catch(() => { });
-                }
-            }
+            const f = faixa(alvo);
+            if (!f.src) { carregaFaixa(alvo); iniciaFaixa(alvo); }
         }
-        // troca suave (fade) entre as faixas
-        if (fadeId) clearInterval(fadeId);
-        const ini = performance.now();
-        fadeId = setInterval(() => {
-            const u = Math.min(1, (performance.now() - ini) / 900);
-            if (antiga && antiga.g) antiga.g.gain.value = (1 - u) * volAlvo;
-            if (nova && nova.g) nova.g.gain.value = u * volAlvo;
-            else if (nova && nova.el && !nova.no) nova.el.volume = u * volAlvo;      // (reserva)
-            if (u >= 1) {
-                clearInterval(fadeId); fadeId = null;
-                if (antiga && antiga !== nova) pausaFaixa(antiga);
-            }
-        }, 40);
+        liberaMemoria();
     }
     function volumeMusica(v) {          // 0..1 (ex.: 0.3 durante o pause)
+        if (v === volAlvo) return;
         volAlvo = v;
-        const f = tocando && faixas[tocando];
-        if (f && f.g && !fadeId) f.g.gain.value = v;
+        if (busFaixas) { const t = ac.currentTime; busFaixas.gain.cancelScheduledValues(t); busFaixas.gain.setTargetAtTime(v, t, 0.08); }
     }
     // volume escolhido nos Ajustes. tipo: 'musica' | 'efeitos'; v: 0 a 1 (arredonda de 10 em 10%)
     function volume(tipo, v) {
@@ -747,6 +695,8 @@ const Som = (() => {
             v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 1.2);
             try { v.src.stop(t + 1.3); } catch (e) { }
         }
+        // memória do celular: guarda decodificados só o ambiente que sai e o que entra
+        Object.keys(ambs).forEach(n => { if (n !== alvo && n !== ambTocando && ambs[n] && typeof ambs[n] === 'object') delete ambs[n]; });
         ambNo = null; ambTocando = alvo;
         if (!alvo) return;
         const b = ambs[alvo], src = ac.createBufferSource(); src.buffer = b; src.loop = true;

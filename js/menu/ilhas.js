@@ -450,26 +450,37 @@ function ilhasFita(texto, c, tam0) {   // fita de pergaminho com texto
 const MALD_FORCA = 0.92, MALD_MIN = 0.45;   // força com 0 ilhas e com 9 ilhas vencidas
 const MALD_RAIO = 1.2;                      // raio da cor devolvida, em larguras da ilha
 const MALD_REVELA = 1.8;                     // segundos da cor se espalhando na ilha recém-vencida
-let maldCanvas = null, maldCtx = null;
+let maldCanvas = null, maldCtx = null, maldBase = null, maldBaseCtx = null, maldBaseScroll = -1e9, maldBaseT = -1e9;
 function ilhasMaldicao() {
     const venc = ILHAS.map((il, i) => ilhaVencida(i));
     const n = venc.filter(Boolean).length;
     const recem = ilhasNova > 0 ? ilhasNova - 1 : -1;   // acabou de vencer: a cor vem se espalhando
     if (n >= ILHAS.length && recem < 0) return;          // capítulo completo: mapa livre da maldição
     const forca = n >= ILHAS.length ? MALD_MIN : MALD_FORCA - (MALD_FORCA - MALD_MIN) * n / Math.max(1, ILHAS.length - 1);
-    if (!maldCanvas) { maldCanvas = document.createElement('canvas'); maldCtx = maldCanvas.getContext('2d'); }
-    if (maldCanvas.width !== canvas.width || maldCanvas.height !== canvas.height) { maldCanvas.width = canvas.width; maldCanvas.height = canvas.height; }
+    // Desempenho (celular esquentando): a camada da maldição é feita na resolução da tela em pontos
+    // (1x, um quarto dos pixels num celular 2x) e o mapa "sem cor" só é refeito quando o mapa rola
+    // ou a cada 0,3 s; a névoa e a cor das ilhas vencidas continuam animando todo quadro.
+    const cw = Math.max(1, Math.round(W)), chh = Math.max(1, Math.round(H));
+    if (!maldCanvas) { maldCanvas = document.createElement('canvas'); maldCtx = maldCanvas.getContext('2d'); maldBase = document.createElement('canvas'); maldBaseCtx = maldBase.getContext('2d'); }
+    let refaz = false;
+    if (maldCanvas.width !== cw || maldCanvas.height !== chh) { maldCanvas.width = maldBase.width = cw; maldCanvas.height = maldBase.height = chh; refaz = true; }
+    if (refaz || Math.abs(ilhasScroll - maldBaseScroll) > 0.5 || clock - maldBaseT > 0.3 || clock < maldBaseT) {
+        const b = maldBaseCtx;
+        b.setTransform(1, 0, 0, 1, 0, 0);
+        b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1;
+        b.drawImage(canvas, 0, 0, cw, chh);                                 // o mapa como está agora...
+        b.globalCompositeOperation = 'saturation'; b.fillStyle = '#808080';  // ...sem cor
+        b.fillRect(0, 0, cw, chh);
+        b.globalCompositeOperation = 'source-over';
+        b.fillStyle = 'rgba(28,34,52,0.42)';                                // e num tom frio de assombração
+        b.fillRect(0, 0, cw, chh);
+        maldBaseScroll = ilhasScroll; maldBaseT = clock;
+    }
     const m = maldCtx;
     m.setTransform(1, 0, 0, 1, 0, 0);
-    m.globalCompositeOperation = 'source-over'; m.globalAlpha = 1;
-    m.clearRect(0, 0, maldCanvas.width, maldCanvas.height);
-    m.drawImage(canvas, 0, 0);                                         // o mapa como está agora...
-    m.globalCompositeOperation = 'saturation'; m.fillStyle = '#808080';  // ...sem cor
-    m.fillRect(0, 0, maldCanvas.width, maldCanvas.height);
+    m.globalCompositeOperation = 'copy'; m.globalAlpha = 1;
+    m.drawImage(maldBase, 0, 0);
     m.globalCompositeOperation = 'source-over';
-    m.fillStyle = 'rgba(28,34,52,0.42)';                                // e num tom frio de assombração
-    m.fillRect(0, 0, maldCanvas.width, maldCanvas.height);
-    m.setTransform(ctx.getTransform());
     for (let k = 0; k < 6; k++) {                                       // névoa arrastando pelo mapa
         const x = W * (((k * 0.37 + clock * (0.012 + k * 0.003)) % 1.4) - 0.2), y = H * (0.12 + k * 0.16) + Math.sin(clock * 0.3 + k) * 20;
         const r = Math.max(W, 260) * (0.35 + (k % 3) * 0.08);
@@ -507,7 +518,7 @@ function ilhasMaldicao() {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = forca;
-    ctx.drawImage(maldCanvas, 0, 0);
+    ctx.drawImage(maldCanvas, 0, 0, canvas.width, canvas.height);
     ctx.restore();
     // brilho dourado da cor chegando na ilha recém-vencida
     if (recem >= 0 && ilhasNovaT < MALD_REVELA + 0.6) {
