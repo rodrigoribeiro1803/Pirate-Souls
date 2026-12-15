@@ -38,7 +38,11 @@ function drawSeaBackground(ctx, W, H, t) {
   ctx.scale(s, s);
 
   // 1) céu, sol e mar parados
-  ctx.drawImage(seaBase, 0, 0, SEA_W, SEA_H);
+  // modo história: arte de chegada da ilha (historia.js) no lugar do fundo; sem ela, a ilha do mapa no horizonte
+  const arte = typeof chegadaBase === 'function' ? chegadaBase() : null, base = arte || seaBase;
+  ctx.drawImage(base, 0, 0, SEA_W, SEA_H);
+  if (!arte && typeof chegadaIlha === 'function') chegadaIlha(ctx, t);
+  if (!arte) {   // sol, gaivotas e nuvens são do mar de sempre (a arte de chegada já tem o céu dela)
 
   // 2) brilho do sol pulsando (com os raios girando devagar)
   const [sx, sy, sr] = SEA_SOL;
@@ -76,6 +80,8 @@ function drawSeaBackground(ctx, W, H, t) {
     ctx.drawImage(c.im, x, c.y + Math.sin(t * 0.5 + c.ini * 9) * 4, w, h);
   }
 
+  }
+
   // 5) mar ondulando: faixas horizontais balançando (mais forte perto de nós)
   const sliceH = 5;
   for (let y = SEA_HORIZON; y < SEA_H; y += sliceH) {
@@ -84,9 +90,10 @@ function drawSeaBackground(ctx, W, H, t) {
     const amp = 1 + 12 * k;
     const dx = Math.sin(t * 0.9 + y * 0.018) * amp + Math.sin(t * 0.5 + y * 0.007) * amp * 0.5;
     const dy = Math.sin(t * 1.1 + y * 0.011) * 2.2 * k;
-    ctx.drawImage(seaBase, 0, y, SEA_W, hh, dx - 18, y + dy, SEA_W + 36, hh + 0.6);
+    ctx.drawImage(base, 0, y, SEA_W, hh, dx - 18, y + dy, SEA_W + 36, hh + 0.6);
   }
   // brilho do sol piscando na água
+  if (!arte) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 14; i++) {
@@ -99,7 +106,8 @@ function drawSeaBackground(ctx, W, H, t) {
   ctx.restore();
 
   // 6) galeão no horizonte balançando (por cima do mar, senão as ondas o cortam)
-  if (seaOk(seaPecas)) {
+  }
+  if (!arte && seaOk(seaPecas)) {
     const [fx, fy, fw, fh, x, y] = SEA_GALEAO, cx = x + fw / 2, pe = y + fh - 6;
     ctx.save(); ctx.translate(cx, pe); ctx.rotate(Math.sin(t * 0.8) * 0.03); ctx.translate(0, Math.sin(t * 1.1) * 1.2);
     ctx.drawImage(seaPecas, fx, fy, fw, fh, x - cx, y - pe, fw, fh);

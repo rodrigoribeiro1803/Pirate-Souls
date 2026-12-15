@@ -511,9 +511,10 @@ function bossDamage(n) {
   }
   if (b.kind === 'enguia' && !b.acesa) { enguiaImune(b); return; }   // apagada: imune (enguia.js)
   b.hp = Math.max(0, b.hp - n);
-  if (b.kind === 'kraken' && b.hp <= 0 && b.vidas > 1) { b.hurt = 0.25; sfx('chefeDano'); krakenPerdeTentaculo(b); return; }   // Kraken: perde um tentáculo e continua
+  if (b.kind === 'kraken' && b.hp <= 0 && b.vidas > 1) { b.hurt = 0.25; sfx('chefeDano'); impacto(0.35, 90); krakenPerdeTentaculo(b); return; }   // Kraken: perde um tentáculo e continua
   b.hurt = 0.25;
   sfx('chefeDano');
+  impacto(0.12 + Math.min(0.15, n * 0.03), 30);   // tremidinha a cada golpe no chefe (game.js)
   const g = bossGeom();
   floaters.push({ x: g.x + (Math.random() - 0.5) * 60, y: g.y - 40, t: 0, text: '-' + n, col: '#FF6B5A' });
   if (b.hp <= 0) bossDie();
@@ -523,6 +524,7 @@ function bossDie() {
   const b = boss;
   conqChefe(b.kind);   // conquista do chefe (conquistas.js)
   if (typeof tavLembra === 'function') tavLembra('chefe', b.kind);   // o polvo da taverna comenta na próxima visita
+  impacto(0.45, [70, 50, 140]);   // golpe final
   b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'sereia' ? 'parada' : 'parado'; b.bote = null; b.acesa = false; b.seq = null;
   sfx(typeof Som !== 'undefined' && Som.temAmostra('vitoriaVoz') ? 'vitoriaVoz' : 'vitoria');   // só a voz "You win!" (sem o arquivo, toca a fanfarra de código)
   blurT = 0; potions = []; curses = []; curseFlash = 0;
@@ -1128,7 +1130,8 @@ function drawBossUI() {
   if (bossPending && !boss) {
     if (warnStart < 0) warnStart = clock;
     const wt = clock - warnStart;
-    letreiro('Algo se aproxima...', 'o mar está agitado', Math.min(wt / 3.4, 0.8), 'aviso', true);   // fica aberto até a Sereia chegar
+    if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') letreiro('Confronto principal!', 'Lenda do Oceano', Math.min(wt / 3.4, 0.8), 'aviso', true);
+    else letreiro('Algo se aproxima...', 'o mar está agitado', Math.min(wt / 3.4, 0.8), 'aviso', true);   // fica aberto até a Sereia chegar
   } else warnStart = -1;
 
   if (curseFlash > 0) { ctx.fillStyle = 'rgba(120,255,150,' + (0.3 * curseFlash / 0.4) + ')'; ctx.fillRect(0, 0, W, H); }

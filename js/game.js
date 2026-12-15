@@ -76,10 +76,25 @@ let coins = [], shownGold = 0, coinBump = 0;
 let gold = 0, lives = 3, spawnIn = 1, over = false, overEm = 0;
 const FIM_ESPERA = 0.8;        // segundos depois do fim de jogo até os botões funcionarem
 let shake = 0, jump = 0, clock = 0;
+// impacto (2026-12-15): a tela toda treme (só o cenário, os botões ficam parados), pisca vermelho ao perder vida e o celular vibra
+let tremor = 0, danoFlash = 0, vidasAntes = 3;
+const TREMOR_PX = 24;          // deslocamento máximo = tremor x 24 px (tremor 0.25 = 6 px)
+// vibração liga/desliga nos Ajustes (botão ao lado de Créditos), salvo em 'pirateVibra'
+let vibraLigada = (() => { try { return localStorage.getItem('pirateVibra') !== '0'; } catch (e) { return true; } })();
+function vibraTroca() { vibraLigada = !vibraLigada; try { localStorage.setItem('pirateVibra', vibraLigada ? '1' : '0'); } catch (e) { } if (vibraLigada) vibra(60); }
+function vibra(ms) { if (!vibraLigada) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
+const VIBRA_TR = {
+    en: { 'Vibração': 'Vibration' }, es: { 'Vibração': 'Vibración' }, it: { 'Vibração': 'Vibrazione' },
+    fr: { 'Vibração': 'Vibration' }, ja: { 'Vibração': '振動' }
+};
+for (const l in VIBRA_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], VIBRA_TR[l]);
+function impacto(forca, ms) { tremor = Math.max(tremor, forca); if (ms) vibra(ms); }
 let score = 0, shownScore = 0, scoreBump = 0;   // pontos (o ouro é outra coisa: vai para o baú)
 let best = load('pirateBestPts');
 let bestInicio = best;          // recorde de antes desta partida (para o 'Novo recorde!')
 let paused = false;
+let ajIdiomaAberto = false, ajIdiomaT = 0;   // lista de idiomas aberta (e quando abriu, para a animação)
+let pauseAjustes = false;   // pausado com o pergaminho de Ajustes aberto (volume, idioma)
 function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
 let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 // atalho: index.html?treino abre a tela de Treino de símbolos
@@ -97,8 +112,8 @@ let capQueue = null;             // próxima pose do capitão (ex.: tapando os o
 function restart() {
     enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
     gold = 0; lives = 3; spawnIn = 1; over = false;
-    score = 0; shownScore = 0; scoreBump = 0; paused = false; chestOpenT = 0;
-    shake = 0; jump = 0;
+    score = 0; shownScore = 0; scoreBump = 0; paused = false; pauseAjustes = false; ajIdiomaAberto = false; chestOpenT = 0;
+    shake = 0; jump = 0; tremor = 0; danoFlash = 0; vidasAntes = 3;
     coins = []; shownGold = 0; coinBump = 0;
     resetBoss();   // (chefes.js)
     subReset();   // subchefe da ilha (subchefes.js)
@@ -151,10 +166,11 @@ function popEnemy(t) {
         sfx('estouro');
 
         // pedaços do barril voando
-        if (barrelImg.complete && barrelImg.naturalWidth) {
+        const bImg = barrilImg();
+        if (bImg.complete && bImg.naturalWidth) {
             // o barril racha em tábuas, cada uma partida num ponto diferente
             const bh = 84;
-            const bw = bh * (barrelImg.naturalWidth / barrelImg.naturalHeight);
+            const bw = bh * (bImg.naturalWidth / bImg.naturalHeight);
 
             const addPiece = (poly, up) => {
                 let cx = 0, cy = 0;
@@ -167,7 +183,7 @@ function popEnemy(t) {
                     rot: 0,
                     vr: (Math.random() - 0.5) * 8,
                     pts: poly.map(q => ({ x: q.x - cx, y: q.y - cy })),
-                    cx: cx, cy: cy, bw: bw, bh: bh,
+                    cx: cx, cy: cy, bw: bw, bh: bh, img: bImg,
                     life: 1.0,
                     t: 0
                 });
@@ -249,7 +265,7 @@ canvas.addEventListener('pointerdown', e => {
         if (ajArraste) canvas.setPointerCapture(e.pointerId);   // segue o dedo mesmo se sair do controle
         return;
     }
-    if (paused) { pauseTap(e.clientX, e.clientY); return; }
+    if (paused) { pauseTap(e.clientX, e.clientY); if (ajArraste) canvas.setPointerCapture(e.pointerId); return; }
     if (over) {                                   // fim de jogo: casinha = menu, seta = jogar de novo
         if (clock - overEm < FIM_ESPERA) return;  // espera um pouquinho (não aperta sem querer)
         const FB = fimBotoes(), x = e.clientX, y = e.clientY;
@@ -326,11 +342,21 @@ function uiBotaoFechar(x, y, r) {
 const PAUSE_BTN = { x: 0, y: 86, r: 18 };   // x é ajustado em baixo (canto direito, abaixo dos corações)
 function pauseButtons() {
     PAUSE_BTN.x = W - 30;
-    return { resume: { x: W / 2 - 110, y: H * 0.5, w: 220, h: 56 }, menu: { x: W / 2 - 110, y: H * 0.5 + 72, w: 220, h: 56 } };
+    const y0 = H * 0.44;
+    return { resume: { x: W / 2 - 110, y: y0, w: 220, h: 56 }, ajustes: { x: W / 2 - 110, y: y0 + 72, w: 220, h: 56 }, menu: { x: W / 2 - 110, y: y0 + 144, w: 220, h: 56 } };
 }
 function pauseTap(x, y) {
+    if (pauseAjustes) {   // pergaminho de Ajustes por cima da pausa
+        const P = panelRect(), closeX = P.x + P.w - 34, closeY = P.y + 34;
+        if (ajIdiomaAberto) { ajustesTap(x, y, P); return; }   // lista de idiomas aberta: o toque só escolhe/fecha
+        if (ajTela === 'creditos' && Math.hypot(x - closeX, y - closeY) < 32) { ajTela = 'ajustes'; sfx('toque'); return; }
+        if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) { pauseAjustes = false; ajTela = 'ajustes'; ajIdiomaAberto = false; sfx('toque'); return; }
+        ajustesTap(x, y, P);
+        return;
+    }
     const B = pauseButtons();
     if (inRect(x, y, B.resume)) { paused = false; sfx('volta'); }
+    else if (inRect(x, y, B.ajustes)) { pauseAjustes = true; ajTela = 'ajustes'; sfx('toque'); }
     else if (inRect(x, y, B.menu)) { voltaIlhas(() => { paused = false; }); sfx('toque'); sfx('voltaMapa'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !over) paused = true;
@@ -357,9 +383,15 @@ function woodButton(r, text) {
 }
 function drawPauseScreen() {
     ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H);
+    if (pauseAjustes) {
+        const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
+        if (ajTela === 'creditos') desenhaCreditos(P); else desenhaAjustes(P);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        return;
+    }
     letreiro('Pausado', '', 0.5, 'pausa');
     const B = pauseButtons();
-    woodButton(B.resume, 'Continuar'); woodButton(B.menu, 'Menu');
+    woodButton(B.resume, 'Continuar'); woodButton(B.ajustes, 'Ajustes'); woodButton(B.menu, 'Menu');
     ctx.textBaseline = 'alphabetic';
 }
 
@@ -391,7 +423,7 @@ function update(dt) {
     scoreBump = Math.max(0, scoreBump - dt); chestOpenT = Math.max(0, chestOpenT - dt);
 
     pops.forEach(p => p.t += dt);
-    pops = pops.filter(p => p.t < 0.4);
+    pops = pops.filter(p => p.t < POP_DURA);
     floaters.forEach(f => f.t += dt);
     floaters = floaters.filter(f => f.t < 0.8);
     ghosts.forEach(g => g.a -= dt * 3);
@@ -405,6 +437,7 @@ function update(dt) {
     });
     debris = debris.filter(d => d.t < (d.life || 0.9));
     shake = Math.max(0, shake - dt);
+    tremor = Math.max(0, tremor - dt); danoFlash = Math.max(0, danoFlash - dt);
     jump = Math.max(0, jump - dt);
     capT = Math.max(0, capT - dt);
     if (cannonT > 0 && cannonT - dt <= 0) canhaoFimEm = clock;   // acabou o tiro: começa a fumaça sumir
@@ -434,7 +467,7 @@ function update(dt) {
     armaTick(dt);   // arma equipada age sozinha (arsenal.js)
 
     // chefe no comando? então os barris não nascem (chefes.js)
-    const bossBusy = bossUpdate(dt) | subUpdate(dt);   // subchefe da ilha também segura os barris (subchefes.js)
+    const bossBusy = bossUpdate(dt) | subUpdate(dt) | (typeof tutTick === 'function' && tutTick(dt));   // tutorial da 1ª ilha também segura (historia.js)   // subchefe da ilha também segura os barris (subchefes.js)
 
     if (!bossBusy) spawnIn -= dt;
     if (!bossBusy && spawnIn <= 0) {
@@ -460,6 +493,10 @@ function update(dt) {
         return true;
     });
 
+    // perdeu vida (barril, Guardião, alfinete da Bruxa...): pisca vermelho, treme e vibra
+    if (lives < vidasAntes) { danoFlash = 0.45; impacto(0.3, 160); }
+    vidasAntes = lives;
+
     // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
     modoGuardaRecorde();   // recorde do Infinito e do Difícil, cada um no seu (ilhas.js); a história não tem recorde
     conqCheckPontos();   // conquistas de pontos (conquistas.js)
@@ -474,17 +511,21 @@ function update(dt) {
 
 // ---------- Dificuldade ----------
 // Até 100 pontos sobe aos pouquinhos como sempre foi; depois, a cada 100 pontos, dá mais um degrau pequeno (sem parar, até o limite).
-const DIFIC_VEL_INI = 0.07, DIFIC_VEL_100 = 0.13;   // velocidade dos barris (fração da altura da tela por segundo)
-const DIFIC_VEL_DEGRAU = 0.007, DIFIC_VEL_MAX = 0.26;   // +0,7% da tela por segundo a cada 100 pontos (~5%), até o limite
-const DIFIC_INT_INI = 2.4, DIFIC_INT_100 = 1.1;     // tempo entre barris (s)
-const DIFIC_INT_DEGRAU = 0.04, DIFIC_INT_MIN = 0.55;    // -0,04 s a cada 100 pontos, até o mínimo
+const DIFIC_VEL_INI = 0.09, DIFIC_VEL_100 = 0.15;   // 2026-12-15: mais difícil (antes 0.07 / 0.13)
+// velocidade dos barris (fração da altura da tela por segundo)
+const DIFIC_VEL_DEGRAU = 0.01, DIFIC_VEL_MAX = 0.30;   // antes 0.007 / 0.26
+// +1% da tela por segundo a cada 100 pontos, até o limite
+const DIFIC_INT_INI = 1.8, DIFIC_INT_100 = 0.95;   // antes 2.4 / 1.1
+// tempo entre barris (s)
+const DIFIC_INT_DEGRAU = 0.05, DIFIC_INT_MIN = 0.5;   // antes 0.04 / 0.55
+// -0,05 s a cada 100 pontos, até o mínimo
 function dificDegraus(n) { return n < 100 ? 0 : Math.floor(n / 100); }   // 100-199 = 1 degrau, 200-299 = 2...
 function dificPontos() { return score + ilhaDific(); }   // nas ilhas mais adiante os barris já começam mais rápidos (ilhas.js)
 function dificVelocidade() { return dificVelBase() * modoVelMult(); }   // Modo Difícil: mais rápido (ilhas.js)
 function dificIntervalo() { return dificIntBase() * modoIntMult(); }
 function dificVelBase() {
     const sc = dificPontos();
-    if (boss) return H * (0.08 + 0.025 * Math.min(1, sc / 600));   // capangas dos chefes também apertam um pouco
+    if (boss) return H * (0.095 + 0.035 * Math.min(1, sc / 500));   // capangas dos chefes também apertam (antes 0.08 + 0.025 até 600 pts)
     if (sc < 100) return H * (DIFIC_VEL_INI + (DIFIC_VEL_100 - DIFIC_VEL_INI) * sc / 100);
     return H * Math.min(DIFIC_VEL_MAX, DIFIC_VEL_100 + DIFIC_VEL_DEGRAU * (dificDegraus(sc) - 1));
 }
@@ -524,6 +565,18 @@ function drawWaves(baseY, gap) {
 
 const barrelImg = new Image();
 barrelImg.src = 'assets/images/inimigos/barril.png';
+
+// barris com a cara de cada ilha (assets/images/inimigos/barris/barril-<chefe>.png), só no modo história;
+// no infinito/difícil, ou se faltar a imagem, volta o barril normal
+const BARRIS_ILHA = {};
+function barrilImg() {
+    if (typeof modoJogo === 'undefined' || modoJogo !== 'historia') return barrelImg;
+    const id = ILHAS[ilhaAtual] && ILHAS[ilhaAtual].chefe;
+    if (!id) return barrelImg;
+    let im = BARRIS_ILHA[id];
+    if (!im) { im = BARRIS_ILHA[id] = new Image(); im.src = 'assets/images/inimigos/barris/barril-' + id + '.png'; }
+    return im.complete && im.naturalWidth ? im : barrelImg;
+}
 
 // Imagens do navio, do capitão e do baú (ajuste os nomes se precisar)
 // o convés vem do navio escolhido na taverna (NAVIOS em conves.js); sem imagem, o clássico
@@ -571,6 +624,12 @@ function drawCannon() {
 }
 const fxImgs = {};
 for (const n of ['bala', 'explosao']) { fxImgs[n] = new Image(); fxImgs[n].src = 'assets/images/barco/' + n + '.png'; }
+// estouro do barril em 4 quadros (assets/images/barco/estouro-1..4.png); sem eles, usa explosao.png
+const ESTOURO = [];
+for (let n = 1; n <= 4; n++) { const im = new Image(); im.src = 'assets/images/barco/estouro-' + n + '.png'; ESTOURO.push(im); }
+const ESTOURO_FIM = [0.05, 0.2, 0.36, 0.52];   // quando cada quadro termina (s)
+const ESTOURO_TAM = [95, 150, 165, 175];       // tamanho de cada quadro (px); o 1º bate com o barril de 84 px
+const POP_DURA = ESTOURO_FIM[3];
 function cannonShoot(targets) {
     if (!cannonRect()) { targets.forEach(popEnemy); return; }   // sem a imagem do canhão: estoura na hora
     cannonT = CANNON_LIT + CANNON_FIRE;
@@ -705,11 +764,12 @@ function drawBarrel(x, y, sym, seed) {
     ctx.translate(x, y);
     ctx.rotate(Math.sin(clock * 3 + seed) * 0.08);
 
-    if (barrelImg.complete && barrelImg.naturalWidth) {
+    const bImg = barrilImg();
+    if (bImg.complete && bImg.naturalWidth) {
         // mantém a proporção da imagem, com a altura do barril
         const bh = 84;
-        const bw = bh * (barrelImg.naturalWidth / barrelImg.naturalHeight);
-        ctx.drawImage(barrelImg, -bw / 2, -bh / 2, bw, bh);
+        const bw = bh * (bImg.naturalWidth / bImg.naturalHeight);
+        ctx.drawImage(bImg, -bw / 2, -bh / 2, bw, bh);
     } else {
         drawBarrelShape(w, h);
     }
@@ -1016,24 +1076,34 @@ function menuTap(x, y) {
     if (state === 'livro') { livroTap(x, y); return; }   // livro dos chefes (conquistas.js)
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
+    if (state === 'settings' && ajIdiomaAberto) { ajustesTap(x, y, P); return; }   // lista de idiomas aberta: o toque só escolhe/fecha
     if (state === 'settings' && ajTela === 'creditos' && Math.hypot(x - closeX, y - closeY) < 32) { ajTela = 'ajustes'; sfx('toque'); return; }   // X dos créditos volta para os Ajustes
     if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
-        if (state === 'settings') ajTela = 'ajustes';
+        if (state === 'settings') { ajTela = 'ajustes'; ajIdiomaAberto = false; }
         if (state === 'settings') trocaTela('menu', 'iris', null, { focoNovo: focoIlha('settings') });   // volta abrindo na ilha
         else trocaTela('menu', 'fade');
         sfx('toque');
         return;
     }
     if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); return; }
-    if (state === 'settings') {
-        if (ajTela === 'creditos') return;
-        const A = ajustesGeom(P);
-        const sl = A.sliders.find(s => x > s.x0 - s.r - 14 && x < s.x1 + s.r + 14 && Math.abs(y - s.y) < s.toque);
-        if (sl) { ajArraste = sl.tipo; ajArrasta(x); return; }   // começa a arrastar (o pointermove continua)
-        if (inRect(x, y, A.creditos)) { ajTela = 'creditos'; sfx('toque'); return; }
-        const b = A.idiomas.find(b => inRect(x, y, b));
-        if (b && b.id !== idioma) { mudaIdioma(b.id); sfx('toque'); }   // (idioma.js)
+    if (state === 'settings') ajustesTap(x, y, P);
+}
+// toques dentro do pergaminho de Ajustes (tela de Ajustes do menu e Ajustes da pausa)
+function ajustesTap(x, y, P) {
+    if (ajTela === 'creditos') return;
+    const A = ajustesGeom(P);
+    if (ajIdiomaAberto) {   // lista de idiomas aberta: escolher um ou fechar
+        const b = A.lista.itens.find(b => inRect(x, y, b));
+        if (b && b.id !== idioma) mudaIdioma(b.id);   // (idioma.js)
+        if (!b && inRect(x, y, A.idioma)) { /* tocou no campo: só fecha */ }
+        ajIdiomaAberto = false; sfx('toque');
+        return;
     }
+    const sl = A.sliders.find(s => x > s.x0 - s.r - 14 && x < s.x1 + s.r + 14 && Math.abs(y - s.y) < s.toque);
+    if (sl) { ajArraste = sl.tipo; ajArrasta(x); return; }   // começa a arrastar (o pointermove continua)
+    if (inRect(x, y, A.idioma)) { ajIdiomaAberto = true; ajIdiomaT = clock; sfx('toque'); return; }
+    if (inRect(x, y, A.vibra)) { vibraTroca(); sfx('toque'); return; }
+    if (inRect(x, y, A.creditos)) { ajTela = 'creditos'; sfx('toque'); return; }
 }
 // arrastando o controle de volume: anda de 10 em 10%
 function ajArrasta(x) {
@@ -1048,39 +1118,41 @@ function ajSolta() { ajArraste = null; }
 // ---------- tela de Ajustes: volume da música, volume dos efeitos, idioma e créditos ----------
 // Cada volume fica num "cartão" próprio: nome à esquerda e porcentagem à direita na linha de cima,
 // alto-falante e trilho com o pino na linha de baixo (assim o nome nunca fica atrás do pino).
+// Arranjo (2026-12-15, pedido dele): Música, Efeitos, Idioma (campo que abre uma lista), Vibração (chave) e Créditos embaixo.
+// O espaço que sobra é dividido igualmente entre os blocos.
 function ajustesGeom(P) {
     const cx = P.x + P.w / 2;
     const r = Math.min(P.w * 0.05, 20), fs = Math.min(P.w * 0.056, 21);
     const cardX = P.x + P.w * 0.11, cardW = P.w * 0.78;
-    const bw = P.w * 0.37, bh = Math.min(P.h * 0.056, 42), gx = P.w * 0.025, gy = P.h * 0.015;
-    const cw = P.w * 0.46, ch = Math.min(P.h * 0.062, 46);
-    const linhas = Math.ceil(IDIOMAS.length / 2), grade = linhas * (bh + gy) - gy;
-    // cabe tudo entre o título (19,5%) e o pé do pergaminho (89%): o cartão de volume encolhe se a tela for baixa
-    const topo = P.y + P.h * 0.195, livre = P.h * 0.695;
-    let gap = P.h * 0.03, secao = P.h * 0.085, antesCred = P.h * 0.035;
-    let cardH = Math.max(P.h * 0.135, fs * 1.3 + r * 3.2);
-    const resto = () => 2 * cardH + gap + secao + grade + antesCred + ch;
-    if (resto() > livre) cardH = Math.max(fs * 1.15 + r * 2.5, cardH - (resto() - livre) / 2);
-    if (resto() > livre) { const k = Math.max(0.4, 1 - (resto() - livre) / (gap + secao + antesCred)); gap *= k; antesCred *= k; secao = Math.max(P.h * 0.06, secao * k); }
-    const sliders = [['musica', 'Música'], ['efeitos', 'Efeitos sonoros']].map(([tipo, nome], i) => {
-        const y0 = topo + i * (cardH + gap);
+    const topo = P.y + P.h * 0.195, fim = P.y + P.h * 0.915;
+    let cardH = Math.max(P.h * 0.125, fs * 1.3 + r * 3.2);
+    const secH = Math.min(P.h * 0.05, 30);                 // título "Idioma"
+    const campoH = Math.min(P.h * 0.085, 54);               // campo do idioma
+    const vibH = Math.min(P.h * 0.085, 54);                // linha da vibração
+    const credH = Math.min(P.h * 0.075, 48), credW = P.w * 0.46;
+    const fixo = () => 2 * cardH + secH + campoH + vibH + credH;
+    if (fixo() > (fim - topo) * 0.92) cardH = Math.max(fs * 1.15 + r * 2.5, cardH - (fixo() - (fim - topo) * 0.92) / 2);
+    const gap = Math.max(4, (fim - topo - fixo()) / 5);    // 5 vãos: entre os cartões, antes do idioma, antes da vibração, antes dos créditos (+ 1 dividido em cima/embaixo)
+    let y = topo + gap * 0.5;
+    const sliders = [['musica', 'Música'], ['efeitos', 'Efeitos sonoros']].map(([tipo, nome]) => {
+        const y0 = y; y += cardH + gap;
         const icX = cardX + r * 0.95;
         return { tipo: tipo, nome: nome, card: { x: cardX, y: y0, w: cardW, h: cardH }, fs: fs,
             txtY: y0 + cardH * 0.26, y: y0 + cardH * 0.64,
             icX: icX, x0: icX + r * 2.4, x1: cardX + cardW - r * 1.35,
             r: r, toque: Math.max(24, cardH * 0.4) };
     });
-    const fimSom = topo + 2 * cardH + gap;
-    const txtIdioma = fimSom + secao * 0.5;
-    const iy = fimSom + secao;
-    const idiomas = IDIOMAS.map((l, i) => {
-        const col = i % 2, lin = Math.floor(i / 2);
-        return { id: l.id, nome: l.nome, bandeira: l.bandeira,
-            x: cx + (col ? gx / 2 : -gx / 2 - bw), y: iy + lin * (bh + gy), w: bw, h: bh };
-    });
-    const cy = iy + grade + antesCred;
-    return { sliders: sliders, txtIdioma: txtIdioma, idiomas: idiomas,
-        creditos: { x: cx - cw / 2, y: cy, w: cw, h: ch } };
+    const txtIdioma = y + secH * 0.5; y += secH;
+    const idiomaR = { x: cardX, y: y, w: cardW, h: campoH }; y += campoH + gap;
+    const vibra = { x: cardX, y: y, w: cardW, h: vibH }; y += vibH + gap;
+    const creditos = { x: cx - credW / 2, y: y, w: credW, h: credH };
+    // lista de idiomas: abre para baixo se couber no pergaminho, senão para cima
+    const linhaH = Math.min(campoH * 0.92, 46), listaH = IDIOMAS.length * linhaH + 12;
+    let ly = idiomaR.y + idiomaR.h + 4;
+    if (ly + listaH > P.y + P.h - 10) ly = idiomaR.y - 4 - listaH;
+    const itens = IDIOMAS.map((l, i) => ({ id: l.id, nome: l.nome, bandeira: l.bandeira, x: cardX + 6, y: ly + 6 + i * linhaH, w: cardW - 12, h: linhaH }));
+    return { sliders: sliders, txtIdioma: txtIdioma, idioma: idiomaR, vibra: vibra, creditos: creditos,
+        lista: { x: cardX, y: ly, w: cardW, h: listaH, itens: itens, paraCima: ly < idiomaR.y } };
 }
 // título de seção com risquinhos e pontinhos dos dois lados (igual ao do livro da taverna)
 function ajSecao(txt, cx, y, fs, largura) {
@@ -1098,24 +1170,22 @@ function desenhaAjustes(P) {
     const A = ajustesGeom(P), cx = P.x + P.w / 2;
     for (const s of A.sliders) desenhaSlider(P, s);
     ajSecao('Idioma', cx, A.txtIdioma, Math.min(P.w * 0.062, 24), P.w * 0.78);
-    for (const b of A.idiomas) {
-        const sel = b.id === idioma;
-        ctx.save();
-        ctx.fillStyle = sel ? '#F2C14E' : 'rgba(255,246,220,0.55)';
-        ctx.strokeStyle = sel ? '#7a4a14' : 'rgba(90,55,20,0.6)'; ctx.lineWidth = sel ? 3 : 2;
-        rrect(b.x, b.y, b.w, b.h, 9); ctx.fill(); ctx.stroke();
-        ctx.restore();
-        const fh = b.h * 0.52, fw = fh * 1.5;
-        desenhaBandeira(ctx, b.bandeira, b.x + b.h * 0.24, b.y + (b.h - fh) / 2, fw, fh);   // (idioma.js)
-        const tx = b.x + b.h * 0.24 + fw + 6, maxW = b.x + b.w - 6 - tx;
-        ctx.save();
-        let fs = Math.min(b.h * 0.42, 17);
-        ctx.font = fs + 'px ' + FONTE_TXT;
-        const tw = ctx.measureText(b.nome).width;
-        if (tw > maxW) fs *= maxW / tw;
-        uiTxt(b.nome, tx + Math.min(tw, maxW) / 2, b.y + b.h / 2 + 1, fs, sel ? '#4a1a06' : '#4a2a10', sel ? '#FFE9A8' : '#F4E6BC', FONTE_TXT, 3);
-        ctx.restore();
-    }
+    // campo do idioma: bandeira + nome do atual e a seta (vira para cima quando a lista está aberta)
+    const atual = IDIOMAS.find(l => l.id === idioma) || IDIOMAS[0];
+    ajCartao(A.idioma, ajIdiomaAberto);
+    ajLinhaIdioma(atual, A.idioma, true);
+    ajSetinha(A.idioma.x + A.idioma.w - A.idioma.h * 0.5, A.idioma.y + A.idioma.h / 2, A.idioma.h * 0.17, ajIdiomaAberto);
+    // vibração: nome à esquerda e chave à direita
+    const V = A.vibra;
+    ajCartao(V, false);
+    ajIconeVibra(V.x + V.h * 0.55, V.y + V.h / 2, Math.min(14, V.h * 0.26), vibraLigada);
+    let vf = Math.min(P.w * 0.056, 21); ctx.font = vf + 'px ' + FONTE_TXT;
+    const vw = ctx.measureText(tr('Vibração')).width, vMax = V.w - V.h * 3.1;
+    if (vw > vMax) vf *= vMax / vw;
+    ctx.save(); ctx.textAlign = 'left';
+    ajTxtEsq('Vibração', V.x + V.h * 1.15, V.y + V.h / 2 + 1, vf, '#4a2a10', '#F4E6BC');
+    ctx.restore();
+    ajChave(V.x + V.w - V.h * 0.95, V.y + V.h / 2, V.h * 0.5, vibraLigada);
     // botão Créditos: tábua de madeira com aro dourado
     const C = A.creditos;
     ctx.save();
@@ -1132,6 +1202,84 @@ function desenhaAjustes(P) {
     const tw = ctx.measureText('Créditos').width;
     if (tw > C.w * 0.82) fs *= C.w * 0.82 / tw;
     uiTxt('Créditos', C.x + C.w / 2, C.y + C.h / 2 + 1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+    // lista de idiomas aberta: por cima de tudo, desenrolando como um pergaminho
+    if (ajIdiomaAberto) {
+        const L = A.lista, u = Math.min(1, (clock - ajIdiomaT) / 0.16), e = 1 - Math.pow(1 - u, 3);
+        ctx.save();
+        ctx.fillStyle = 'rgba(20,10,4,0.25)'; ctx.fillRect(P.x, P.y, P.w, P.h);   // escurece o resto do pergaminho
+        const hh = L.h * e, yy = L.paraCima ? L.y + L.h - hh : L.y;
+        ctx.beginPath(); ctx.rect(L.x - 6, yy - 6, L.w + 12, hh + 14); ctx.clip();
+        ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(L.x + 2, L.y + 5, L.w, L.h, 12); ctx.fill();
+        const gl = ctx.createLinearGradient(0, L.y, 0, L.y + L.h);
+        gl.addColorStop(0, '#FBF1D3'); gl.addColorStop(1, '#EBD8A6');
+        ctx.fillStyle = gl; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
+        rrect(L.x, L.y, L.w, L.h, 12); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(122,74,20,0.5)'; ctx.lineWidth = 1.5; rrect(L.x + 4, L.y + 4, L.w - 8, L.h - 8, 9); ctx.stroke();
+        for (const b of L.itens) {
+            const sel = b.id === idioma;
+            if (sel) { ctx.fillStyle = '#F2C14E'; ctx.strokeStyle = '#7a4a14'; ctx.lineWidth = 2; rrect(b.x, b.y + 2, b.w, b.h - 4, 8); ctx.fill(); ctx.stroke(); }
+            ajLinhaIdioma(b, b, false, sel);
+        }
+        ctx.restore();
+    }
+}
+// cartão claro de pergaminho (mesmo dos volumes); 'ativo' = contorno mais forte
+function ajCartao(R, ativo) {
+    ctx.save();
+    ctx.fillStyle = ativo ? 'rgba(255,246,220,0.75)' : 'rgba(120,75,30,0.13)';
+    ctx.strokeStyle = ativo ? '#7a4a14' : 'rgba(90,55,20,0.45)'; ctx.lineWidth = ativo ? 2.6 : 2;
+    rrect(R.x, R.y, R.w, R.h, 12); ctx.fill(); ctx.stroke();
+    ctx.restore();
+}
+function ajTxtEsq(txt, x, y, fs, col, contorno) {   // texto alinhado à esquerda com contorno (uiTxt é centralizado)
+    ctx.font = fs + 'px ' + FONTE_TXT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 3; ctx.strokeStyle = contorno; ctx.strokeText(txt, x, y);
+    ctx.fillStyle = col; ctx.fillText(txt, x, y);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+// bandeira + nome do idioma numa linha (no campo ou na lista)
+function ajLinhaIdioma(l, R, campo, sel) {
+    const fh = R.h * (campo ? 0.46 : 0.5), fw = fh * 1.5, fx = R.x + (campo ? R.h * 0.32 : 10);
+    desenhaBandeira(ctx, l.bandeira, fx, R.y + (R.h - fh) / 2, fw, fh);   // (idioma.js)
+    let fs = Math.min(R.h * 0.46, campo ? 22 : 20);
+    const tx = fx + fw + 10, maxW = R.x + R.w - (campo ? R.h * 1.1 : 12) - tx;
+    ctx.font = fs + 'px ' + FONTE_TXT;
+    const tw = ctx.measureText(l.nome).width; if (tw > maxW) fs *= maxW / tw;
+    ajTxtEsq(l.nome, tx, R.y + R.h / 2 + 1, fs, sel ? '#4a1a06' : '#4a2a10', sel ? '#FFE9A8' : '#F4E6BC');
+}
+// botãozinho redondo de madeira com a seta para baixo (ou para cima, aberto)
+function ajSetinha(x, y, s, cima) {
+    uiRedondo(x, y, s * 1.9, false);
+    ctx.save(); ctx.translate(x, y + (cima ? -1 : 1)); if (cima) ctx.scale(1, -1);
+    for (const [pad, c] of [[2.2, '#2a1a10'], [0, '#F6EBC8']]) {
+        ctx.fillStyle = c; ctx.beginPath();
+        ctx.moveTo(-s - pad, -s * 0.45 - pad * 0.6); ctx.lineTo(s + pad, -s * 0.45 - pad * 0.6); ctx.lineTo(0, s * 0.65 + pad); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+}
+// celularzinho creme com tremidas dos lados (some as tremidas quando desligada)
+function ajIconeVibra(x, y, s, liga) {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5;
+    rrect(x - s * 0.6, y - s, s * 1.2, s * 2, s * 0.28); ctx.fill(); ctx.stroke();   // o celular
+    ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(x, y + s * 0.68, s * 0.14, 0, Math.PI * 2); ctx.fill();   // botão
+    rrect(x - s * 0.38, y - s * 0.75, s * 0.76, s * 1.15, s * 0.1); ctx.fill();   // tela
+    if (liga) for (const d of [-1, 1]) for (const [lw, c] of [[4.5, '#2a1a10'], [2, '#F6EBC8']]) {   // tremidas
+        ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath();
+        ctx.moveTo(x + d * s * 1.0, y - s * 0.6); ctx.lineTo(x + d * s * 1.35, y - s * 0.25); ctx.lineTo(x + d * s * 1.0, y + s * 0.1); ctx.lineTo(x + d * s * 1.35, y + s * 0.45); ctx.stroke();
+    }
+    ctx.restore();
+}
+// chave liga/desliga: trilho de madeira, pino de latão; verde quando ligada
+function ajChave(x, y, h, liga) {
+    const w = h * 1.9, rr = h / 2;
+    ctx.save();
+    ctx.fillStyle = liga ? '#4E8F3A' : '#6a5a4a'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5;
+    rrect(x - w / 2, y - rr, w, h, rr); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; rrect(x - w / 2 + 3, y - rr + 3, w - 6, h * 0.35, rr * 0.6); ctx.fill();
+    ctx.restore();
+    uiRedondo(x + (liga ? w / 2 - rr : -w / 2 + rr), y, rr * 0.95, false);
+    ctx.save(); ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(x + (liga ? w / 2 - rr : -w / 2 + rr), y, rr * 0.27, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 // cartão de volume: nome e porcentagem em cima; alto-falante, trilho com 11 marquinhas (0 a 100) e pino embaixo
 function desenhaSlider(P, s) {
@@ -1203,13 +1351,13 @@ function desenhaCreditos(P) {
 
 // ---------- botões do fim de jogo ----------
 // cartão do fim: mais alto na vitória do modo história (cabe a frase da história)
-function fimCardAltura() { return modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 270 : 190; }
+function fimCardAltura() { return modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 270 + FIM_ESTRELAS_H + fimCardHistExtra() : 190; }
 function fimBotoes() {
     const ch = fimCardAltura(), cy = H * 0.34 + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
     return { menu: { x: W / 2 - 70, y: y, r: r }, denovo: { x: W / 2 + 70, y: y, r: r } };
 }
-const iconesFim = { casa: new Image(), denovo: new Image() };
-iconesFim.casa.src = 'assets/images/interface/icone-casa.png';
+const iconesFim = { menu: new Image(), denovo: new Image() };
+iconesFim.menu.src = 'assets/images/interface/icone-menu.png';   // botão Menu (o mesmo em todos os modos)
 iconesFim.denovo.src = 'assets/images/interface/icone-denovo.png';
 function desenhaIconeFim(ic, x, y, r) {
     const im = iconesFim[ic];
@@ -1222,7 +1370,7 @@ function desenhaIconeFim(ic, x, y, r) {
     ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const k = r / 32;
-    if (ic === 'casa') {                                  // casinha
+    if (ic === 'menu') {                                  // casinha (sem a imagem)
         ctx.beginPath();
         ctx.moveTo(-15 * k, -1 * k); ctx.lineTo(0, -15 * k); ctx.lineTo(15 * k, -1 * k);
         ctx.lineTo(11 * k, -1 * k); ctx.lineTo(11 * k, 13 * k); ctx.lineTo(-11 * k, 13 * k); ctx.lineTo(-11 * k, -1 * k); ctx.closePath();
@@ -1256,7 +1404,11 @@ function render() {
 
     if (state !== 'play') { drawMenu(); return; }
 
+    ctx.save();   // tremor: mexe o cenário inteiro (o save fecha antes do botão de pausa)
+    if (tremor > 0 && !paused) ctx.translate(Math.sin(clock * 83) * tremor * TREMOR_PX, Math.cos(clock * 67) * tremor * TREMOR_PX * 0.6);
+
     drawBackground();
+    if (typeof chegadaClima === 'function') chegadaClima();   // modo história: clima da ilha por cima do mar (historia.js)
     drawBossBackground();   // fundo do chefe (chefes.js)
     drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
@@ -1293,7 +1445,7 @@ function render() {
             for (let i = 1; i < d.pts.length; i++) ctx.lineTo(d.pts[i].x, d.pts[i].y);
             ctx.closePath();
             ctx.clip();
-            ctx.drawImage(barrelImg, -d.bw / 2 - d.cx, -d.bh / 2 - d.cy, d.bw, d.bh);
+            ctx.drawImage(d.img || barrelImg, -d.bw / 2 - d.cx, -d.bh / 2 - d.cy, d.bw, d.bh);
         } else if (d.bub) {
             ctx.strokeStyle = '#F6EBC8';
             ctx.lineWidth = 2;
@@ -1311,7 +1463,19 @@ function render() {
         ctx.restore();
     }
 
+    const estouroOk = ESTOURO.every(ok);
     for (const p of pops) {
+        if (estouroOk) {
+            let q = 0; while (q < 3 && p.t >= ESTOURO_FIM[q]) q++;
+            const ini = q ? ESTOURO_FIM[q - 1] : 0, u = (p.t - ini) / (ESTOURO_FIM[q] - ini);
+            const sz = ESTOURO_TAM[q] * (q ? 1 + u * 0.08 : 1);
+            ctx.globalAlpha = q === 3 ? 1 - u : 1;
+            ctx.save(); ctx.translate(p.x, p.y); if (q) ctx.rotate(p.rot || 0);
+            ctx.drawImage(ESTOURO[q], -sz / 2, -sz / 2, sz, sz);
+            ctx.restore(); ctx.globalAlpha = 1;
+            continue;
+        }
+        if (p.t >= 0.4) continue;
         if (ok(fxImgs.explosao)) {
             const u = p.t / 0.4, sz = 70 + u * 60;
             ctx.globalAlpha = 1 - u * u;
@@ -1386,11 +1550,20 @@ function render() {
         }
     }
 
+    ctx.restore();   // fim do tremor
+    if (danoFlash > 0) {   // borda vermelha ao perder vida
+        const a = Math.min(1, danoFlash / 0.45) * 0.55;
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+        g.addColorStop(0, 'rgba(200,20,10,0)'); g.addColorStop(1, 'rgba(200,20,10,' + a + ')');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    if (typeof tutDesenha === 'function') tutDesenha();   // mãozinha do tutorial (historia.js)
     drawPauseButton();
     armaDesenha();   // arpão voando (arsenal.js)
     rumDesenhaConves();   // botões dos runs no casco (rum.js)
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
     subDesenhaUI();   // aviso e nome do subchefe (subchefes.js)
+    ilhaProgressoDesenha();   // quanto falta para o Guardião e o chefe (ilhas.js)
     drawGoldTimer();   // contador do Modo Ouro
     conqDesenhaAviso();   // "Conquista desbloqueada!"
 
@@ -1422,7 +1595,7 @@ function render() {
         const FB = fimBotoes(), on = clock - overEm > FIM_ESPERA;
         ctx.save(); if (!on) ctx.globalAlpha = 0.5;
         const prox = venceu && ilhaTemProxima();
-        for (const [b, ic, txt] of [[FB.menu, 'casa', naIlha ? 'Mapa' : 'Menu'], [FB.denovo, prox ? 'proxima' : 'denovo', prox ? 'Próxima ilha' : 'Jogar de novo']]) {
+        for (const [b, ic, txt] of [[FB.menu, 'menu', 'Menu'], [FB.denovo, prox ? 'proxima' : 'denovo', prox ? 'Próxima ilha' : 'Jogar de novo']]) {
             uiRedondo(b.x, b.y, b.r, false);
             desenhaIconeFim(ic, b.x, b.y, b.r);
             uiTxt(txt, b.x, b.y + b.r + 18, 17, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
@@ -1457,6 +1630,7 @@ let last = performance.now();
 const QUADRO_MIN = 1000 / 61;   // no máximo ~60 quadros por segundo (tela de 90/120 Hz não precisa desenhar o dobro e esquenta o celular)
 function loop(now) {
     if (now - last < QUADRO_MIN - 2) { requestAnimationFrame(loop); return; }
+    if (typeof cargaCobrindo === 'function' && cargaCobrindo()) { last = now; cargaDesenha(); requestAnimationFrame(loop); return; }   // tela de carregamento (carregando.js)
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
@@ -1464,6 +1638,7 @@ function loop(now) {
     musicTick();
     if (!transEscondeTela()) render();   // durante o zoom da bolinha só a foto aparece: economiza o celular
     transDesenha();        // a transição fica por cima de tudo
+    if (typeof cargaDesenha === 'function') cargaDesenha();   // carregamento sumindo por cima do menu
     requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

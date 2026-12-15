@@ -29,36 +29,36 @@ const HIST_FINAL = [
     { titulo: 'O Reencontro', img: 'final-1.jpg', prov: 'modo-infinito.jpg',
       texto: 'Uma a uma, as almas subiram das profundezas como pequenas estrelas e retornaram ao navio. A tripulação estava completa novamente. Depois de tantas aventuras, o capitão finalmente tinha seus amigos de volta.' },
     { titulo: 'Continua...', img: 'final-2.jpg', prov: 'modo-historia.jpg',
-      texto: 'Mas o oceano nunca fica em silêncio por muito tempo...' }
+      texto: 'O primeiro capítulo chegou ao fim. Mas o oceano nunca fica em silêncio por muito tempo... Novos capítulos chegam em breve!' }
 ];
 
 // lugar = nome da região; quem = tripulante resgatado; antes = pergaminho; depois = tela de vitória
 const HIST_ILHAS = {
-    sereia: { lugar: 'Ilha dos Corais', quem: 'Cozinheiro',
+    sereia: { lugar: 'Ilha dos Corais', quem: 'Cozinheiro', trip: 'cozinheiro',
         antes: 'Uma bela canção atravessa a névoa. Na Ilha dos Corais, uma sereia traiçoeira mantém a alma do nosso cozinheiro presa dentro de uma concha encantada. Não se deixe enganar por sua voz!',
         depois: 'O cozinheiro está livre! Prometeu preparar um banquete para todos. Só fez uma exigência: nada de peixe no cardápio!' },
-    fantasma: { lugar: 'Gruta das Brumas', quem: 'Imediato',
+    fantasma: { lugar: 'Gruta das Brumas', quem: 'Imediato', trip: 'imediato',
         antes: 'Dentro da gruta existe um navio que não deveria mais navegar. Seu capitão, uma alma condenada, mantém nosso imediato acorrentado ao leme. Prepare-se para enfrentar os mortos!',
         depois: 'O imediato está de volta! Entre os destroços, encontrou um mapa antigo que aponta para o Rochedo Verde.' },
-    tartaruga: { lugar: 'Rochedo Verde', quem: 'Vigia',
+    tartaruga: { lugar: 'Rochedo Verde', quem: 'Vigia', trip: 'vigia',
         antes: 'No alto do Rochedo Verde vive uma tartaruga com mil anos de mau humor. Ela guarda a alma do nosso vigia e não parece disposta a receber visitas!',
         depois: 'O vigia está livre! Do alto do rochedo, avistou enormes barbatanas cortando o horizonte. Nosso próximo destino não parece nada amigável.' },
-    tubarao: { lugar: 'Recife dos Dentes', quem: 'Artilheiro',
+    tubarao: { lugar: 'Recife dos Dentes', quem: 'Artilheiro', trip: 'artilheiro',
         antes: 'As barbatanas não eram de um peixe qualquer. Um tubarão monstruoso domina o Recife dos Dentes e mantém a alma do nosso artilheiro presa em seu território. E parece estar com muita fome!',
         depois: 'O artilheiro está de volta! Ao recuperar suas forças, promete colocar os canhões para trabalhar contra qualquer criatura que cruzar nosso caminho.' },
-    caranguejo: { lugar: 'Praia do Tesouro', quem: 'Tesoureiro',
+    caranguejo: { lugar: 'Praia do Tesouro', quem: 'Tesoureiro', trip: 'tesoureiro',
         antes: 'Uma praia coberta de ouro e pedras preciosas! Mas não se engane: o Caranguejo Gigante protege cada moeda como se fosse sua própria vida. Entre os tesouros está a alma do nosso tesoureiro.',
         depois: 'O tesoureiro está livre! Já começou a contar as moedas recuperadas. Estranhamente, a contagem nunca termina... e ninguém parece disposto a ajudá-lo.' },
-    enguia: { lugar: 'Águas Faiscantes', quem: 'Carpinteiro',
+    enguia: { lugar: 'Águas Faiscantes', quem: 'Carpinteiro', trip: 'carpinteiro',
         antes: 'As águas brilham como se o próprio céu tivesse caído no oceano. Nas profundezas, uma enguia elétrica mantém a alma do nosso carpinteiro presa em uma corrente de energia.',
         depois: 'O carpinteiro voltou! Depois de levar alguns choques, garante que consegue consertar o navio inteiro. Pelo menos agora temos alguém para cuidar do casco!' },
-    musico: { lugar: 'Salão Afogado', quem: 'Grumete',
+    musico: { lugar: 'Salão Afogado', quem: 'Grumete', trip: 'grumete',
         antes: 'Nas profundezas existe um salão de baile onde a música nunca termina. Seu misterioso maestro aprisionou a alma do nosso grumete dentro de seu instrumento. Parece que alguém terá de interromper a apresentação!',
         depois: 'O grumete está livre! Agora não para de assobiar a música daquele salão. Esperamos que isso passe antes de chegarmos ao próximo destino.' },
-    baleia: { lugar: 'Mar Gelado', quem: 'Navegadora',
+    baleia: { lugar: 'Mar Gelado', quem: 'Navegadora', trip: 'navegadora',
         antes: 'No Mar Gelado vive uma baleia gigantesca. Dizem que ela engoliu embarcações inteiras e que carrega em seu interior a alma da nossa navegadora. Para resgatá-la, teremos de enfrentar o maior animal dos mares.',
         depois: 'A navegadora está de volta! Com seus mapas e instrumentos, encontrou uma rota que não aparece em nenhuma carta náutica. Ela leva diretamente ao Pântano das Velas.' },
-    bruxa: { lugar: 'Pântano das Velas', quem: 'Médico',
+    bruxa: { lugar: 'Pântano das Velas', quem: 'Médico', trip: 'medico',
         antes: 'No Pântano das Velas, uma bruxa costura bonecos com as almas dos marinheiros que captura. Entre suas criações está a alma do nosso médico. E dizem que ela já preparou um boneco com a sua aparência, capitão!',
         depois: 'O médico está livre! Mas a bruxa, antes de desaparecer, deixou um último aviso: "Todas as almas pertencem às profundezas. E seu verdadeiro carcereiro espera por você no abismo!"' },
     kraken: { lugar: 'Abismo das Almas', quem: 'Todas as almas',
@@ -84,6 +84,35 @@ function histImg(p) {
     return m ? m.im : null;
 }
 const histLampiaoImg = new Image(); histLampiaoImg.src = 'assets/images/ilhas/lampiao.png';
+// retratos da tripulação: assets/images/tripulantes/<trip>.png (sem o arquivo, volta ao lampião)
+const histTripImgs = {};
+function histRetrato(i) {
+    const id = histIlha(i).trip; if (!id) return null;
+    if (!histTripImgs[id]) { const im = new Image(); im.src = 'assets/images/tripulantes/' + id + '.png'; histTripImgs[id] = im; }
+    return ilhasOk(histTripImgs[id]) ? histTripImgs[id] : null;
+}
+// medalhão redondo com o retrato; preso = alma azul (antes do resgate), livre = colorido
+function histMedalhao(im, x, y, r, livre) {
+    ctx.save();
+    if (!livre) {   // brilho azul de alma
+        const f = 0.9 + 0.1 * Math.sin(clock * 3 + x);
+        const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 1.5 * f);
+        g.addColorStop(0, 'rgba(120,200,255,0.55)'); g.addColorStop(1, 'rgba(120,200,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.5 * f, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = livre ? '#E9D3A0' : '#1C3550'; ctx.fill();
+    ctx.save(); ctx.clip();
+    const s = r * 2.25, ix = x - s / 2, iy = y - r * 0.95;   // rosto no meio do círculo
+    if (livre) ctx.drawImage(im, ix, iy, s, s);
+    else { ctx.globalAlpha = 0.85 + 0.1 * Math.sin(clock * 2.2); desenhaFiltrada(im, 'grayscale(1) sepia(1) hue-rotate(165deg) saturate(2.6) brightness(1.15)', ix, iy, s, s); }
+    ctx.restore();
+    ctx.lineWidth = Math.max(2.5, r * 0.11); ctx.strokeStyle = livre ? '#C99A3A' : '#7FC8F0';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#2a1a10';
+    ctx.beginPath(); ctx.arc(x, y, r + ctx.lineWidth, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+}
 
 // ---------- entrar no Modo História (chamado pelo botão "Zarpar!" do livro de modos) ----------
 function histEntra(foco) {
@@ -162,7 +191,8 @@ function histPergDesenha(dt) {
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(P.x + P.w * 0.22, y); ctx.lineTo(P.x + P.w * 0.78, y); ctx.stroke();
     // texto de antes (diminui a letra até caber)
-    const areaW = P.w * 0.82, top = y + 12, quemY = P.bt.y - Math.min(40, P.h * 0.07), areaH = quemY - 22 - top;
+    const retr = histRetrato(i), qr = Math.min(30, P.w * 0.08);   // raio do medalhão do tripulante
+    const areaW = P.w * 0.82, top = y + 12, quemY = P.bt.y - Math.min(40, P.h * 0.07) - (retr ? qr * 0.75 : 0), areaH = quemY - 22 - (retr ? qr * 0.9 : 0) - top;
     let fs = Math.min(P.w * 0.056, 21), linhas, lh;
     for (let k = 0; k < 14; k++) {
         ctx.font = fs + 'px ' + FONTE_LIVRO;
@@ -177,14 +207,16 @@ function histPergDesenha(dt) {
     const qs = Math.min(19, P.w * 0.05);
     ctx.font = qs + 'px ' + FONTE_TXT;
     const rot = vencida ? 'Resgatado:' : 'Resgatar:', w1 = ctx.measureText(rot).width, w2 = ctx.measureText(H_.quem).width;
-    const lx = cxp - (w1 + w2 + qs * 1.9) / 2;
-    histLampiao(lx + qs * 0.5, quemY, qs * 1.5, vencida);
+    const ic = retr ? qr * 2.3 : qs * 1.4;   // espaço do ícone (medalhão ou lampião)
+    const lx = cxp - (w1 + w2 + ic + qs * 0.5) / 2;
+    if (retr) histMedalhao(retr, lx + qr, quemY, qr, vencida);
+    else histLampiao(lx + qs * 0.5, quemY, qs * 1.5, vencida);
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = '#F4E6BC'; ctx.lineJoin = 'round';
     ctx.fillStyle = vencida ? '#1E6A4A' : '#5a3a1a';
-    ctx.strokeText(rot, lx + qs * 1.4, quemY); ctx.fillText(rot, lx + qs * 1.4, quemY);
+    ctx.strokeText(rot, lx + ic, quemY); ctx.fillText(rot, lx + ic, quemY);
     ctx.fillStyle = '#6a1a0e';
-    ctx.strokeText(H_.quem, lx + qs * 1.9 + w1, quemY); ctx.fillText(H_.quem, lx + qs * 1.9 + w1, quemY);
+    ctx.strokeText(H_.quem, lx + ic + qs * 0.5 + w1, quemY); ctx.fillText(H_.quem, lx + ic + qs * 0.5 + w1, quemY);
     // botão Zarpar
     histBotaoMadeira(P.bt, 'Zarpar!', true);
     ctx.restore();
@@ -297,7 +329,7 @@ function histDesenha() {
     ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H);
     const L = histLivro; if (!L) return;
     const G = livroGeom(), B = G.B;
-    uiTxt(L.pags === HIST_FINAL ? 'Fim da jornada' : 'Oceano das Almas', W / 2, Math.max(36, B.y - 34), Math.min(W * 0.09, 36), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
+    uiTxt(L.pags === HIST_FINAL ? 'Fim do Capítulo 1' : 'Oceano das Almas', W / 2, Math.max(36, B.y - 34), Math.min(W * 0.09, 36), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
     // capa de couro
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(B.x + 4, B.y + 8, B.w, B.h, 14); ctx.fill();
@@ -392,6 +424,159 @@ function histPagDir(i, G) {
 // ============================================================
 // TRADUÇÕES dos textos da história (juntadas na tabela do idioma.js)
 // ============================================================
+// ---------- Chegada na ilha (2026-12-15) ----------
+// Antes do chefe, a partida na ilha usa o mar de sempre, mas com a ilha do mapa no horizonte (por cima da ilha
+// genérica do fundo) e um clima próprio. Quando o chefe chega, o fundo dele cobre tudo (chefes.js).
+// Arte final opcional: assets/images/ilhas/chegada-<chefe>.jpg (tela inteira, 941x1672); se existir, substitui ilha + tinta.
+const CHEGADA = {
+    sereia:     { tinta: 'rgba(255,150,190,0.10)', clima: 'bolhas' },
+    fantasma:   { tinta: 'rgba(30,60,55,0.30)',    clima: 'nevoa' },
+    tartaruga:  { tinta: 'rgba(120,200,90,0.08)',  clima: 'folhas' },
+    tubarao:    { tinta: 'rgba(30,55,85,0.18)',    clima: 'garoa' },
+    caranguejo: { tinta: 'rgba(255,200,90,0.12)',  clima: 'brilhos' },
+    enguia:     { tinta: 'rgba(15,35,85,0.32)',    clima: 'faiscas' },
+    musico:     { tinta: 'rgba(80,35,115,0.28)',   clima: 'notas' },
+    baleia:     { tinta: 'rgba(200,230,255,0.25)', clima: 'neve' },
+    bruxa:      { tinta: 'rgba(45,75,25,0.32)',    clima: 'vagalumes' },
+    kraken:     { tinta: 'rgba(15,8,35,0.40)',     clima: 'chuva' }
+};
+const CHEGADA_LARG = 560;      // largura da ilha no horizonte (pixels da imagem do mar, que tem 941)
+const CHEGADA_AFUNDA = 0.2;    // quanto da ilha fica abaixo da linha do horizonte
+const CHEGADA_FILTRO = 'saturate(0.85) brightness(0.95) contrast(0.92)';   // um pouco apagada, de longe
+const chegadaArte = {};
+function chegadaAtiva() { return state === 'play' && typeof modoJogo !== 'undefined' && modoJogo === 'historia' && ILHAS[ilhaAtual]; }
+function chegadaArteDe(id) {
+    if (!(id in chegadaArte)) { const im = new Image(); im.src = 'assets/images/ilhas/chegada-' + id + '.jpg'; chegadaArte[id] = im; }
+    const im = chegadaArte[id]; return im.complete && im.naturalWidth ? im : null;
+}
+function chegadaBase() { return chegadaAtiva() ? chegadaArteDe(ILHAS[ilhaAtual].chefe) : null; }   // arte de chegada (o fundo-mar.js usa no lugar do mar)
+function chegadaIlha(ctx, t) {   // chamado pelo fundo-mar.js (sem arte de chegada), já na escala da imagem do mar
+    if (!chegadaAtiva()) return;
+    const id = ILHAS[ilhaAtual].chefe;
+    const im = ilhasImgs[id]; if (!ilhasOk(im)) return;
+    const w = CHEGADA_LARG, h = w * im.naturalHeight / im.naturalWidth;
+    const x = (SEA_W - w) / 2, y = SEA_HORIZON + h * CHEGADA_AFUNDA - h + Math.sin(t * 0.7) * 2;
+    desenhaFiltrada(im, CHEGADA_FILTRO, x, y, w, h);
+}
+function chegadaClima() {
+    if (!chegadaAtiva()) return;
+    const id = ILHAS[ilhaAtual].chefe, C = CHEGADA[id]; if (!C) return;
+    if (!chegadaArteDe(id)) { ctx.fillStyle = C.tinta; ctx.fillRect(0, 0, W, H); }
+    const t = clock, r1 = n => (Math.sin(n * 127.1) * 43758.5453) % 1, r = n => Math.abs(r1(n));
+    const mar = H * 0.6;   // altura aproximada do horizonte na tela
+    ctx.save();
+    switch (C.clima) {
+        case 'neve': ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            for (let i = 0; i < 70; i++) { const v = 25 + r(i) * 30, x = (r(i + 1) * W + Math.sin(t * 0.8 + i) * 18) % W, y = (r(i + 2) * H + t * v) % H;
+                ctx.beginPath(); ctx.arc(x, y, 1.2 + r(i + 3) * 2.2, 0, 6.28); ctx.fill(); } break;
+        case 'chuva': case 'garoa': { const forte = C.clima === 'chuva';
+            ctx.strokeStyle = forte ? 'rgba(200,215,240,0.45)' : 'rgba(220,230,245,0.3)'; ctx.lineWidth = forte ? 1.6 : 1.1;
+            ctx.beginPath();
+            for (let i = 0; i < (forte ? 90 : 40); i++) { const v = (forte ? 700 : 420) + r(i) * 200, x = (r(i + 1) * (W + 100) - t * v * 0.25) % (W + 100), y = (r(i + 2) * H + t * v) % H;
+                const xx = x < 0 ? x + W + 100 : x; ctx.moveTo(xx, y); ctx.lineTo(xx - 5, y + (forte ? 18 : 11)); }
+            ctx.stroke();
+            if (forte) { const f = (t % 7.3); if (f < 0.12 || (f > 0.2 && f < 0.27)) { ctx.fillStyle = 'rgba(220,225,255,0.18)'; ctx.fillRect(0, 0, W, H); } }   // relâmpago
+            break; }
+        case 'bolhas': ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
+            for (let i = 0; i < 22; i++) { const v = 20 + r(i) * 25, x = r(i + 1) * W + Math.sin(t * 1.5 + i) * 8, y = H - ((r(i + 2) * H + t * v) % (H - mar * 0.9));
+                ctx.beginPath(); ctx.arc(x, y, 2 + r(i + 3) * 4, 0, 6.28); ctx.stroke(); } break;
+        case 'nevoa':
+            for (let i = 0; i < 6; i++) { const x = ((r(i) * W + t * (10 + i * 3)) % (W + 300)) - 150, y = mar - 40 + r(i + 1) * 160, rr = 120 + r(i + 2) * 90;
+                const g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(200,235,215,0.22)'); g.addColorStop(1, 'rgba(200,235,215,0)');
+                ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); } break;
+        case 'folhas':
+            for (let i = 0; i < 14; i++) { const v = 30 + r(i) * 25, x = (r(i + 1) * W + Math.sin(t + i) * 30) % W, y = (r(i + 2) * H + t * v) % H;
+                ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + r(i + 3)) + i); ctx.fillStyle = i % 3 ? 'rgba(90,160,60,0.75)' : 'rgba(150,190,70,0.75)';
+                ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.6, 0, 0, 6.28); ctx.fill(); ctx.restore(); } break;
+        case 'brilhos':
+            for (let i = 0; i < 18; i++) { const a = Math.max(0, Math.sin(t * (1.5 + r(i) * 2) + i * 3)); if (a < 0.2) continue;
+                const x = r(i + 1) * W, y = mar + r(i + 2) * (H - mar) * 0.5, s = 2 + a * 4;
+                ctx.fillStyle = 'rgba(255,230,140,' + a * 0.9 + ')'; ctx.beginPath();
+                ctx.moveTo(x, y - s * 2); ctx.lineTo(x + s * 0.5, y); ctx.lineTo(x, y + s * 2); ctx.lineTo(x - s * 0.5, y); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(x - s * 2, y); ctx.lineTo(x, y + s * 0.5); ctx.lineTo(x + s * 2, y); ctx.lineTo(x, y - s * 0.5); ctx.closePath(); ctx.fill(); } break;
+        case 'faiscas': ctx.strokeStyle = 'rgba(150,220,255,0.85)'; ctx.lineWidth = 2; ctx.shadowColor = '#7FD8FF'; ctx.shadowBlur = 8;
+            for (let i = 0; i < 6; i++) { const ciclo = 1.3 + r(i) * 1.5, k = Math.floor(t / ciclo), f = (t % ciclo) / ciclo; if (f > 0.12) continue;
+                const x = r(i * 7 + k) * W, y = mar - 60 + r(i * 3 + k + 1) * 220; ctx.beginPath(); ctx.moveTo(x, y);
+                for (let j = 1; j < 5; j++) ctx.lineTo(x + (r(i + j + k) - 0.5) * 30, y + j * 9); ctx.stroke(); } break;
+        case 'notas': ctx.fillStyle = 'rgba(205,170,255,0.55)'; ctx.font = '22px serif'; ctx.textAlign = 'center';
+            for (let i = 0; i < 12; i++) { const v = 18 + r(i) * 16, x = r(i + 1) * W + Math.sin(t + i) * 14, y = H - ((r(i + 2) * H + t * v) % H);
+                ctx.fillText(i % 2 ? '♪' : '♫', x, y); } break;
+        case 'vagalumes':
+            for (let i = 0; i < 16; i++) { const x = r(i) * W + Math.sin(t * 0.7 + i * 2) * 30, y = mar - 120 + r(i + 1) * 260 + Math.cos(t * 0.9 + i) * 20, a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 + i * 1.7));
+                const g = ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, 'rgba(200,255,120,' + a + ')'); g.addColorStop(1, 'rgba(200,255,120,0)');
+                ctx.fillStyle = g; ctx.fillRect(x - 9, y - 9, 18, 18); } break;
+    }
+    ctx.restore();
+}
+
+// ---------- Tutorial da 1ª ilha (2026-12-15) ----------
+// Só na 1ª vez ('pirateTutorial'): o 1º barril para no alto, uma mãozinha desenha o símbolo dele no meio da tela
+// e nada mais nasce até o jogador estourar esse barril.
+const TUT_Y = 0.3;          // altura (fração da tela) onde o 1º barril para e espera
+const TUT_TRACO = 1.6;      // segundos que a mãozinha leva para desenhar o símbolo
+const TUT_PAUSA = 0.8;      // pausa antes de repetir
+let tut = null, tutBravoT = -9;
+function tutFeito() { try { return localStorage.getItem('pirateTutorial') === '1'; } catch (e) { return true; } }
+function tutTick(dt) {
+    if (modoJogo !== 'historia' || ilhaAtual !== 0 || tutFeito()) { tut = null; return false; }
+    if (tut && !enemies.includes(tut.alvo)) {
+        if (score > 0) {   // estourou o barril: pronto!
+            try { localStorage.setItem('pirateTutorial', '1'); } catch (e) { }
+            tut = null; tutBravoT = clock; sfx('toque');
+            return false;
+        }
+        tut = null;        // a partida recomeçou
+    }
+    if (!tut) {
+        const e = enemies.find(e => !e.kind);
+        if (!e) return false;   // deixa nascer o 1º barril
+        tut = { alvo: e, t: 0, mostra: false };
+    }
+    if (!tut.mostra && tut.alvo.y >= H * TUT_Y) { tut.mostra = true; tut.t = 0; tut.y = tut.alvo.y; }
+    if (tut.mostra) { tut.t += dt; tut.alvo.y = tut.y; }   // segura o barril parado (o 'parada' é zerado pelo musico.js)
+    return true;   // segura os outros barris
+}
+function tutDesenha() {
+    if (paused) return;
+    if (clock - tutBravoT < 1.4) {   // "Muito bem!" depois do 1º estouro
+        ctx.save(); ctx.globalAlpha = Math.min(1, (1.4 - (clock - tutBravoT)) * 3);
+        uiTxt('Muito bem!', W / 2, H * 0.42 - (clock - tutBravoT) * 20, Math.min(W * 0.1, 40), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
+        ctx.restore();
+    }
+    if (!tut || !tut.mostra || over) return;
+    const P = SYMBOL_PATHS[tut.alvo.sym]; if (!P) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, tut.t * 3) * (drawing ? 0.35 : 1);
+    const ty = tut.alvo.y - 70, tam = Math.min(W * 0.058, 24);
+    uiTxt('Desenhe o símbolo do barril', W / 2, ty, tam, '#FFE9A8', '#2a1a10', FONTE_TXT, 6);
+    // o símbolo em tamanho grande, no meio da tela
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const box = Math.min(W * 0.5, 190), esc = box / Math.max(x1 - x0, y1 - y0), cx = W / 2, cy = H * 0.56;
+    const pt = k => ({ x: cx + (P[k][0] - (x0 + x1) / 2) * esc, y: cy + (P[k][1] - (y0 + y1) / 2) * esc });
+    const ciclo = tut.t % (TUT_TRACO + TUT_PAUSA), u = Math.min(1, ciclo / TUT_TRACO);
+    const fim = u * (P.length - 1), kf = Math.floor(fim);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // caminho inteiro, apagado e tracejado
+    ctx.setLineDash([2, 14]); ctx.strokeStyle = 'rgba(246,235,200,0.55)'; ctx.lineWidth = 6;
+    ctx.beginPath(); for (let k = 0; k < P.length; k++) { const q = pt(k); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.stroke();
+    ctx.setLineDash([]);
+    // parte já desenhada pela mãozinha
+    const ponta = (() => { const a = pt(kf), b = pt(Math.min(P.length - 1, kf + 1)), f = fim - kf; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; })();
+    for (const [cor, lw] of [['rgba(42,26,16,0.8)', 13], ['#FFF4D6', 8]]) {
+        ctx.strokeStyle = cor; ctx.lineWidth = lw;
+        ctx.beginPath(); for (let k = 0; k <= kf; k++) { const q = pt(k); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.lineTo(ponta.x, ponta.y); ctx.stroke();
+    }
+    // mãozinha (o dedo fica na ponta do traço)
+    if (ciclo < TUT_TRACO + 0.4) {
+        ctx.font = '46px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText('👆', ponta.x + 6, ponta.y - 4);
+    }
+    uiTxt('em qualquer lugar da tela', W / 2, cy + box / 2 + 34, tam * 0.8, '#F6EBC8', '#2a1a10', FONTE_TXT, 5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+}
+
 const HIST_TR = {
  en: {
   'O Ataque': 'The Attack', 'A Maldição': 'The Curse', 'A Promessa': 'The Promise', 'O Reencontro': 'The Reunion', 'Continua...': 'To be continued...',
@@ -400,7 +585,8 @@ const HIST_TR = {
   'Do fundo das águas surgiu uma criatura colossal. O Kraken! Em poucos instantes, o navio foi destruído e as almas da tripulação foram arrancadas de seus corpos.': 'From the depths rose a colossal creature. The Kraken! In moments the ship was destroyed and the souls of the crew were torn from their bodies.',
   'Quando o capitão despertou, estava sozinho. Diante dele, apenas um oceano desconhecido e dez territórios amaldiçoados. Sua tripulação ainda podia ser salva. Mas o tempo estava acabando...': 'When the captain woke up, he was alone. Before him lay only an unknown ocean and ten cursed lands. His crew could still be saved. But time was running out...',
   'Uma a uma, as almas subiram das profundezas como pequenas estrelas e retornaram ao navio. A tripulação estava completa novamente. Depois de tantas aventuras, o capitão finalmente tinha seus amigos de volta.': 'One by one, the souls rose from the depths like little stars and returned to the ship. The crew was whole again. After so many adventures, the captain finally had his friends back.',
-  'Mas o oceano nunca fica em silêncio por muito tempo...': 'But the ocean never stays silent for long...',
+  'O primeiro capítulo chegou ao fim. Mas o oceano nunca fica em silêncio por muito tempo... Novos capítulos chegam em breve!': 'The first chapter has come to an end. But the ocean never stays silent for long... New chapters are coming soon!',
+  'Novos capítulos em breve...': 'New chapters coming soon...',  'Capítulo 1': 'Chapter 1', 'Desenhe o símbolo do barril': 'Draw the barrel\'s symbol', 'em qualquer lugar da tela': 'anywhere on the screen', 'Muito bem!': 'Well done!', 'Fim do Capítulo 1': 'End of Chapter 1',
   'Ilha dos Corais': 'Coral Island', 'Gruta das Brumas': 'Misty Grotto', 'Rochedo Verde': 'Green Crag', 'Recife dos Dentes': 'Reef of Teeth', 'Praia do Tesouro': 'Treasure Beach',
   'Águas Faiscantes': 'Sparkling Waters', 'Salão Afogado': 'Drowned Hall', 'Mar Gelado': 'Frozen Sea', 'Pântano das Velas': 'Candle Swamp', 'Abismo das Almas': 'Abyss of Souls',
   'Cozinheiro': 'the Cook', 'Imediato': 'the First Mate', 'Vigia': 'the Lookout', 'Artilheiro': 'the Gunner', 'Tesoureiro': 'the Treasurer', 'Carpinteiro': 'the Carpenter',
@@ -433,7 +619,8 @@ const HIST_TR = {
   'Do fundo das águas surgiu uma criatura colossal. O Kraken! Em poucos instantes, o navio foi destruído e as almas da tripulação foram arrancadas de seus corpos.': 'Del fondo de las aguas surgió una criatura colosal. ¡El Kraken! En pocos instantes, el barco fue destruido y las almas de la tripulación fueron arrancadas de sus cuerpos.',
   'Quando o capitão despertou, estava sozinho. Diante dele, apenas um oceano desconhecido e dez territórios amaldiçoados. Sua tripulação ainda podia ser salva. Mas o tempo estava acabando...': 'Cuando el capitán despertó, estaba solo. Ante él, solo un océano desconocido y diez territorios malditos. Su tripulación aún podía salvarse. Pero el tiempo se acababa...',
   'Uma a uma, as almas subiram das profundezas como pequenas estrelas e retornaram ao navio. A tripulação estava completa novamente. Depois de tantas aventuras, o capitão finalmente tinha seus amigos de volta.': 'Una a una, las almas subieron de las profundidades como pequeñas estrellas y volvieron al barco. La tripulación estaba completa otra vez. Después de tantas aventuras, el capitán por fin tenía a sus amigos de vuelta.',
-  'Mas o oceano nunca fica em silêncio por muito tempo...': 'Pero el océano nunca se queda en silencio por mucho tiempo...',
+  'O primeiro capítulo chegou ao fim. Mas o oceano nunca fica em silêncio por muito tempo... Novos capítulos chegam em breve!': 'El primer capítulo ha llegado a su fin. Pero el océano nunca se queda en silencio por mucho tiempo... ¡Pronto llegarán nuevos capítulos!',
+  'Novos capítulos em breve...': 'Nuevos capítulos muy pronto...',  'Capítulo 1': 'Capítulo 1', 'Desenhe o símbolo do barril': 'Dibuja el símbolo del barril', 'em qualquer lugar da tela': 'en cualquier parte de la pantalla', 'Muito bem!': '¡Muy bien!', 'Fim do Capítulo 1': 'Fin del Capítulo 1',
   'Ilha dos Corais': 'Isla de los Corales', 'Gruta das Brumas': 'Gruta de las Brumas', 'Rochedo Verde': 'Peñasco Verde', 'Recife dos Dentes': 'Arrecife de los Dientes', 'Praia do Tesouro': 'Playa del Tesoro',
   'Águas Faiscantes': 'Aguas Chispeantes', 'Salão Afogado': 'Salón Ahogado', 'Mar Gelado': 'Mar Helado', 'Pântano das Velas': 'Pantano de las Velas', 'Abismo das Almas': 'Abismo de las Almas',
   'Cozinheiro': 'el Cocinero', 'Imediato': 'el Segundo de a bordo', 'Vigia': 'el Vigía', 'Artilheiro': 'el Artillero', 'Tesoureiro': 'el Tesorero', 'Carpinteiro': 'el Carpintero',
@@ -466,7 +653,8 @@ const HIST_TR = {
   'Do fundo das águas surgiu uma criatura colossal. O Kraken! Em poucos instantes, o navio foi destruído e as almas da tripulação foram arrancadas de seus corpos.': 'Dal fondo delle acque emerse una creatura colossale. Il Kraken! In pochi istanti la nave fu distrutta e le anime della ciurma furono strappate dai loro corpi.',
   'Quando o capitão despertou, estava sozinho. Diante dele, apenas um oceano desconhecido e dez territórios amaldiçoados. Sua tripulação ainda podia ser salva. Mas o tempo estava acabando...': 'Quando il capitano si svegliò, era solo. Davanti a lui, soltanto un oceano sconosciuto e dieci terre maledette. La sua ciurma poteva ancora essere salvata. Ma il tempo stava per scadere...',
   'Uma a uma, as almas subiram das profundezas como pequenas estrelas e retornaram ao navio. A tripulação estava completa novamente. Depois de tantas aventuras, o capitão finalmente tinha seus amigos de volta.': 'Una dopo l\'altra, le anime risalirono dagli abissi come piccole stelle e tornarono sulla nave. La ciurma era di nuovo al completo. Dopo tante avventure, il capitano aveva finalmente di nuovo i suoi amici.',
-  'Mas o oceano nunca fica em silêncio por muito tempo...': 'Ma l\'oceano non resta mai in silenzio a lungo...',
+  'O primeiro capítulo chegou ao fim. Mas o oceano nunca fica em silêncio por muito tempo... Novos capítulos chegam em breve!': 'Il primo capitolo è giunto al termine. Ma l\'oceano non resta mai in silenzio a lungo... Nuovi capitoli in arrivo!',
+  'Novos capítulos em breve...': 'Nuovi capitoli in arrivo...',  'Capítulo 1': 'Capitolo 1', 'Desenhe o símbolo do barril': 'Disegna il simbolo del barile', 'em qualquer lugar da tela': 'in qualsiasi punto dello schermo', 'Muito bem!': 'Ben fatto!', 'Fim do Capítulo 1': 'Fine del Capitolo 1',
   'Ilha dos Corais': 'Isola dei Coralli', 'Gruta das Brumas': 'Grotta delle Nebbie', 'Rochedo Verde': 'Rupe Verde', 'Recife dos Dentes': 'Scogliera dei Denti', 'Praia do Tesouro': 'Spiaggia del Tesoro',
   'Águas Faiscantes': 'Acque Scintillanti', 'Salão Afogado': 'Salone Sommerso', 'Mar Gelado': 'Mare Gelato', 'Pântano das Velas': 'Palude delle Candele', 'Abismo das Almas': 'Abisso delle Anime',
   'Cozinheiro': 'il Cuoco', 'Imediato': 'il Secondo', 'Vigia': 'la Vedetta', 'Artilheiro': 'l\'Artigliere', 'Tesoureiro': 'il Tesoriere', 'Carpinteiro': 'il Carpentiere',
@@ -499,7 +687,8 @@ const HIST_TR = {
   'Do fundo das águas surgiu uma criatura colossal. O Kraken! Em poucos instantes, o navio foi destruído e as almas da tripulação foram arrancadas de seus corpos.': 'Des profondeurs surgit une créature colossale. Le Kraken ! En quelques instants, le navire fut détruit et les âmes de l\'équipage arrachées à leurs corps.',
   'Quando o capitão despertou, estava sozinho. Diante dele, apenas um oceano desconhecido e dez territórios amaldiçoados. Sua tripulação ainda podia ser salva. Mas o tempo estava acabando...': 'Quand le capitaine se réveilla, il était seul. Devant lui, seulement un océan inconnu et dix territoires maudits. Son équipage pouvait encore être sauvé. Mais le temps pressait...',
   'Uma a uma, as almas subiram das profundezas como pequenas estrelas e retornaram ao navio. A tripulação estava completa novamente. Depois de tantas aventuras, o capitão finalmente tinha seus amigos de volta.': 'Une à une, les âmes remontèrent des profondeurs comme de petites étoiles et revinrent sur le navire. L\'équipage était de nouveau au complet. Après tant d\'aventures, le capitaine avait enfin retrouvé ses amis.',
-  'Mas o oceano nunca fica em silêncio por muito tempo...': 'Mais l\'océan ne reste jamais silencieux bien longtemps...',
+  'O primeiro capítulo chegou ao fim. Mas o oceano nunca fica em silêncio por muito tempo... Novos capítulos chegam em breve!': 'Le premier chapitre touche à sa fin. Mais l\'océan ne reste jamais silencieux bien longtemps... De nouveaux chapitres arrivent bientôt !',
+  'Novos capítulos em breve...': 'Nouveaux chapitres bientôt...',  'Capítulo 1': 'Chapitre 1', 'Desenhe o símbolo do barril': 'Dessine le symbole du tonneau', 'em qualquer lugar da tela': 'n\'importe où sur l\'écran', 'Muito bem!': 'Bravo !', 'Fim do Capítulo 1': 'Fin du Chapitre 1',
   'Ilha dos Corais': 'Île des Coraux', 'Gruta das Brumas': 'Grotte des Brumes', 'Rochedo Verde': 'Rocher Vert', 'Recife dos Dentes': 'Récif des Dents', 'Praia do Tesouro': 'Plage du Trésor',
   'Águas Faiscantes': 'Eaux Étincelantes', 'Salão Afogado': 'Salle Engloutie', 'Mar Gelado': 'Mer Gelée', 'Pântano das Velas': 'Marais des Bougies', 'Abismo das Almas': 'Abîme des Âmes',
   'Cozinheiro': 'le Cuisinier', 'Imediato': 'le Second', 'Vigia': 'la Vigie', 'Artilheiro': 'le Canonnier', 'Tesoureiro': 'le Trésorier', 'Carpinteiro': 'le Charpentier',
@@ -532,7 +721,8 @@ const HIST_TR = {
   'Do fundo das águas surgiu uma criatura colossal. O Kraken! Em poucos instantes, o navio foi destruído e as almas da tripulação foram arrancadas de seus corpos.': '海の底から巨大な怪物があらわれた。クラーケンだ！あっというまに船はこわされ、船員たちの魂は体からうばわれてしまった。',
   'Quando o capitão despertou, estava sozinho. Diante dele, apenas um oceano desconhecido e dez territórios amaldiçoados. Sua tripulação ainda podia ser salva. Mas o tempo estava acabando...': '船長が目をさますと、ひとりぼっちだった。目の前には見知らぬ海と、のろわれた十の土地だけ。仲間はまだ救える。でも時間はもうあまりない…',
   'Uma a uma, as almas subiram das profundezas como pequenas estrelas e retornaram ao navio. A tripulação estava completa novamente. Depois de tantas aventuras, o capitão finalmente tinha seus amigos de volta.': '魂はひとつ、またひとつと小さな星のように海の底からのぼり、船へもどってきた。船員はふたたび全員そろった。長い冒険のすえ、船長はついに仲間をとりもどしたのだ。',
-  'Mas o oceano nunca fica em silêncio por muito tempo...': 'でも、海がしずかなままでいることは、そう長くない…',
+  'O primeiro capítulo chegou ao fim. Mas o oceano nunca fica em silêncio por muito tempo... Novos capítulos chegam em breve!': '第1章はここでおしまい。でも、海がしずかなままでいることは、そう長くない…　新しい章がもうすぐ始まる！',
+  'Novos capítulos em breve...': '新しい章、もうすぐ…',  'Capítulo 1': '第1章', 'Desenhe o símbolo do barril': '樽の記号を描こう', 'em qualquer lugar da tela': '画面のどこでもOK', 'Muito bem!': 'よくできました！', 'Fim do Capítulo 1': '第1章 おわり',
   'Ilha dos Corais': 'サンゴの島', 'Gruta das Brumas': '霧の洞くつ', 'Rochedo Verde': 'みどりの岩山', 'Recife dos Dentes': 'キバの岩礁', 'Praia do Tesouro': '宝の浜',
   'Águas Faiscantes': '火花の海', 'Salão Afogado': '沈んだ大広間', 'Mar Gelado': '氷の海', 'Pântano das Velas': 'ろうそくの沼', 'Abismo das Almas': '魂の深淵',
   'Cozinheiro': 'コック', 'Imediato': '副船長', 'Vigia': '見張り番', 'Artilheiro': '砲手', 'Tesoureiro': '会計係', 'Carpinteiro': '船大工',
@@ -563,13 +753,26 @@ for (const l in HIST_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) O
 
 // ---------- cartão do fim de partida na vitória do modo história (chamado pelo game.js) ----------
 // x = centro; y0 = topo do cartão; o ouro é desenhado pelo game.js embaixo
+function fimCardHistExtra() { return H >= 720 && histRetrato(ilhaAtual) ? 88 : 0; }   // tela baixa: sem retrato, para os botões caberem   // altura a mais do cartão com retrato
+const FIM_ESTRELAS_H = 46;   // altura da fila de estrelas no topo do cartão de vitória (game.js soma na altura do cartão)
 function fimCardHistoria(cx, y0, cw, ch) {
     const H_ = histIlha(ilhaAtual);
+    // estrelas ganhas nesta partida, uma de cada vez com um pulinho
+    estrelasFila(cx, y0 + 30, 17, ilhaEstrelasGanhas, k => {
+        const t = clock - overEm - ESTRELA_ESPERA - k * ESTRELA_PASSO;
+        return t <= 0 ? 0 : t < 0.3 ? 0.4 + 0.6 * easeBack(t / 0.3) : 1;
+    });
+    if (ilhaEstrelasMelhorou && clock - overEm > ESTRELA_ESPERA + ilhaEstrelasGanhas * ESTRELA_PASSO)
+        uiTxt('Novo recorde!', cx + cw * 0.36, y0 + 14, 12, '#B8301E', '#F4E6BC', FONTE_TXT, 3);
+    y0 += FIM_ESTRELAS_H; ch -= FIM_ESTRELAS_H;
     uiTxt('Pontos', cx - 34, y0 + 30, 20, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
     uiTxt(String(score), cx + 40, y0 + 30, 28, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - cw * 0.3, y0 + 50); ctx.lineTo(cx + cw * 0.3, y0 + 50); ctx.stroke();
-    const areaW = cw * 0.84, top = y0 + 60, areaH = ch - 60 - 56;
+    const retr = fimCardHistExtra() ? histRetrato(ilhaAtual) : null, rr = 38;
+    if (retr) histMedalhao(retr, cx, y0 + 60 + rr + 4, rr, true);   // tripulante livre, colorido
+    const extra = retr ? rr * 2 + 12 : 0;
+    const areaW = cw * 0.84, top = y0 + 60 + extra, areaH = ch - 60 - 56 - extra;
     let fs = 17, linhas, lh;
     for (let k = 0; k < 14; k++) {
         ctx.font = 'italic ' + fs + 'px ' + FONTE_LIVRO;
