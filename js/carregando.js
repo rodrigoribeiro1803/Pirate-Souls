@@ -27,7 +27,6 @@ const cargaLS = (k, pad) => { try { return localStorage.getItem(k) || pad; } cat
 function cargaPrioridade(url) {
     const m = /assets\/images\/(.+)$/.exec(url); if (!m) return -1;
     const p = m[1];
-    if (p === 'ilhas/mapa-barquinho.png') return -1;   // barquinho da barra de carregamento
     if (p.startsWith('ilhas/') && !p.startsWith('ilhas/chegada-')) return 0;   // mapa das ilhas (logo depois do menu)
     if (p.startsWith('modos/')) return 1;
     if (p === 'interface/pergaminho.png') return 2;   // ajustes/pausa: não precisa para o menu aparecer
@@ -175,7 +174,7 @@ const CARGA_TR = {
 for (const l in CARGA_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], CARGA_TR[l]);
 
 const CARGA_IMG = {};
-for (const [k, u] of [['logo', 'interface/logo.png'], ['barco', 'ilhas/mapa-barquinho.png']]) {
+for (const [k, u] of [['fundo', 'interface/carregando-fundo.jpg'], ['logo', 'interface/logo.png']]) {
     CARGA_IMG[k] = new Image(); CARGA_IMG[k].src = 'assets/images/' + u;
 }
 const cargaOk = im => im && im.complete && im.naturalWidth > 0;
@@ -202,29 +201,27 @@ function cargaDesenha() {
     const a = CARGA.fim >= 0 ? 1 - (s - CARGA.fim) / CARGA_SAI : 1;
     ctx.save();
     ctx.globalAlpha = Math.max(0, a);
-    // visual limpo: fundo liso azul-noite, logo no centro, barra fina com o barquinho
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#10283a'); g.addColorStop(1, '#06121b');
+    // visual limpo: o mar do jogo no pôr do sol (navio sumindo no horizonte), logo no céu e barra fina
+    const g = ctx.createLinearGradient(0, 0, 0, H);   // enquanto a arte não chega: as cores dela
+    g.addColorStop(0, '#4b4f8f'); g.addColorStop(0.5, '#e08a5a'); g.addColorStop(0.56, '#2c7f86'); g.addColorStop(1, '#0d2a35');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const v = ctx.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H * 0.4, Math.max(W, H) * 0.6);
-    v.addColorStop(0, 'rgba(120,190,220,0.10)'); v.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    const F = CARGA_IMG.fundo;
+    if (cargaOk(F)) {
+        if (CARGA.fundoT === undefined) CARGA.fundoT = s;
+        const k = Math.max(W / F.naturalWidth, H / F.naturalHeight), fw = F.naturalWidth * k, fh = F.naturalHeight * k;
+        ctx.save(); ctx.globalAlpha *= Math.min(1, (s - CARGA.fundoT) / 0.5);
+        ctx.drawImage(F, (W - fw) / 2, (H - fh) / 2, fw, fh);
+        ctx.restore();
+    }
     const L = CARGA_IMG.logo, bob = Math.sin(s * 1.6) * 3;
-    let ly = H * 0.4;
     if (cargaOk(L)) {
-        const lw = Math.min(W * 0.7, 340), lh = lw * L.naturalHeight / L.naturalWidth;
-        ctx.drawImage(L, W / 2 - lw / 2, ly - lh / 2 + bob, lw, lh); ly += lh / 2;
-    } else { uiTxt('Pirate Souls', W / 2, ly + bob, Math.min(W * 0.13, 56), '#FFE9A8', '#06121b', FONTE_TXT, 6); ly += 30; }
-    const bw = Math.min(W * 0.56, 260), bh = 6, bx = (W - bw) / 2, by = Math.min(ly + 70, H * 0.72);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)'; rrect(bx, by, bw, bh, 3); ctx.fill();
+        const lw = Math.min(W * 0.72, 340, H * 0.4), lh = lw * L.naturalHeight / L.naturalWidth;
+        ctx.drawImage(L, W / 2 - lw / 2, H * 0.24 - lh / 2 + bob, lw, lh);
+    } else uiTxt('Pirate Souls', W / 2, H * 0.24 + bob, Math.min(W * 0.13, 56), '#FFE9A8', '#1a0f08', FONTE_TXT, 6);
+    const bw = Math.min(W * 0.56, 260), bh = 6, bx = (W - bw) / 2, by = H * 0.8;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(bx, by, bw, bh, 3); ctx.fill();
     const f = bw * CARGA.mostrado;
     ctx.fillStyle = '#F2C866'; rrect(bx, by, Math.max(bh, f), bh, 3); ctx.fill();
-    const B = CARGA_IMG.barco, bxx = bx + Math.max(f, 6), byy = by - 2 + Math.sin(s * 4) * 1.5, rot = Math.sin(s * 3) * 0.06;
-    if (cargaOk(B)) {   // a arte do mapa tem a proa para a esquerda: espelha para navegar para a direita
-        const w = 46, h = w * B.naturalHeight / B.naturalWidth;
-        ctx.save(); ctx.translate(bxx, byy); ctx.rotate(rot); ctx.scale(-1, 1);
-        ctx.drawImage(B, -w / 2, -h * 0.85, w, h); ctx.restore();
-    } else cargaBarquinho(bxx, byy - 4, 0.8, rot);
     const pct = Math.round(CARGA.mostrado * 100);
     ctx.save(); ctx.globalAlpha *= 0.85;
     uiTxt(pct + '%', W / 2, by + 26, 15, '#F6EBC8', 'rgba(0,0,0,0)', FONTE_NUM, 1);
