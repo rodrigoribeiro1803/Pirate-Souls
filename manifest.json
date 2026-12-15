@@ -1,0 +1,16 @@
+{
+  "name": "Pirate Souls",
+  "short_name": "Pirate Souls",
+  "description": "Desenhe símbolos para estourar os inimigos e libertar as almas da tripulação.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1d3a3f",
+  "theme_color": "#1d3a3f",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "assets/icones-app/icone-app.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icones-app/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
