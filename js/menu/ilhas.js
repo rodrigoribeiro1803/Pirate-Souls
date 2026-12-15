@@ -236,6 +236,7 @@ function ilhaComeca(modo, i) {
     if (modo === 'historia' && i === ilhasNova) ilhasNova = -1;
     bestDificilInicio = bestDificil;
     modosPag = Math.max(0, MODOS.findIndex(m => m.id === modo));   // ao voltar, o livro abre na página do modo jogado
+    if (typeof cargaPrioriza === 'function') cargaPrioriza(modo === 'historia' ? [ILHAS[i].chefe] : null);   // imagens do chefe passam na frente (carregando.js)
     restart();
 }
 

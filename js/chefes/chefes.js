@@ -234,7 +234,7 @@ function bossUpdate(dt) {
 
   if (!boss) {
     if (!bossPending && gold >= nextBossAt && !subOcupado()) { bossPending = true; sfx(temSom('entraChefe') ? 'entraChefe' : 'chefeAviso'); }   // 'Algo se aproxima...' (o subchefe da ilha vem antes: subchefes.js)
-    if (bossPending && enemies.length === 0) startBoss();
+    if (bossPending && enemies.length === 0 && (typeof cargaChefePronto !== 'function' || cargaChefePronto())) startBoss();   // (espera as imagens do chefe chegarem: carregando.js)
     return bossPending || !!boss;
   }
 

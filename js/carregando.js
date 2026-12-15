@@ -9,20 +9,114 @@ const CARGA_MAX = 25;      // segundos máximos (se alguma imagem travar, o jogo
 const CARGA_SAI = 0.6;     // segundos do esmaecer no fim
 const CARGA = { total: 0, prontas: 0, contando: true, t0: performance.now(), fim: -1, mostrado: 0, ult: performance.now() };
 
-(() => {   // toda imagem criada enquanto carrega entra na conta
-    const Orig = window.Image;
-    function ImagemContada(w, h) {
-        const im = w === undefined ? new Orig() : new Orig(w, h);
-        if (CARGA.contando) {
-            CARGA.total++;
-            const pronta = () => { CARGA.prontas++; im.removeEventListener('load', pronta); im.removeEventListener('error', pronta); };
-            im.addEventListener('load', pronta); im.addEventListener('error', pronta);
+// ---------- carregamento em etapas ----------
+// Na abertura só baixa o essencial (menu, mar, navio/capitão/mascote equipados, barris, interface).
+// O resto (chefes e cenários deles, mapa das ilhas, taverna, outros navios e capitães...) fica na fila
+// e baixa por trás depois que o menu aparece, 4 de cada vez, na ordem de CARGA_ORDEM.
+// Imagem da fila que o jogo pedir (ao ler .complete / .naturalWidth) passa na frente na hora.
+// Antes do chefe entrar, o aviso "Algo se aproxima..." espera as imagens dele (cargaChefePronto).
+const CARGA_JUNTAS = 4;    // downloads ao mesmo tempo na fila de fundo
+const CARGA_ESPERA_CHEFE = 20;   // segundos no máximo esperando as imagens do chefe
+const CARGA_CHEFES = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 'enguia', 'musico', 'baleia', 'bruxa', 'kraken'];   // ordem das ilhas
+const CARGA_PETS = ['arara', 'cachorro', 'coruja', 'gaivota', 'gato', 'macaco', 'papagaio', 'rato', 'tucano'];
+const CARGA_FILA = [];     // imagens esperando: { im, url, pri }
+let CARGA_BAIXANDO = 0;
+const CARGA_DESCENDO = new Set();   // urls da fila que estão baixando agora
+const cargaLS = (k, pad) => { try { return localStorage.getItem(k) || pad; } catch (e) { return pad; } };
+// prioridade na fila de fundo (menor = antes); -1 = essencial, baixa já na abertura
+function cargaPrioridade(url) {
+    const m = /assets\/images\/(.+)$/.exec(url); if (!m) return -1;
+    const p = m[1];
+    if (p.startsWith('ilhas/') && !p.startsWith('ilhas/chegada-')) return 0;   // mapa das ilhas (logo depois do menu)
+    if (p.startsWith('modos/')) return 1;
+    if (p === 'interface/pergaminho.png') return 2;   // ajustes/pausa: não precisa para o menu aparecer
+    let r = /^chefes\/(\w+)\//.exec(p) || /^fundos\/fundo-(\w+?)-/.exec(p);
+    if (r && r[1] !== 'mar') { const i = CARGA_CHEFES.indexOf(r[1]); return 10 + (i < 0 ? 10 : i); }
+    if (p.startsWith('conquistas/') && !p.startsWith('conquistas/icone')) return 30;
+    if (p.startsWith('taverna/')) return 40;
+    r = /^barco\/(\w+)-\d\.png$/.exec(p);
+    if (r && CARGA_PETS.includes(r[1])) return r[1] === cargaLS('pirateMascote', 'gaivota') ? -1 : 45;
+    r = /^barco\/navios\/(\w+)\//.exec(p);
+    if (r) return r[1] === cargaLS('pirateNavio', 'classico') ? -1 : 50;
+    r = /^capitao\/(\w+)\//.exec(p);
+    if (r) return r[1] === cargaLS('pirateCapitao', 'classico') ? -1 : 60;
+    return -1;
+}
+
+(() => {
+    const D = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    const DC = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
+    const DW = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth');
+    const conta = im => {                     // imagem da abertura: entra na barra de carregamento
+        CARGA.total++;
+        const pronta = () => { CARGA.prontas++; im.removeEventListener('load', pronta); im.removeEventListener('error', pronta); };
+        im.addEventListener('load', pronta); im.addEventListener('error', pronta);
+    };
+    const solta = it => {                     // tira da fila e baixa de verdade
+        const k = CARGA_FILA.indexOf(it); if (k >= 0) CARGA_FILA.splice(k, 1);
+        if (it.im.__cargaFila !== it) return;
+        it.im.__cargaFila = null; CARGA_BAIXANDO++; CARGA_DESCENDO.add(it.url);
+        const fim = () => { CARGA_BAIXANDO--; CARGA_DESCENDO.delete(it.url); it.im.removeEventListener('load', fim); it.im.removeEventListener('error', fim); cargaBomba(); };
+        it.im.addEventListener('load', fim); it.im.addEventListener('error', fim);
+        D.set.call(it.im, it.url);
+    };
+    window.cargaSolta = solta;
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true, enumerable: D.enumerable,
+        get() { return this.__cargaFila ? this.__cargaFila.url : D.get.call(this); },
+        set(v) {
+            const url = String(v), pri = cargaPrioridade(url);
+            if (this.__cargaFila) { const k = CARGA_FILA.indexOf(this.__cargaFila); if (k >= 0) CARGA_FILA.splice(k, 1); this.__cargaFila = null; }
+            if (pri < 0 || CARGA.liberado) {   // essencial (ou a fila já acabou): baixa já
+                if (CARGA.contando && pri < 0) conta(this);
+                D.set.call(this, v); return;
+            }
+            const it = { im: this, url: v, pri: pri };
+            this.__cargaFila = it; CARGA_FILA.push(it);
+            if (CARGA.fim >= 0) cargaBomba();
         }
-        return im;
-    }
-    ImagemContada.prototype = Orig.prototype;
-    window.Image = ImagemContada;
+    });
+    // o jogo perguntou se a imagem está pronta: se ainda está na fila, passa na frente
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', {
+        configurable: true, enumerable: DC.enumerable,
+        get() { if (this.__cargaFila) { solta(this.__cargaFila); return false; } return DC.get.call(this); }
+    });
+    Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
+        configurable: true, enumerable: DW.enumerable,
+        get() { if (this.__cargaFila) { solta(this.__cargaFila); return 0; } return DW.get.call(this); }
+    });
 })();
+// fila de fundo: só anda depois que a tela de carregamento sumiu
+function cargaBomba() {
+    if (CARGA.fim < 0) return;
+    if (!CARGA_FILA.length) { if (!CARGA_BAIXANDO) CARGA.liberado = true; return; }
+    CARGA_FILA.sort((a, b) => a.pri - b.pri);
+    while (CARGA_BAIXANDO < CARGA_JUNTAS && CARGA_FILA.length) cargaSolta(CARGA_FILA[0]);
+}
+// passa na frente tudo do chefe (null = todos os chefes)
+function cargaPrioriza(chefes) {
+    const lista = chefes || CARGA_CHEFES;
+    for (const it of CARGA_FILA.slice()) {
+        const r = /chefes\/(\w+)\//.exec(it.url) || /fundos\/fundo-(\w+?)-/.exec(it.url);
+        if (r && lista.includes(r[1])) it.pri = -1;
+    }
+    cargaBomba();
+}
+// o chefe pode entrar? (imagens dele já chegaram, ou já esperou demais)
+// Enquanto devolve false, o aviso "Algo se aproxima..." / "Confronto principal!" continua na tela.
+let cargaEsperaChefe = -1;
+const cargaDoChefe = (url, lista) => { const r = /chefes\/(\w+)\//.exec(url) || /fundos\/fundo-(\w+?)-/.exec(url); return !!r && lista.includes(r[1]); };
+function cargaChefePronto() {
+    const lista = typeof modoJogo !== 'undefined' && modoJogo === 'historia' && typeof ILHAS !== 'undefined' && ILHAS[ilhaAtual] ? [ILHAS[ilhaAtual].chefe] : CARGA_CHEFES;
+    const naFila = CARGA_FILA.some(it => cargaDoChefe(it.url, lista));
+    const descendo = [...CARGA_DESCENDO].some(u => cargaDoChefe(u, lista));
+    if (!naFila && !descendo) { cargaEsperaChefe = -1; return true; }
+    if (naFila) cargaPrioriza(lista);
+    const agora = performance.now() / 1000;
+    if (cargaEsperaChefe < 0) cargaEsperaChefe = agora;
+    if (agora - cargaEsperaChefe > CARGA_ESPERA_CHEFE) { cargaEsperaChefe = -1; return true; }
+    return false;
+}
 
 const CARGA_TR = {
     en: { 'Carregando...': 'Loading...', 'Içando as velas...': 'Hoisting the sails...' },
@@ -40,7 +134,7 @@ function cargaCobrindo() {
     if (CARGA.fim >= 0) return false;
     const s = cargaSeg();
     const acabou = (CARGA.total > 0 && CARGA.prontas >= CARGA.total) || s > CARGA_MAX;
-    if (acabou && s > CARGA_MIN && CARGA.mostrado > 0.985) { CARGA.fim = s; CARGA.contando = false; return false; }
+    if (acabou && s > CARGA_MIN && CARGA.mostrado > 0.985) { CARGA.fim = s; CARGA.contando = false; cargaBomba(); return false; }
     return true;
 }
 // desenha por cima de tudo; devolve false quando já sumiu
