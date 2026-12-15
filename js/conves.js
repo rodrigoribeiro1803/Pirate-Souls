@@ -98,21 +98,21 @@ function navioImg(n) { return NAVIO_IMG[navioAtual() + ':' + n]; }   // peça do
 //   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro). O boneco da Bruxa é o coringa, igual para todos.
 // Sem os quadros, o capitão aparece como "Em breve" no livro e não dá para comprar.
 const CAPITAES = {
-    classico:   { nome: 'Capitão Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
+    classico:   { nome: 'Capitão Jasper', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
                   texto: 'O capitão de sempre: chapéu torto, sorriso maroto e um pavio mais curto que o do canhão.' },
-    mare:       { nome: 'Capitã Maré', preco: 1000,
+    mare:       { nome: 'Capitã Talia', preco: 1000,
                   texto: 'Nasceu numa ilha, aprendeu a nadar antes de andar e conversa com as ondas. Elas respondem.' },
-    cozinheiro: { nome: 'Capitão Barrigudo', preco: 1500,
+    cozinheiro: { nome: 'Capitão Pasquale', preco: 1500,
                   texto: 'Cozinheiro de bordo promovido a capitão. Nunca perde uma batalha nem a hora do almoço.' },
-    monoculo:   { nome: 'Capitão Monóculo', preco: 2000,
+    monoculo:   { nome: 'Capitão Leopold', preco: 2000,
                   texto: 'Nobre, perfumado e cheio de pose. Pede licença antes de saquear e agradece depois.' },
-    ruiva:      { nome: 'Capitã Ruiva', preco: 2500,
-                  texto: 'Cabelo de fogo e pontaria certeira. Os sete mares já aprenderam a não discutir com ela.' },
-    tempestade: { nome: 'Capitã Tempestade', preco: 3200,
+    ruiva:      { nome: 'Capitã Morgana', preco: 2500,
+                  texto: 'Casaco escarlate e pontaria certeira. Os sete mares já aprenderam a não discutir com ela.' },
+    tempestade: { nome: 'Capitã Selene', preco: 3200,
                   texto: 'Onde ela navega, o céu escurece e os trovões batem continência.' },
-    barbaferro: { nome: 'Capitão Barba-de-Ferro', preco: 4000,
-                  texto: 'Velho, rabugento e duro na queda. Tem uma perna de pau, um gancho e mil histórias.' },
-    urso:       { nome: 'Capitão Urso', preco: 5000,
+    barbaferro: { nome: 'Capitão Oswald', preco: 4000,
+                  texto: 'Velho, rabugento e duro na queda. Tem uma perna de pau, uma luva de ferro e mil histórias.' },
+    urso:       { nome: 'Capitão Baltazar', preco: 5000,
                   texto: 'Grande feito um armário e forte feito um mastro. Abre barris com uma mão só e abraça com as duas.' }
 };
 const BONECO_CORINGA = 'assets/images/chefes/bruxa/boneco.png';   // boneco vodu da Bruxa: um só, igual para todos os capitães
