@@ -351,7 +351,7 @@ const Som = (() => {
             ruido(c, o, t, { tipo: 'bandpass', f: [1800, 600], dur: 0.18, vol: 0.3, q: 0.8 });
             tom(c, o, t, { type: 'sine', f: [300, 120], dur: 0.12, vol: 0.2 });
         },
-        // Tartaruga-Ilha
+        // Tartaruga Colossal
         tartarugaEntra: (c, o, t) => {           // tambores de ilha + ondas
             [0, 0.22, 0.44, 0.58, 0.72].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 140 : 95, 55], dur: 0.25, vol: 0.45 }));
             ruido(c, o, t + 0.9, { tipo: 'lowpass', f: [1800, 300], dur: 0.8, vol: 0.35 });

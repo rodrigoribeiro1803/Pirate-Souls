@@ -163,7 +163,7 @@ const TAV_FALAS_CHEFE = {
     tubarao: 'Venceu o Tubarão? Os peixes da casa agradecem!',
     kraken: 'Venceu o Kraken?! Não conte pro resto da família...',
     baleia: 'Venceu a Baleia Branca? Essa história vale uma rodada!',
-    tartaruga: 'Venceu a Tartaruga-Ilha? E eu achando que era só uma ilha!',
+    tartaruga: 'Venceu a Tartaruga Colossal? E eu achando que era só uma ilha!',
     enguia: 'Venceu a Enguia Elétrica? Meus oito braços ainda estão arrepiados!',
     musico: 'Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!',
     bruxa: 'Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...'

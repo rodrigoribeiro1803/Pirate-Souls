@@ -310,9 +310,6 @@ function histTap(x, y) {
     if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { histLivroFim(); return; }   // pular
     if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { histVirar(-1); return; }
     if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { histVirar(1); return; }
-    if (L.vira) return;
-    const Bt = histBotao(G);
-    if (x > Bt.x && x < Bt.x + Bt.w && y > Bt.y - 6 && y < Bt.y + Bt.h + 6) { histVirar(1); return; }
 }
 window.addEventListener('pointerdown', e => { if (typeof state !== 'undefined' && state === 'historia') histArrasto = { x: e.clientX, y: e.clientY }; });
 window.addEventListener('pointerup', e => {
@@ -396,14 +393,8 @@ function histPagDir(i, G) {
     ctx.save();
     modosPapel(R, G);
     const cx = R.x + R.w / 2, pw = R.w * 0.86;
-    let ts = Math.min(R.w * 0.13, 24);
-    ctx.font = ts + 'px ' + FONTE_TXT;
-    const tw = ctx.measureText(p.titulo).width;
-    if (tw > pw) ts *= pw / tw;
-    uiTxt(p.titulo, cx, R.y + R.h * 0.08, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 2);
-    ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.2, R.y + R.h * 0.08 + ts * 0.85); ctx.lineTo(R.x + R.w * 0.8, R.y + R.h * 0.08 + ts * 0.85); ctx.stroke();
-    const areaW = pw * 0.92, top = R.y + R.h * 0.08 + ts * 1.4, areaH = R.h * 0.8 - 20 - top + R.y;
+    // (sem título e sem botão desde 15-12, pedido dele: o texto ocupa a página e vira-se pelas setas)
+    const areaW = pw * 0.92, top = R.y + R.h * 0.08, areaH = R.h * 0.84;
     let fs = Math.min(R.w * 0.095, 17), linhas, lh;
     for (let k = 0; k < 14; k++) {
         ctx.font = 'italic ' + fs + 'px ' + FONTE_LIVRO;
@@ -416,7 +407,6 @@ function histPagDir(i, G) {
     linhas.forEach((l, n) => ctx.fillText(l, R.x + (R.w - areaW) / 2, top + n * lh));
     modosSombra(R, G);
     ctx.restore();
-    histBotaoMadeira(histBotao(G), i === L.pags.length - 1 ? 'Ver o mapa' : 'Continuar', true);
 }
 
 // ============================================================

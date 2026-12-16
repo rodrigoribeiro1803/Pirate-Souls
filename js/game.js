@@ -74,7 +74,7 @@ const COIN_TIME = 0.9;   // tempo da moeda até o baú
 const SHIP_H = DECK_H + 20;   // altura do navio desenhado (reserva enquanto o convés carrega)
 const CHEST_H = 74;      // altura da imagem do baú (as 2 poses têm o mesmo tamanho)
 
-let state = location.search ? 'menu' : 'abertura';   // abertura: 'Toque para zarpar!' (o 1º toque libera o som no celular)
+let state = 'menu';   // (a tela 'Toque para zarpar!' saiu em 15-12 a pedido dele: a tela de carregamento já faz a abertura; a música entra no 1º toque no menu)
 let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
 let coins = [], shownGold = 0, coinBump = 0;
 let gold = 0, lives = 3, spawnIn = 1, over = false, overEm = 0;

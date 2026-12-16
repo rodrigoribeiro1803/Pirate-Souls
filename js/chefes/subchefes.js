@@ -45,10 +45,19 @@ const SUB_HP_MIN = 4, SUB_HP_MAX = 8; // vida na 1ª e na última ilha (antes 3 
 const SUB_BARRIS_MAIS_DEVAGAR = 1.3;  // durante a luta, o intervalo dos barris fica 1,3x maior (antes 1.7)
 const SUB_DESCE = 0.38;               // velocidade de descida (x a dos barris)
 const SUB_TOPO = 150;                 // altura onde ele fica / volta (px)
-const SUB_OURO = 5;                   // ouro de presente ao vencer
+const SUB_OURO = 5;                   // ouro de presente ao vencer a última onda
+// Ondas (2026-12-15, pedido dele para não chegar tão rápido no chefe): primeiro 1 Guardião, vencido ele vêm 2 juntos,
+// depois 3 juntos (no máximo 3 ao mesmo tempo). Cada um tem um tempo: se não for vencido a tempo, tira 1 vida e vai embora.
+const SUB_ONDAS = [1, 2, 3];
+const SUB_HP_ONDA_MIN = 2, SUB_HP_ONDA_MAX = 4;   // vida de cada Guardião das ondas (1ª e última ilha)
+const SUB_TEMPO_BASE = 7, SUB_TEMPO_POR_VIDA = 3; // segundos para vencer cada um (+ por vida; a sequência do tambor ganha 50% a mais)
+const SUB_PAUSA_ONDA = 1.4;                       // respiro entre uma onda e a outra
 const SUB_TESTE = /[?&]sub\b/.test(location.search);
 
-let sub = null;          // subchefe em cena
+let subs = [];           // Guardiões em cena (até 3)
+let subAtivo = false;    // a luta das ondas está acontecendo
+let subOnda = 0;         // onda atual (índice em SUB_ONDAS)
+let subPausa = 0;        // tempo de respiro antes da próxima onda
 let subFeito = false;    // já foi vencido nesta partida
 let subAt = Infinity;    // ouro em que ele chega
 let subAviso = -1;       // hora em que começou o aviso
@@ -64,68 +73,103 @@ function subDados() { return modoJogo === 'historia' && ILHAS[ilhaAtual] ? SUBCH
 
 // chamado no restart()
 function subReset() {
-    sub = null; subFeito = false; subAviso = -1; subSpawnIn = 1;
+    subs = []; subAtivo = false; subOnda = 0; subPausa = 0; subFeito = false; subAviso = -1; subSpawnIn = 1;
     subAt = subDados() ? (SUB_TESTE ? 2 : Math.floor(ilhaBarris() * SUB_METADE)) : Infinity;
 }
 // enquanto o subchefe não for vencido, o chefe não vem (chefes.js)
-function subOcupado() { return !!sub || (!subFeito && subAt !== Infinity && gold >= subAt); }
+function subOcupado() { return subAtivo || (!subFeito && subAt !== Infinity && gold >= subAt); }
 
-function subSimbolo(fora) {
-    let s; do { s = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]; } while (s === fora && SYMBOLS.length > 1);
-    return s;
+function subSimbolo(fora) {   // símbolo diferente do 'fora' e dos que os outros Guardiões em cena estão pedindo
+    const usados = subs.map(o => o.jeito === 'sequencia' ? o.seq[o.idx] : o.sym);
+    const livres = SYMBOLS.filter(x => x !== fora && !usados.includes(x));
+    const lista = livres.length ? livres : SYMBOLS.filter(x => x !== fora);
+    return lista[Math.floor(Math.random() * lista.length)] || SYMBOLS[0];
 }
 function subChao() { return shipMetrics().deckY - 75; }
 
-function subComeca() {
+function subNovo(k, n) {   // k-ésimo Guardião de uma onda com n
     const D = subDados();
-    const hp = Math.round(SUB_HP_MIN + (SUB_HP_MAX - SUB_HP_MIN) * ilhaAtual / Math.max(1, ILHAS.length - 1));
-    sub = { kind: 'subchefe', d: D, jeito: D.jeito, fase: 'entra', t: 0, hp: hp, max: hp,
-            x: W / 2, y: -120, sym: subSimbolo(), hurt: 0, imune: 0, cx: W / 2, estado: 'espera', et: 0,
-            seq: [subSimbolo(), subSimbolo()], idx: 0, idxT: 0, golpeIn: 4, aceso: false };
-    if (sub.jeito === 'sequencia') while (sub.seq[1] === sub.seq[0]) sub.seq[1] = subSimbolo();
-    if (sub.jeito === 'golpe') { sub.x = W * 0.74; sub.y = H + 40; }
-    if (sub.jeito === 'acende') sub.y = SUB_TOPO + 40;
-    if (sub.jeito === 'investida') sub.x = 60 + Math.random() * (W - 120);
+    const hp = Math.round(SUB_HP_ONDA_MIN + (SUB_HP_ONDA_MAX - SUB_HP_ONDA_MIN) * ilhaAtual / Math.max(1, ILHAS.length - 1));
+    const base = n === 1 ? W / 2 : 50 + (W - 100) * (k + 0.5) / n;   // cada um na sua faixa da tela
+    const s = { kind: 'subchefe', d: D, jeito: D.jeito, fase: 'entra', t: -k * 0.35, hp: hp, max: hp, k: k, n: n, base: base,
+            esc: n === 1 ? 1 : n === 2 ? 0.82 : 0.7,
+            x: base, y: -120 - k * 40, sym: null, hurt: 0, imune: 0, cx: base, estado: 'espera', et: 0,
+            seq: [null, null], idx: 0, idxT: 0, golpeIn: 4 + k * 1.7, aceso: false, fase0: k * 1.2 };
+    s.tempo = s.tempoMax = (SUB_TEMPO_BASE + SUB_TEMPO_POR_VIDA * hp) * (D.jeito === 'sequencia' ? 1.5 : 1);
+    subs.push(s);   // (antes de sortear: assim os símbolos não repetem entre eles)
+    s.sym = subSimbolo();
+    s.seq = [subSimbolo(), null]; s.seq[1] = subSimbolo(s.seq[0]);
+    if (s.jeito === 'golpe') { s.x = n === 1 ? W * 0.74 : [W * 0.74, W * 0.26, W * 0.5][k]; s.base = s.x; s.y = H + 40; }
+    if (s.jeito === 'acende') s.y = SUB_TOPO + 40 + k * 30;
+    if (s.jeito === 'investida') s.x = 60 + Math.random() * (W - 120);
+    return s;
+}
+function subLancaOnda() {
+    const n = SUB_ONDAS[subOnda];
+    for (let k = 0; k < n; k++) subNovo(k, n);
     subSpawnIn = 2.2;
     sfx(typeof Som !== 'undefined' && Som.temAmostra && Som.temAmostra('entraChefe') ? 'entraChefe' : 'chefeAviso');
 }
 
 // ---------- a cada quadro (game.js); devolve true enquanto os barris normais não devem nascer ----------
 function subUpdate(dt) {
-    if (!sub) {
+    if (!subAtivo) {
         if (subFeito || subAt === Infinity || gold < subAt || boss || bossPending) return false;
         if (subAviso < 0) subAviso = clock;
-        if (enemies.length === 0 && clock - subAviso > 1.2) subComeca();   // espera a tela limpar
+        if (enemies.length === 0 && clock - subAviso > 1.2) { subAtivo = true; subOnda = 0; subLancaOnda(); }   // espera a tela limpar
         return true;
     }
-    const s = sub;
-    s.t += dt; s.hurt = Math.max(0, s.hurt - dt); s.imune = Math.max(0, s.imune - dt);
-    if (s.fase === 'entra') {
-        const alvoY = s.jeito === 'golpe' ? H * 0.52 : s.jeito === 'acende' ? SUB_TOPO + 40 : SUB_TOPO;
-        s.y += (alvoY - s.y) * Math.min(1, dt * 3);
-        if (s.t > 1.6) { s.fase = 'luta'; s.t = 0; }
-        return true;
-    }
-    if (s.fase === 'morre') {
-        if (s.t > 0.9) {
-            subFeito = true; sub = null; subAviso = -1;
-            nextBossAt = gold + Math.max(5, ilhaBarris() - subAt);   // a outra metade dos barris antes do chefe
-            spawnIn = 1;
+    // onda vencida: respiro e a próxima (ou acabou: o chefe vem depois da outra metade dos barris)
+    if (subs.length === 0) {
+        if (subOnda + 1 < SUB_ONDAS.length) {
+            subPausa += dt;
+            if (subPausa > SUB_PAUSA_ONDA && enemies.length === 0) { subPausa = 0; subOnda++; subLancaOnda(); }
+            return true;
         }
+        subAtivo = false; subFeito = true; subAviso = -1;
+        for (let i = 0; i < SUB_OURO; i++) { gold++; wallet++; coins.push({ sx: W / 2 + (i - 2) * 16, sy: H * 0.3 - i * 6, t: -i * 0.08 }); }
+        save('pirateGold', wallet);
+        sfx('guardiaoVence');
+        nextBossAt = gold + Math.max(5, ilhaBarris() - subAt);   // a outra metade dos barris antes do chefe
+        spawnIn = 1;
         return true;
     }
-    subMexe(s, dt);
-    // barris durante a luta (alguns saem do próprio subchefe)
-    subSpawnIn -= dt;
-    if (subSpawnIn <= 0) {
-        const doSub = s.jeito === 'arremessa' || s.jeito === 'sequencia';
-        enemies.push({ x: doSub ? Math.max(40, Math.min(W - 40, s.x + (Math.random() - 0.5) * 80)) : 40 + Math.random() * (W - 80),
-                       y: doSub ? s.y + 30 : -40, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28 });
-        sfx(doSub ? 'toque' : 'inimigoAgua');
-        if (doSub) s.joga = 0.3;
-        subSpawnIn = dificIntervalo() * SUB_BARRIS_MAIS_DEVAGAR;
+    let lutando = null;
+    for (const s of subs) {
+        s.t += dt; s.hurt = Math.max(0, s.hurt - dt); s.imune = Math.max(0, s.imune - dt);
+        if (s.fase === 'entra') {
+            if (s.t < 0) continue;
+            const alvoY = s.jeito === 'golpe' ? H * 0.52 : s.jeito === 'acende' ? SUB_TOPO + 40 + s.k * 30 : SUB_TOPO + (s.n > 1 && s.jeito === 'desce' ? s.k * 25 : 0);
+            s.y += (alvoY - s.y) * Math.min(1, dt * 3);
+            if (s.t > 1.6) { s.fase = 'luta'; s.t = 0; }
+            continue;
+        }
+        if (s.fase === 'morre' || s.fase === 'foge') continue;
+        subMexe(s, dt);
+        // tempo acabou: tira 1 vida e vai embora
+        s.tempo -= dt;
+        if (s.tempo <= 0 && s.fase === 'luta') {
+            lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); impacto(0.3, [60, 40, 60]);
+            floaters.push({ x: s.x, y: s.y - 60, t: 0, text: 'Tempo!', col: '#FF8A6A' });
+            s.fase = 'foge'; s.t = 0;
+            continue;
+        }
+        if (!lutando) lutando = s;
     }
-    if (s.joga) s.joga = Math.max(0, s.joga - dt);
+    subs = subs.filter(s => !((s.fase === 'morre' || s.fase === 'foge') && s.t > 0.9));
+    // barris durante a luta (alguns saem de um Guardião)
+    if (lutando) {
+        subSpawnIn -= dt;
+        if (subSpawnIn <= 0) {
+            const s = lutando, doSub = s.jeito === 'arremessa' || s.jeito === 'sequencia';
+            enemies.push({ x: doSub ? Math.max(40, Math.min(W - 40, s.x + (Math.random() - 0.5) * 80)) : 40 + Math.random() * (W - 80),
+                           y: doSub ? s.y + 30 : -40, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28 });
+            sfx(doSub ? 'toque' : 'inimigoAgua');
+            if (doSub) s.joga = 0.3;
+            subSpawnIn = dificIntervalo() * SUB_BARRIS_MAIS_DEVAGAR * (1 + 0.25 * (subs.length - 1));   // com mais Guardiões, um pouco menos barris
+        }
+    }
+    for (const s of subs) if (s.joga) s.joga = Math.max(0, s.joga - dt);
     return true;
 }
 
@@ -145,23 +189,23 @@ function subMexe(s, dt) {
             break;
         case 'zigue':
             s.y += vel * 1.35 * dt;
-            s.x = W / 2 + Math.sin(s.t * 2.6) * (W / 2 - 60);
+            s.x = W / 2 + Math.sin(s.t * 2.6 + s.k * 2.1) * (W / 2 - 60);
             if (s.y > chao) subChega(s);
             break;
         case 'arremessa':
-            s.x = W / 2 + Math.sin(s.t * 0.7) * W * 0.22;
+            s.x = s.base + Math.sin(s.t * 0.7 + s.k) * W * 0.22 / s.n;
             break;
         case 'acende': {
-            const ciclo = 3.6, u = (s.t % ciclo) / ciclo;   // apagada 1,8 s, acesa 1,8 s
+            const ciclo = 3.6, u = (((s.t + s.fase0) % ciclo) + ciclo) % ciclo / ciclo;   // apagada 1,8 s, acesa 1,8 s (cada uma no seu tempo)
             s.aceso = u >= 0.5;
-            s.x = W / 2 + Math.sin(s.t * 0.9) * (W / 2 - 70);
+            s.x = W / 2 + Math.sin(s.t * 0.9 + s.k * 2.1) * (W / 2 - 70);
             s.y += vel * 0.45 * dt;
             if (s.y > chao) subChega(s);
             break;
         }
         case 'sequencia':
-            s.x = W / 2 + Math.sin(s.t * 0.8) * W * 0.18;
-            s.y = SUB_TOPO + Math.sin(s.t * 3.06) * 8;   // no ritmo
+            s.x = s.base + Math.sin(s.t * 0.8) * W * 0.18 / s.n;
+            s.y = SUB_TOPO + s.k * 40 + Math.sin(s.t * 3.06) * 8;   // no ritmo
             if (s.idx > 0) { s.idxT += dt; if (s.idxT > 4) { s.idx = 0; floaters.push({ x: s.x, y: s.y - 60, t: 0, text: 'Desafinou!', col: '#C9A6FF' }); } }
             break;
         case 'investida':
@@ -175,7 +219,7 @@ function subMexe(s, dt) {
             }
             break;
         case 'golpe':
-            s.x = W * 0.74 + Math.sin(s.t * 0.9) * 14;
+            s.x = s.base + Math.sin(s.t * 0.9) * 14;
             s.golpeIn -= dt;
             if (s.golpeIn <= 0 && s.estado !== 'prepara') { s.estado = 'prepara'; s.et = 0; sfx('chefeAviso'); }
             if (s.estado === 'prepara') {
@@ -191,9 +235,12 @@ function subMexe(s, dt) {
 
 // ---------- acertos ----------
 // hit() do game.js: devolve o subchefe como alvo se o símbolo bate (o canhão atira nele)
-function subAlvo(sym) {
-    const s = sub;
-    if (!s || s.fase !== 'luta') return null;
+function subAlvo(sym) {   // com vários, mira o que está mais perto do navio
+    const ordem = subs.filter(s => s.fase === 'luta').sort((a, b) => b.y - a.y);
+    for (const s of ordem) { const a = subAlvo1(s, sym); if (a) return a; }
+    return null;
+}
+function subAlvo1(s, sym) {
     if (s.jeito === 'sequencia') return sym === s.seq[s.idx] ? s : null;
     if (sym !== s.sym) return null;
     if (s.jeito === 'acende' && !s.aceso) { floaters.push({ x: s.x, y: s.y - 50, t: 0, text: 'Apagada!', col: '#9FE4FF' }); sfx('erro'); return null; }
@@ -202,12 +249,11 @@ function subAlvo(sym) {
 }
 // a bola chegou nele (popEnemy do game.js)
 function subAcerto(s) {
-    if (s !== sub || s.fase !== 'luta') return;
+    if (!subs.includes(s) || s.fase !== 'luta') return;
     if (s.jeito === 'sequencia') {
         s.idx++; s.idxT = 0;
         if (s.idx < s.seq.length) { floaters.push({ x: s.x, y: s.y - 60, t: 0, text: s.idx + '/' + s.seq.length, col: '#C9A6FF' }); sfx('musicoNota'); return; }
-        s.idx = 0; s.seq = [subSimbolo(), subSimbolo()];
-        while (s.seq[1] === s.seq[0]) s.seq[1] = subSimbolo();
+        s.idx = 0; s.seq = [null, null]; s.seq[0] = subSimbolo(); s.seq[1] = subSimbolo(s.seq[0]);
     }
     s.hp--; s.hurt = 0.35; impacto(0.12, 25);
     pops.push({ x: s.x, y: s.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
@@ -215,9 +261,7 @@ function subAcerto(s) {
     gold += 1; wallet += 1; save('pirateGold', wallet); coins.push({ sx: s.x, sy: s.y, t: 0 });
     capReact('comemorando', 0.55); sfx('estouro');
     if (s.hp <= 0) {
-        s.fase = 'morre'; s.t = 0; sfx('guardiaoVence');
-        for (let i = 0; i < SUB_OURO; i++) { gold++; wallet++; coins.push({ sx: s.x + (i - 2) * 16, sy: s.y - i * 6, t: -i * 0.08 }); }
-        save('pirateGold', wallet);
+        s.fase = 'morre'; s.t = 0;
         for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = 150 + Math.random() * 250; debris.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, rot: 0, vr: 10, dw: 12, dh: 4, life: 0.9, t: 0 }); }
         shake = 0.3; impacto(0.35, [50, 40, 90]);
         return;
@@ -234,7 +278,7 @@ function subReage(s) {
             break;
         }
         case 'bau': s.imune = 1.6; break;
-        case 'acende': s.t = Math.floor(s.t / 3.6) * 3.6 + 0.01; break;   // apaga na hora
+        case 'acende': s.fase0 = -s.t + 0.01; break;   // apaga na hora
         case 'investida': s.estado = 'espera'; s.et = 0; s.y = Math.min(s.y, SUB_TOPO); s.x = 60 + Math.random() * (W - 120); break;
         case 'golpe': if (s.estado === 'prepara') { s.estado = 'espera'; s.golpeIn = 4.5; floaters.push({ x: s.x, y: s.y - 80, t: 0, text: 'Bloqueado!', col: '#FFE9A8' }); } break;
     }
@@ -243,10 +287,11 @@ function subReage(s) {
 // ============================================================
 // DESENHO
 // ============================================================
-function subDesenha() {
-    const s = sub; if (!s) return;
+function subDesenha() { for (const s of subs) if (!(s.fase === 'entra' && s.t < 0)) subDesenha1(s); }
+function subDesenha1(s) {
     ctx.save();
-    if (s.fase === 'morre') { ctx.globalAlpha = Math.max(0, 1 - s.t / 0.9); }
+    if (s.fase === 'morre' || s.fase === 'foge') { ctx.globalAlpha = Math.max(0, 1 - s.t / 0.9); }
+    if (s.fase === 'foge') ctx.translate(0, -s.t * 160);
     // aviso da investida do narval: linha até o navio
     if (s.jeito === 'investida' && s.fase === 'luta' && s.estado === 'espera' && s.et > 0.4) {
         ctx.save(); ctx.globalAlpha = 0.25 + 0.25 * Math.sin(clock * 14);
@@ -280,6 +325,12 @@ function subDesenha() {
         ctx.fillStyle = i < s.hp ? '#D2402E' : 'rgba(40,20,10,0.55)'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
         rrect(tx - tot / 2 + i * (pw + gap), py, pw, 8, 3); ctx.fill(); ctx.stroke();
     }
+    // tempo que falta (barra que vai esvaziando; fica vermelha e pisca no fim)
+    const u = Math.max(0, s.tempo / s.tempoMax), bw = Math.max(tot, 56), by = py + 13;
+    ctx.fillStyle = 'rgba(40,20,10,0.6)'; rrect(tx - bw / 2, by, bw, 6, 3); ctx.fill();
+    ctx.fillStyle = u > 0.3 ? '#F2C14E' : (Math.sin(clock * 16) > 0 ? '#FF5A3A' : '#B8301E');
+    if (u > 0) { rrect(tx - bw / 2, by, bw * u, 6, 3); ctx.fill(); }
+    ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.5; rrect(tx - bw / 2, by, bw, 6, 3); ctx.stroke();
 }
 function subSimboloY(s) {   // plaquinha do símbolo logo abaixo do corpo
     if (s.jeito === 'golpe') return s.y - 150;
@@ -291,8 +342,9 @@ function subSimboloY(s) {   // plaquinha do símbolo logo abaixo do corpo
 }
 // letreiro de chegada (chamado junto do drawBossUI)
 function subDesenhaUI() {
-    if (!sub && subAviso >= 0 && !subFeito) letreiro('Primeiro confronto!', 'Guardião', Math.min((clock - subAviso) / 3, 0.8), 'aviso', true);
-    if (sub && sub.fase === 'entra') letreiro(sub.d.nome, 'Guardião', Math.min(sub.t / 1.6, 0.99), 'chefe');
+    if (!subAtivo && subAviso >= 0 && !subFeito) letreiro('Primeiro confronto!', 'Guardião', Math.min((clock - subAviso) / 3, 0.8), 'aviso', true);
+    const s = subs[0];
+    if (s && s.fase === 'entra' && s.t >= 0) letreiro(s.d.nome, s.n > 1 ? 'Guardiões x' + s.n : 'Guardião', Math.min(s.t / 1.6, 0.99), 'chefe');
 }
 
 // corpo (origem no centro dele)
@@ -304,8 +356,8 @@ function subDesenhaCorpo(s) {
     const arte = !!im;   // arte final (senão, provisória)
     if (!im && s.d.prov) im = subImg(s.d.prov);
     if (im) {
-        let h = s.d.alt || 120;
-        if (s.jeito === 'golpe') h = H * 0.6;
+        let h = (s.d.alt || 120) * (s.esc || 1);
+        if (s.jeito === 'golpe') h = H * 0.6 * (s.esc || 1);
         if (s.jeito === 'desce') h *= 1 + 0.6 * Math.max(0, Math.min(1, s.y / subChao()));   // baiacu incha descendo
         const w = h * im.naturalWidth / im.naturalHeight;
         if (s.jeito === 'arremessa' && id === 'macaco' && !arte) subPalmeira(h);   // a arte final já tem a palmeira
@@ -409,19 +461,19 @@ function subErmitao(s, w, h, im) {   // baú do jogo como concha, com olhos e pa
 // TRADUÇÕES
 // ============================================================
 const SUB_TR = {
-    en: { 'Primeiro confronto!': 'First clash!', 'Guardião': 'Guardian', 'Confronto principal!': 'Main clash!', 'Lenda do Oceano': 'Legend of the Ocean', 'Subchefe': 'Mini-boss', 'Subchefe à vista!': 'Mini-boss ahead!', 'Apagada!': 'Dark!', 'Bloqueado!': 'Blocked!', 'Desafinou!': 'Off-beat!',
+    en: { 'Guardiões x2': 'Guardians x2', 'Guardiões x3': 'Guardians x3', 'Tempo!': 'Time\'s up!', 'Primeiro confronto!': 'First clash!', 'Guardião': 'Guardian', 'Confronto principal!': 'Main clash!', 'Lenda do Oceano': 'Legend of the Ocean', 'Subchefe': 'Mini-boss', 'Subchefe à vista!': 'Mini-boss ahead!', 'Apagada!': 'Dark!', 'Bloqueado!': 'Blocked!', 'Desafinou!': 'Off-beat!',
           'Baiacu Inflado': 'Puffed Pufferfish', 'Contramestre Caveira': 'Skull Bosun', 'Macaco dos Cocos': 'Coconut Monkey', 'Rêmora Dentuça': 'Bucktooth Remora', 'Ermitão do Baú': 'Chest Hermit',
           'Arraia Elétrica': 'Electric Ray', 'Tambor Fantasma': 'Ghost Drum', 'Narval': 'Narwhal', 'Espantalho de Palha': 'Straw Scarecrow', 'Tentáculo Guardião': 'Guardian Tentacle' },
-    es: { 'Primeiro confronto!': '¡Primer enfrentamiento!', 'Guardião': 'Guardián', 'Confronto principal!': '¡Enfrentamiento principal!', 'Lenda do Oceano': 'Leyenda del Océano', 'Subchefe': 'Subjefe', 'Subchefe à vista!': '¡Subjefe a la vista!', 'Apagada!': '¡Apagada!', 'Bloqueado!': '¡Bloqueado!', 'Desafinou!': '¡Desafinó!',
+    es: { 'Guardiões x2': 'Guardianes x2', 'Guardiões x3': 'Guardianes x3', 'Tempo!': '¡Tiempo!', 'Primeiro confronto!': '¡Primer enfrentamiento!', 'Guardião': 'Guardián', 'Confronto principal!': '¡Enfrentamiento principal!', 'Lenda do Oceano': 'Leyenda del Océano', 'Subchefe': 'Subjefe', 'Subchefe à vista!': '¡Subjefe a la vista!', 'Apagada!': '¡Apagada!', 'Bloqueado!': '¡Bloqueado!', 'Desafinou!': '¡Desafinó!',
           'Baiacu Inflado': 'Pez Globo Inflado', 'Contramestre Caveira': 'Contramaestre Calavera', 'Macaco dos Cocos': 'Mono de los Cocos', 'Rêmora Dentuça': 'Rémora Dientona', 'Ermitão do Baú': 'Ermitaño del Cofre',
           'Arraia Elétrica': 'Raya Eléctrica', 'Tambor Fantasma': 'Tambor Fantasma', 'Narval': 'Narval', 'Espantalho de Palha': 'Espantapájaros de Paja', 'Tentáculo Guardião': 'Tentáculo Guardián' },
-    it: { 'Primeiro confronto!': 'Primo scontro!', 'Guardião': 'Guardiano', 'Confronto principal!': 'Scontro principale!', 'Lenda do Oceano': 'Leggenda dell\'Oceano', 'Subchefe': 'Sottocapo', 'Subchefe à vista!': 'Sottocapo in vista!', 'Apagada!': 'Spenta!', 'Bloqueado!': 'Bloccato!', 'Desafinou!': 'Stonato!',
+    it: { 'Guardiões x2': 'Guardiani x2', 'Guardiões x3': 'Guardiani x3', 'Tempo!': 'Tempo!', 'Primeiro confronto!': 'Primo scontro!', 'Guardião': 'Guardiano', 'Confronto principal!': 'Scontro principale!', 'Lenda do Oceano': 'Leggenda dell\'Oceano', 'Subchefe': 'Sottocapo', 'Subchefe à vista!': 'Sottocapo in vista!', 'Apagada!': 'Spenta!', 'Bloqueado!': 'Bloccato!', 'Desafinou!': 'Stonato!',
           'Baiacu Inflado': 'Pesce Palla Gonfio', 'Contramestre Caveira': 'Nostromo Teschio', 'Macaco dos Cocos': 'Scimmia dei Cocchi', 'Rêmora Dentuça': 'Remora Dentona', 'Ermitão do Baú': 'Paguro del Forziere',
           'Arraia Elétrica': 'Razza Elettrica', 'Tambor Fantasma': 'Tamburo Fantasma', 'Narval': 'Narvalo', 'Espantalho de Palha': 'Spaventapasseri di Paglia', 'Tentáculo Guardião': 'Tentacolo Guardiano' },
-    fr: { 'Primeiro confronto!': 'Premier affrontement !', 'Guardião': 'Gardien', 'Confronto principal!': 'Affrontement principal !', 'Lenda do Oceano': 'Légende de l\'Océan', 'Subchefe': 'Sous-boss', 'Subchefe à vista!': 'Sous-boss en vue !', 'Apagada!': 'Éteinte !', 'Bloqueado!': 'Bloqué !', 'Desafinou!': 'Fausse note !',
+    fr: { 'Guardiões x2': 'Gardiens x2', 'Guardiões x3': 'Gardiens x3', 'Tempo!': 'Temps écoulé !', 'Primeiro confronto!': 'Premier affrontement !', 'Guardião': 'Gardien', 'Confronto principal!': 'Affrontement principal !', 'Lenda do Oceano': 'Légende de l\'Océan', 'Subchefe': 'Sous-boss', 'Subchefe à vista!': 'Sous-boss en vue !', 'Apagada!': 'Éteinte !', 'Bloqueado!': 'Bloqué !', 'Desafinou!': 'Fausse note !',
           'Baiacu Inflado': 'Poisson-Globe Gonflé', 'Contramestre Caveira': 'Maître d\'Équipage Crâne', 'Macaco dos Cocos': 'Singe aux Noix de Coco', 'Rêmora Dentuça': 'Rémora Dentue', 'Ermitão do Baú': 'Bernard du Coffre',
           'Arraia Elétrica': 'Raie Électrique', 'Tambor Fantasma': 'Tambour Fantôme', 'Narval': 'Narval', 'Espantalho de Palha': 'Épouvantail de Paille', 'Tentáculo Guardião': 'Tentacule Gardien' },
-    ja: { 'Primeiro confronto!': '最初の対決！', 'Guardião': '番人', 'Confronto principal!': '決戦！', 'Lenda do Oceano': '海の伝説', 'Subchefe': '中ボス', 'Subchefe à vista!': '中ボスあらわる！', 'Apagada!': '光ってない！', 'Bloqueado!': 'ふせいだ！', 'Desafinou!': 'リズムがずれた！',
+    ja: { 'Guardiões x2': 'ガーディアン x2', 'Guardiões x3': 'ガーディアン x3', 'Tempo!': '時間切れ！', 'Primeiro confronto!': '最初の対決！', 'Guardião': '番人', 'Confronto principal!': '決戦！', 'Lenda do Oceano': '海の伝説', 'Subchefe': '中ボス', 'Subchefe à vista!': '中ボスあらわる！', 'Apagada!': '光ってない！', 'Bloqueado!': 'ふせいだ！', 'Desafinou!': 'リズムがずれた！',
           'Baiacu Inflado': 'ふくれフグ', 'Contramestre Caveira': 'ドクロ甲板長', 'Macaco dos Cocos': 'ヤシの実ザル', 'Rêmora Dentuça': '出っ歯コバンザメ', 'Ermitão do Baú': '宝箱ヤドカリ',
           'Arraia Elétrica': 'デンキエイ', 'Tambor Fantasma': 'おばけ太鼓', 'Narval': 'イッカク', 'Espantalho de Palha': 'わらのかかし', 'Tentáculo Guardião': '番人の触手' }
 };
