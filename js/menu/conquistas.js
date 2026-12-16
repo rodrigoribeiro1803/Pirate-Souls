@@ -26,52 +26,52 @@ const CONQ_CHEFES = [
   {
     id: 'fantasma', nome: 'Capitão Fantasma', img: 'fantasma/capitao-fantasma-parado.png', cx: 0.50, cy: 0.24, r: 0.24,
     fundo: 'fundo-fantasma-base.jpg',
-    historia: 'Dizem que este capitão afundou com o próprio navio numa noite sem lua, amaldiçoado pelo tesouro que roubou. Mas o mar não quis a sua alma. Hoje ele navega pela névoa, comanda uma tripulação de mortos e embaralha os símbolos com a sua maldição. Se ouvir uma risada ao longe... reme depressa.'
+    historia: 'Dizem que este capitão afundou com o próprio navio numa noite sem lua, amaldiçoado pelo tesouro que roubou. Mas o mar não quis a sua alma. Hoje ele navega pela névoa à frente de uma tripulação de mortos e confunde os símbolos com a sua maldição. Quem ouve a sua risada ao longe raramente vê o amanhecer.'
   },
   {
     id: 'sereia', nome: 'Sereia Traiçoeira', fem: true, img: 'sereia/sereia-parada.png', cx: 0.55, cy: 0.19, r: 0.33,
     fundo: 'fundo-sereia-base.jpg',
-    historia: 'Nas noites calmas, um canto doce atravessa a névoa perto dos recifes. Quem escuta esquece o leme, esquece o próprio nome e segue a luz da sua lanterna até as pedras. Poucos voltaram para contar. Enquanto canta, ela lança poções e chama as conchas do fundo do mar. Se ouvir essa melodia... tape os ouvidos. O sorriso é doce, mas os dentes são de tubarão.'
+    historia: 'Nas noites calmas, um canto atravessa a névoa perto dos recifes. Quem escuta esquece o leme, esquece o próprio nome e segue a voz dela até as pedras. Poucos voltaram para contar. Enquanto canta, ela lança poções e chama as conchas do fundo do mar. Por trás do sorriso, os dentes são de tubarão.'
   },
   {
     id: 'caranguejo', nome: 'Caranguejo Guardião', img: 'caranguejo/caranguejo-parado.png', cx: 0.5, cy: 0.33, r: 0.22,
     fundo: 'fundo-caranguejo-base.jpg',
-    historia: 'Numa caverna escondida sob as ondas, um caranguejo ganancioso guarda o maior tesouro dos sete mares. Cada moeda perdida por um navio afundado acaba grudada na sua carapaça. Ele não luta: corre, se esconde e se tranca como um cofre. Encontrá-lo é raro... e quem for rápido sai com os bolsos cheios de ouro.'
+    historia: 'Numa caverna escondida sob as ondas, um caranguejo colossal guarda o ouro de séculos de naufrágios. Cada moeda perdida no fundo do mar acaba presa à sua carapaça. Ele não enfrenta ninguém: foge, se esconde e se fecha como um cofre. Poucos o encontraram, e menos ainda conseguiram arrancar dele uma única moeda.'
   },
   {
     id: 'tubarao', nome: 'Tubarão Acorrentado', img: 'tubarao/tubarao-parado.png', cx: 0.36, cy: 0.42, r: 0.24,
     fundo: 'fundo-tubarao-base.jpg',
-    historia: 'Dizem que ele perdeu o olho na luta contra um navio inteiro, e que as correntes no seu corpo são da âncora que tentou prendê-lo. Não adiantou. Desde então, ele patrulha o cemitério de navios, onde os ossos de quem o enfrentou viraram peixes que nadam para ele. Quando a água fica vermelha... é hora de rezar.'
+    historia: 'Dizem que ele perdeu o olho lutando contra um navio inteiro, e que as correntes em seu corpo são da âncora que tentou prendê-lo. Não bastou. Desde então ele patrulha o cemitério de navios, onde os ossos de quem o enfrentou viraram peixes que lhe obedecem. Quando a água fica vermelha, já é tarde demais.'
   },
   {
     id: 'kraken', nome: 'Kraken', img: 'kraken/kraken-corpo.png', cx: 0.5, cy: 0.33, r: 0.3,
     fundo: 'fundo-kraken-base.jpg',
-    historia: 'No ponto mais fundo do mar, onde a luz do sol nunca chegou, dorme o Kraken. Os marinheiros contam que ele odeia qualquer luz: apaga lanternas, faróis e até as estrelas refletidas na água. Dizem que é preciso arrancar cada um dos seus cinco tentáculos para vencê-lo... e que, enquanto houver um aceso, ainda há esperança.'
+    historia: 'No ponto mais fundo do mar, onde a luz do sol nunca chegou, dorme o Kraken. Há séculos ele guarda o Abismo Sem Fundo e tudo o que foi esquecido lá embaixo. Quem desce até ele precisa enfrentar cinco tentáculos e as conchas gigantes que o protegem. Nenhum navio que o despertou voltou à superfície.'
   },
   {
-    id: 'tartaruga', nome: 'Tartaruga Colossal', fem: true, img: 'tartaruga/tartaruga-parada.png', cx: 0.17, cy: 0.5, r: 0.16,
+    id: 'tartaruga', nome: 'Tartaruga Anciã', fem: true, img: 'tartaruga/tartaruga-parada.png', cx: 0.17, cy: 0.5, r: 0.16,
     fundo: 'fundo-tartaruga-base.jpg',
-    historia: 'Muitos piratas já enterraram tesouros numa ilhazinha com duas palmeiras... e nunca mais acharam o lugar. Não era culpa do mapa: a ilha era o casco de uma tartaruga tão velha que dormiu por cem anos boiando no mar. Quando ela acorda brava, sacode as palmeiras e joga cocos duros como balas de canhão. Dizem que o baú nas costas dela ainda está cheio.'
+    historia: 'Muitos piratas enterraram tesouros numa pequena ilha de duas palmeiras e nunca mais a encontraram. Não era culpa do mapa: a ilha era o casco de uma tartaruga tão antiga que dormiu por séculos à deriva. Quando desperta, sacode as palmeiras e lança cocos duros como balas de canhão. O baú em suas costas nunca foi aberto.'
   },
   {
     id: 'baleia', nome: 'Baleia Branca', fem: true, img: 'baleia/baleia-parada.png', cx: 0.24, cy: 0.52, r: 0.2,
     fundo: 'fundo-baleia-base.jpg',
-    historia: 'Nos mares gelados do norte, os baleeiros contam histórias de uma baleia branca como a neve, com o corpo cheio de cicatrizes e arpões quebrados de quem tentou caçá-la. Nenhum navio conseguiu. Ela some no fundo do mar e volta onde ninguém espera, e o seu esguicho derruba marinheiros do convés. Quando o mar ficar calmo demais... segure firme no leme.'
+    historia: 'Nos mares gelados do norte, os baleeiros falam de uma baleia branca como a neve, coberta de cicatrizes e de arpões quebrados de quem tentou caçá-la. Nenhum navio conseguiu. Ela desaparece nas profundezas e volta onde ninguém espera, e seu esguicho arranca homens do convés. Quando o mar fica calmo demais, ela já está por perto.'
   },
   {
     id: 'enguia', nome: 'Enguia Elétrica', fem: true, img: 'enguia/enguia-apagada.png', cx: 0.13, cy: 0.42, r: 0.15,
     fundo: 'fundo-enguia-base.jpg',
-    historia: 'Os marinheiros juram que algumas tempestades não vêm do céu, vêm do fundo do mar. Lá embaixo vive uma enguia tão carregada que acende a água inteira quando fica brava. Apagada, nada a atinge; acesa, brilha como um farol e fica exposta. Dizem que numa noite ela apagou todas as estrelas para caçar no escuro. Se a água começar a formigar... prepare o canhão.'
+    historia: 'Os marinheiros juram que algumas tempestades não vêm do céu, mas do fundo do mar. Lá embaixo vive uma enguia tão carregada que acende a água inteira quando desperta. Apagada, nada a atinge; acesa, fica exposta. Dizem que numa noite ela apagou todas as estrelas para caçar no escuro. Se a água começar a formigar, prepare o canhão.'
   },
   {
     id: 'musico', nome: 'Músico das Almas', img: 'musico/musico-tocando.png', cx: 0.5, cy: 0.2, r: 0.22,
     fundo: 'fundo-musico-base.jpg',
-    historia: 'Dizem que ele era o melhor violinista dos sete mares, e que tocou tão bonito na noite do naufrágio que nem a morte teve coragem de interromper. Hoje ele toca para as almas dos afogados num palco feito do navio afundado. Cada nota do violino vira um espírito. Quem repete a sua melodia sem errar arranca aplausos até dos mortos... quem desafina passa a eternidade na plateia.'
+    historia: 'Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.'
   },
   {
     id: 'bruxa', nome: 'Bruxa Vodu', fem: true, img: 'bruxa/bruxa-costurando.png', cx: 0.5, cy: 0.24, r: 0.22,
     fundo: 'fundo-bruxa-base.jpg',
-    historia: 'No fundo de um manguezal onde o pântano encontra o mar mora uma bruxa que nenhum pirata ousa enfrentar de frente. Ela não precisa de canhões: basta um fio do seu cabelo, um retalho do seu casaco, e ela costura um boneco com a sua cara. Cada alfinete que ela espeta no boneco, você sente no corpo. Dizem que o único jeito de vencê-la é arrancar os alfinetes antes que ela termine o feitiço.'
+    historia: 'No fundo de um manguezal, onde o pântano encontra o mar, vive uma bruxa que nenhum pirata ousa enfrentar. Ela não precisa de canhões: basta um fio de cabelo ou um retalho de casaco para costurar um boneco com o rosto da vítima. Cada alfinete cravado no boneco é sentido no corpo. Só sobrevive quem arranca os alfinetes antes do fim do feitiço.'
   },
 ];
 // páginas na mesma ordem das ilhas do Modo História (pedido dele 15/12; igual à lista ILHAS do ilhas.js)
@@ -274,7 +274,7 @@ function conqDesenhaAviso() {
 // ======================================================
 let livroPag = 0;              // página (chefe) aberta
 let livroVira = null;          // animação de virar: { de, para, t }
-const LIVRO_VIRA_T = 0.5;
+const LIVRO_VIRA_T = 0.75;
 
 // livro fechado na tela de conquistas
 function conqLivroFechadoRect(P) {
@@ -464,22 +464,18 @@ function conqDesenhaLivro() {
   if (livroVira) {
     livroVira.t += dt;
     const u = Math.min(1, livroVira.t / LIVRO_VIRA_T), e = u * u * (3 - 2 * u);
-    const { de, para } = livroVira;
-    if (para > de) {   // virando para frente
-      livroPaginaEsq(de, G); livroPaginaDir(para, G);
-      if (e < 0.5) livroPaginaVirando(livroPaginaDir, de, G, 1 - e * 2);
-      else livroPaginaVirando(livroPaginaEsq, para, G, e * 2 - 1);
-    } else {           // virando para trás
-      livroPaginaEsq(para, G); livroPaginaDir(de, G);
-      if (e < 0.5) livroPaginaVirando(livroPaginaEsq, de, G, 1 - e * 2);
-      else livroPaginaVirando(livroPaginaDir, para, G, e * 2 - 1);
-    }
+    const { de, para } = livroVira, frente = para > de;
+    const A = frente ? de : para, Z = frente ? para : de;   // A = a página dupla da esquerda do livro, Z = a seguinte
+    // a folha que vira tem a página da direita de A de um lado e a da esquerda de Z do outro (folha.js)
+    if (!livroVira.fotos) livroVira.fotos = [folhaFoto(0, G.dir, () => livroPaginaDir(A, G)), folhaFoto(1, G.esq, () => livroPaginaEsq(Z, G))];
+    livroPaginaEsq(A, G); livroPaginaDir(Z, G);
+    folhaVira(G.dir, frente ? e : 1 - e, livroVira.fotos[0], livroVira.fotos[1]);
     if (u >= 1) { livroPag = para; livroVira = null; }
   } else {
     livroPaginaEsq(livroPag, G); livroPaginaDir(livroPag, G);
   }
-  // lombada
-  ctx.fillStyle = 'rgba(20,10,4,0.6)'; ctx.fillRect(G.gx - 1.5, G.S.y, 3, G.S.h);
+  // lombada (some enquanto a folha passa por cima)
+  if (!livroVira) { ctx.fillStyle = 'rgba(20,10,4,0.6)'; ctx.fillRect(G.gx - 1.5, G.S.y, 3, G.S.h); }
 
   // setas e fechar
   const alvo = livroVira ? livroVira.para : livroPag;

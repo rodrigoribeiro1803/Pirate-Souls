@@ -1,10 +1,10 @@
 // ============================================================
 // TAVERNA (loja) - tela cheia, aberta pela ilha da Taverna no mapa
-//   prateleira de cima  -> navio na garrafa  -> Navios
-//   prateleira do meio  -> chapéu de capitão -> Capitães
-//   prateleira de baixo -> 3 runs            -> Runs
-//   o polvo taverneiro fica atrás do balcão, à esquerda
-//   setas dos lados da placa levam às salas vizinhas: Mascotes (esquerda) e Arsenal (direita)
+//   5 lojas lado a lado:  Mascotes ⟵ Alfaiataria ⟵ Taverna ⟶ Arsenal ⟶ Estaleiro
+//   Taverna (meio): o polvo vende só os runs (as 4 garrafas nas prateleiras + a misteriosa embaixo)
+//   Alfaiataria: roupas do Jasper   Estaleiro: navios   Mascotes: bichos   Arsenal: armas
+//   setas dos lados da placa e o deslize do dedo levam à loja vizinha (dão a volta);
+//   a fileira de bolinhas embaixo da placa pula direto para qualquer loja
 // Imagens em assets/images/taverna/   (carregue ANTES do game.js, depois do rum.js)
 // ============================================================
 
@@ -12,30 +12,19 @@ const TAV_W = 756, TAV_H = 1344;       // tamanho da imagem de fundo
 // posições em pixels do fundo (756x1344)
 const TAV = {
     // os itens ficam em zigue-zague (direita, meio, direita) para a placa de um não encostar no item de baixo
-    navio:   { x: 530, y: 400, w: 150 },             // em cima da prateleira de cima (y = tampo da prateleira)
-    chapeu:  { x: 392, y: 540, w: 136 },             // prateleira do meio (à direita do balão de fala do polvo)
-    runs:    { x: 520, y: 682, h: 104 },             // prateleira de baixo (garrafa misteriosa)
+    // garrafas de rum expostas (cada uma abriria o livro na sua página). Pedido dele: nenhuma exposta, só a misteriosa.
+    rums:    [],
+    runs:    { x: 413, y: 540, h: 112 },             // garrafa misteriosa no meio da prateleira do meio (abre o livro de todos os runs)
     polvo:   { x: 285, y: 790, w: 320 },
     placa:   { x: 400, y: 905 },             // placa "Taverna" na frente do balcão             // y = linha do balcão (o polvo some atrás dela)
-    lampiao: { x: 378, y: 205 },
-    velas:   [[45, 505], [715, 505]]
+    lampiao: { x: 376, y: 215 },
+    velas:   [[44, 518], [716, 518]]
 };
 // enfeites das prateleiras (só decoração, não estão à venda). x = meio do enfeite, y = tampo da prateleira, w = largura.
 // sombras: uma para cada parte que encosta no tampo, em frações da imagem (x, y = centro; rx = meia largura).
 // Todas usam o mesmo desenho (contato escuro + sombra suave), puxadas para longe do lampião.
 // Cada um só aparece se o arquivo existir em assets/images/taverna/.
-const TAV_ENFEITES = [
-    { img: 'enfeite-luneta.png',   x: 292, y: 400, w: 126,    // prateleira de cima (à esquerda do navio)
-      sombras: [{ x: 0.45, y: 0.96, rx: 0.29 }] },
-    { img: 'enfeite-garrafas.png', x: 400, y: 400, w: 74,
-      sombras: [{ x: 0.24, y: 0.99, rx: 0.2 }, { x: 0.53, y: 0.89, rx: 0.07 }, { x: 0.79, y: 0.98, rx: 0.18 }] },
-    { img: 'enfeite-moedas.png',   x: 264, y: 540, w: 92,     // prateleira do meio, à esquerda do chapéu (o balão do polvo passa por cima quando ele fala)
-      sombras: [{ x: 0.2, y: 0.92, rx: 0.2 }, { x: 0.51, y: 0.96, rx: 0.1 }, { x: 0.62, y: 0.86, rx: 0.06 }, { x: 0.72, y: 1, rx: 0.12 }, { x: 0.9, y: 0.91, rx: 0.1 }] },
-    { img: 'enfeite-bussola.png',  x: 562, y: 540, w: 104,    // prateleira do meio (à direita do chapéu; à esquerda fica o balão do polvo)
-      sombras: [{ x: 0.48, y: 0.87, rx: 0.45 }, { x: 0.64, y: 0.99, rx: 0.12 }] },
-    { img: 'enfeite-dados.png',    x: 548, y: 799, w: 124,    // em cima do balcão, à direita do polvo
-      sombras: [{ x: 0.33, y: 0.84, rx: 0.2 }, { x: 0.47, y: 0.89, rx: 0.06 }, { x: 0.6, y: 0.99, rx: 0.09 }, { x: 0.82, y: 0.9, rx: 0.14 }] }
-];
+const TAV_ENFEITES = [];   // 16-12: luneta, garrafas, moedas, bússola, barril e dados agora vêm desenhados no fundo novo
 const TAV_NAO_VENDE = 'Isso aí não está à venda!';
 const TAV_FALAS = [
     'Bem-vindo, capitão!',
@@ -43,14 +32,12 @@ const TAV_FALAS = [
     'Meu primo Kraken? Nem me fale dele...',
     'Oito braços e nenhum pra me ajudar a limpar!',
     'Pague com ouro, capitão. Fiado só amanhã!',
-    'Esse navio na garrafa? Montei com um tentáculo só!',
     'Tinta de polvo não é rum, capitão. Já tentaram.',
     'Esse barril aí? Não pergunte o que tem dentro.',
     'A Sereia canta bonito, mas não paga a conta.',
     'Lavo oito canecas de uma vez. Recorde da casa!',
     'Volte vivo, capitão. Morto não compra nada!',
     'O Capitão Fantasma deixou gorjeta... em moedas fantasmas.',
-    'Esse chapéu já viu mais tempestade que o mar.',
     'Um gole de rum e até o Kraken fica simpático.',
     'Não tenho ossos, mas tenho bom gosto!',
     'Cuidado com a Tartaruga. Ancorei nela achando que era ilha!',
@@ -58,13 +45,19 @@ const TAV_FALAS = [
     'O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!',
     'A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!',
     'O mar está agitado hoje. Bom dia para gastar ouro!',
-    'Garçom, cozinheiro e caixa. Ainda sobram cinco braços!'
+    'Garçom, cozinheiro e caixa. Ainda sobram cinco braços!',
+    'Roupas novas ficam na Alfaiataria, logo à esquerda.',
+    'Procurando um navio? O Estaleiro fica depois do Arsenal.'
 ];
 
 // salas vizinhas (deslizam para o lado). Cada uma só abre se o fundo existir em assets/images/taverna/.
 // vendedor: x = meio, y = linha dos pés, h = altura (pixels do fundo); falas[0] é a saudação ao entrar na sala.
+// icone = imagem (em assets/images/) da bolinha da loja na fileira embaixo da placa; amb = som ambiente da sala (assets/audio/ambiente-<amb>.mp3)
+// prov = fundo provisório enquanto a arte da sala não chega (outro fundo com filtro de cor)
+const TAV_ORDEM = [-2, -1, 0, 1, 2];   // da esquerda para a direita
+const TAV_ICONE_TAVERNA = 'taverna/rum-misterio.png';
 const TAV_SALAS = {
-    '-1': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg',
+    '-2': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg', icone: 'barco/gaivota-1.png', amb: 'mascotes',
             alvos: [{ cat: 'mascotes', placa: 'Bichos', img: 'mascotes-gaiola.png', x: 285, y: 374, w: 147, base: 0, balanca: 0.025,
                       frente: { img: 'mascotes-gancho.png', x: 264, y: 367 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
             enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 434, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
@@ -78,7 +71,18 @@ const TAV_SALAS = {
                 'Já tentei vender o polvo. Ele não aceitou.',
                 'Cuidado com o macaco! ...Ah não, o macaco sou eu.'
             ] } },
-    '1':  { nome: 'Arsenal',  fundo: 'arsenal-fundo.jpg',
+    '-1': { nome: 'Alfaiataria', fundo: 'alfaiataria-fundo.jpg', icone: 'taverna/prateleira-chapeu.png', amb: 'alfaiataria',
+            prov: { fundo: 'mascotes-fundo.jpg', filtro: 'hue-rotate(-25deg) saturate(0.75) brightness(0.9)' },
+            alvos: [{ cat: 'capitaes', placa: 'Roupas', zona: { x: 452, y: 535, w: 150, h: 260 } }],   // manequim com o casaco (já desenhado no fundo)
+            vendedor: { parado: 'garca-parada.png', acenando: 'garca-acenando.png', som: 'garcaFala', x: 298, y: 915, h: 440, falas: [
+                'Bem-vindo à Alfaiataria. Cada roupa aqui foi costurada para o mar.',
+                'Um bom casaco aguenta sal, vento e pólvora.',
+                'Tiro as medidas com os olhos. Nunca errei um ponto.',
+                'A roupa certa muda o jeito que a tripulação te olha.',
+                'Linha encerada não arrebenta na tempestade.',
+                'Tecidos novos chegam com os navios mercantes.'
+            ] } },
+    '1':  { nome: 'Arsenal',  fundo: 'arsenal-fundo.jpg', icone: 'taverna/arsenal-bacamarte.png', amb: 'arsenal',
             // itens à venda da sala: x = meio, y = onde a imagem apoia (base = fração da altura da imagem que fica nesse y), w = largura, rot = inclinação (rad)
             // zona = retângulo de algo que já está desenhado no fundo (pixels do fundo); placa = plaquinha embaixo (opcional)
             alvos: [
@@ -94,16 +98,38 @@ const TAV_SALAS = {
                 'Armas novas chegando. Volte logo, capitão!',
                 'Cuidado com o barril da esquerda. Ou da direita. Esqueci qual.',
                 'O polvo vende rum. Eu vendo o que faz o rum valer a pena.'
+            ] } },
+    '2':  { nome: 'Estaleiro', fundo: 'estaleiro-fundo.jpg', icone: 'taverna/prateleira-navio.png', amb: 'estaleiro',
+            centroX: 330,   // a maquete fica bem à esquerda: a câmera puxa para lá
+            prov: { fundo: 'arsenal-fundo.jpg', filtro: 'hue-rotate(20deg) saturate(0.7) brightness(0.88)' },
+            alvos: [{ cat: 'navios', placa: 'Navios', zona: { x: 95, y: 595, w: 185, h: 190 } }],   // maquete do navio na bancada (já desenhada no fundo)
+            vendedor: { parado: 'castor-parado.png', acenando: 'castor-acenando.png', som: 'castorFala', x: 450, y: 915, h: 345, falas: [
+                'Bem-vindo ao Estaleiro. Aqui nasce todo navio que vale a pena.',
+                'Madeira boa se escolhe pelo som da batida.',
+                'Cada casco que sai daqui foi calafetado à mão.',
+                'Um navio é tão forte quanto a sua quilha.',
+                'Escolha com calma. Um bom navio leva você até o fim do mapa.',
+                'Tenho plantas de navios de todos os mares.'
             ] } }
 };
 const tavImgs = {};
-for (const n of ['taverna-fundo.jpg', 'mascotes-fundo.jpg', 'arsenal-fundo.jpg', 'prateleira-navio.png', 'prateleira-chapeu.png', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png']) {
+for (const n of ['taverna-fundo.jpg', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png']) {
     tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n;
 }
 for (const k in TAV_SALAS) {
-    const v = TAV_SALAS[k].vendedor, nomes = (v ? [v.parado, v.acenando] : []).concat(...(TAV_SALAS[k].alvos || []).map(a => [a.img].concat(a.frente ? [a.frente.img] : [])), (TAV_SALAS[k].enfeites || []).map(e => e.img));
-    for (const n of nomes) { tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n; }
+    const S = TAV_SALAS[k], v = S.vendedor, nomes = [S.fundo].concat(S.prov ? [S.prov.fundo] : [], v ? [v.parado, v.acenando] : [], ...(S.alvos || []).map(a => (a.img ? [a.img] : []).concat(a.frente ? [a.frente.img] : [])), (S.enfeites || []).map(e => e.img));
+    for (const n of nomes) if (!tavImgs[n]) { tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n; }
 }
+// bolinhas da fileira embaixo da placa (uma por loja)
+// ícone próprio da loja: assets/images/taverna/icones/loja-<nome>.png (enquanto não existe, usa a imagem de um item)
+const TAV_ICONE_PROPRIO = { '-2': 'mascotes', '-1': 'alfaiataria', '0': 'taverna', '1': 'arsenal', '2': 'estaleiro' };
+const tavIcoImgs = {};
+for (const s of TAV_ORDEM) for (const f of [tavIcone(s), 'taverna/icones/loja-' + TAV_ICONE_PROPRIO[s] + '.png'])
+    if (!tavIcoImgs[f]) { tavIcoImgs[f] = new Image(); tavIcoImgs[f].src = 'assets/images/' + f; }
+function tavIconeImg(s) { const p = tavIcoImgs['taverna/icones/loja-' + TAV_ICONE_PROPRIO[s] + '.png']; return tavOk(p) ? p : tavIcoImgs[tavIcone(s)]; }
+function tavIcone(s) { return s === 0 ? TAV_ICONE_TAVERNA : TAV_SALAS[s].icone; }
+// som ambiente da sala aberta (game.js): sem o arquivo da sala, fica o da taverna
+function tavAmbiente() { const S = TAV_SALAS[tavSala]; return S && S.amb ? [S.amb, 'taverna'] : 'taverna'; }
 for (const e of TAV_ENFEITES) { e.im = new Image(); e.im.src = 'assets/images/taverna/' + e.img; }
 const tavOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -138,12 +164,12 @@ function tavEnfeiteRect(e) {
     return { x: q.x - w / 2, y: q.y - h + 10 * q.k, w: w, h: h, k: q.k };   // afunda um pouco no tampo
 }
 
-let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs' | 'armas'
+let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs' | 'armas' | 'mascotes'
 let tavFala = TAV_FALAS[0], tavFalaT = 0, tavAceno = 0;   // tavAceno: tempo do aceno (só quando você aperta para comprar)
 let tavAviso = null;               // { txt, t } mensagem rápida (comprou / sem ouro)
 let tavUltimoT = null;
 let tavFalaSala = 0;                 // de que sala é quem está falando (o balão só aparece nela)
-let tavSala = 0, tavDesliza = null;    // sala aberta (-1 mascotes, 0 taverna, 1 arsenal) e animação { de, para, dir, t }
+let tavSala = 0, tavDesliza = null;    // sala aberta (-2 mascotes, -1 alfaiataria, 0 taverna, 1 arsenal, 2 estaleiro) e animação { de, para, dir, t }
 const TAV_DESLIZA_T = 0.62;          // duração da troca de sala (s)
 const TAV_PARALLAX = 1.3;            // vendedores e itens andam 30% mais que o fundo (profundidade)
 const TAV_MOLA = 1.1;                // quanto passa do ponto no fim e volta (0 = sem mola)
@@ -163,7 +189,7 @@ const TAV_FALAS_CHEFE = {
     tubarao: 'Venceu o Tubarão? Os peixes da casa agradecem!',
     kraken: 'Venceu o Kraken?! Não conte pro resto da família...',
     baleia: 'Venceu a Baleia Branca? Essa história vale uma rodada!',
-    tartaruga: 'Venceu a Tartaruga Colossal? E eu achando que era só uma ilha!',
+    tartaruga: 'Venceu a Tartaruga Anciã? E eu achando que era só uma ilha!',
     enguia: 'Venceu a Enguia Elétrica? Meus oito braços ainda estão arrepiados!',
     musico: 'Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!',
     bruxa: 'Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...'
@@ -188,10 +214,12 @@ function tavAbre() { tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = n
 
 const TAV_ZOOM = 1.25;                  // aproxima um pouco (corta parte do chão)
 const TAV_CENTRO = { x: 400, y: 560 };  // ponto do fundo que fica no meio da tela
+let tavCentroX = TAV_CENTRO.x;           // cada sala pode olhar um pouco mais para um lado (centroX em TAV_SALAS)
+function tavCamera(s) { tavCentroX = (TAV_SALAS[s] && TAV_SALAS[s].centroX) || TAV_CENTRO.x; }
 function tavTx(px, py) {
     const sc = Math.max(W / TAV_W, H / TAV_H) * TAV_ZOOM;
     // não deixa aparecer a borda da imagem
-    let cx = TAV_CENTRO.x, cy = TAV_CENTRO.y;
+    let cx = tavCentroX, cy = TAV_CENTRO.y;
     const mx = W / 2 / sc, my = H / 2 / sc;
     cx = Math.max(mx, Math.min(TAV_W - mx, cx)); cy = Math.max(my, Math.min(TAV_H - my, cy));
     return { x: W / 2 + (px - cx) * sc, y: H / 2 + (py - cy) * sc, k: sc };
@@ -233,12 +261,14 @@ function tavLuz(x, y, r, a) {
 
 // retângulos tocáveis de cada prateleira (na tela)
 function tavAlvos() {
-    const n = tavTx(TAV.navio.x, TAV.navio.y), c = tavTx(TAV.chapeu.x, TAV.chapeu.y), r = tavTx(TAV.runs.x, TAV.runs.y);
-    const nw = TAV.navio.w * n.k, cw = TAV.chapeu.w * c.k, rw = 110 * r.k;
+    const r = tavTx(TAV.runs.x, TAV.runs.y), rw = 110 * r.k;
     return {
-        navios:   { x: n.x - nw / 2, y: n.y - nw * 0.85, w: nw, h: nw * 0.9 },
-        capitaes: { x: c.x - cw / 2, y: c.y - cw * 0.9, w: cw, h: cw * 0.95 },
-        runs:     { x: r.x - rw / 2, y: r.y - TAV.runs.h * r.k - 6, w: rw, h: TAV.runs.h * r.k + 10 }
+        rums: TAV.rums.map(g => {                  // cada garrafa (largura pela proporção da imagem; sem imagem, 0,55 da altura)
+            const q = tavTx(g.x, g.y), im = rumImgs[g.t], h = g.h * q.k;
+            const w = h * (tavOk(im) ? im.naturalWidth / im.naturalHeight : 0.55);
+            return { t: g.t, x: q.x - w / 2, y: q.y - h - 4, w: w, h: h + 8, pe: q, ih: h };
+        }),
+        runs: { x: r.x - rw / 2, y: r.y - TAV.runs.h * r.k - 6, w: rw, h: TAV.runs.h * r.k + 10 }
     };
 }
 
@@ -256,8 +286,10 @@ function tavDesenha() {
         tavFundoOff = off; tavFrenteOff = off * TAV_PARALLAX;
         ctx.save(); ctx.translate(tavFrenteOff, 0);
         if (slot) { ctx.beginPath(); ctx.rect(slot[0] - tavFrenteOff, -10, slot[1] - slot[0], H + 20); ctx.clip(); }   // cada sala só aparece do lado dela da viga
+        tavCamera(s);
         if (s === 0) tavCenaTaverna(); else tavCenaSala(s);
         ctx.restore();
+        tavCamera(tavSala);
         tavFundoOff = tavFrenteOff = 0;
     };
     if (tavDesliza) {
@@ -274,9 +306,10 @@ function tavDesenha() {
     } else cena(tavSala, 0, null);
     if (!tavSub && !tavDesliza) tavDesenhaSetas();
 
-    // ouro do jogador + botão de voltar
+    // ouro do jogador + botão de voltar + bolinhas das lojas
     tavOuro();
     uiBotaoFechar(W - 34, 40, 20);
+    if (!tavSub) tavDesenhaIcones();
 
     if (tavSub) tavDesenhaSub();
     if (tavAviso) {
@@ -288,11 +321,13 @@ function tavDesenha() {
 
 // fundo de uma sala + luz do lampião (as três salas têm o lampião no mesmo lugar)
 const tavFlicker = s => 0.75 + 0.25 * Math.sin(clock * 9 + s) * Math.sin(clock * 5.3 + s * 2);
-function tavFundo(nome) {
-    const bg = tavImgs[nome];
+function tavFundo(nome, prov) {
+    const bg = tavImgs[nome], pv = prov && tavImgs[prov.fundo];
     tavNoFundo(() => {
         ctx.save();
-        if (tavOk(bg)) { const o = tavTx(0, 0); ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k); }
+        const o = tavTx(0, 0);
+        if (tavOk(bg)) ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k);
+        else if (tavOk(pv)) desenhaFiltrada(pv, prov.filtro, o.x, o.y, TAV_W * o.k, TAV_H * o.k);   // arte da sala ainda não chegou
         const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * tavFlicker(0));
         ctx.restore();
     });
@@ -304,7 +339,7 @@ function tavPlaquinha(txt, r) {
 }
 // placa grande com o nome da sala (na frente do balcão)
 function tavPlacaSala(txt) {
-    const q = tavTx(TAV.placa.x, TAV.placa.y);
+    const q = tavTx(tavCentroX, TAV.placa.y);   // placa sempre no meio da tela
     if (typeof mapaPlaca === 'function') { ctx.save(); ctx.translate(q.x, q.y); const s = Math.min(1.3, W / 330); ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); }
 }
 // retângulo do vendedor da sala na tela (null se não tem ou a imagem não existe)
@@ -399,7 +434,7 @@ function tavSalaEnfeiteRect(e) {
 }
 // salas vizinhas: fundo + itens à venda (com placa) + vendedor
 function tavCenaSala(s) {
-    tavFundo(TAV_SALAS[s].fundo);
+    tavFundo(TAV_SALAS[s].fundo, TAV_SALAS[s].prov);
     (TAV_SALAS[s].alvos || []).forEach((a, i) => {
         const R = tavSalaAlvoRect(a); if (!R) return;
         if (R.zona) {                                           // já está no fundo: só o brilhinho e a placa
@@ -440,16 +475,17 @@ function tavCenaSala(s) {
     tavPlacaSala(TAV_SALAS[s].nome);
     if (r && tavFalaT > 0 && tavFalaSala === s) tavBalao(tavFala, r.pe.x + r.w * 0.15, r.y + r.h * 0.13, Math.min(1, tavFalaT * 3));
 }
-function tavSalaOk(s) { return s === 0 || (!!TAV_SALAS[s] && tavOk(tavImgs[TAV_SALAS[s].fundo])); }
-// as setas dão a volta: depois do Arsenal vem Mascotes de novo (e vice-versa)
+function tavSalaOk(s) { const S = TAV_SALAS[s]; return s === 0 || (!!S && (tavOk(tavImgs[S.fundo]) || (!!S.prov && tavOk(tavImgs[S.prov.fundo])))); }
+// as setas dão a volta: depois do Estaleiro vem Mascotes de novo (e vice-versa)
 function tavProxSala(dir) {
-    const lista = [-1, 0, 1].filter(tavSalaOk);
+    const lista = TAV_ORDEM.filter(tavSalaOk);
     return lista[(lista.indexOf(tavSala) + dir + lista.length) % lista.length];
 }
-function tavIrSala(dir) {
-    if (tavDesliza || tavSub) return;
-    const para = tavProxSala(dir);
-    if (para === tavSala) return;
+function tavIrSala(dir) { tavIrPara(tavProxSala(dir), dir); }
+// vai direto para uma loja (dir = de que lado ela entra; sem dir, pelo lado em que ela fica)
+function tavIrPara(para, dir) {
+    if (tavDesliza || tavSub || para === tavSala || !tavSalaOk(para)) return;
+    dir = dir || Math.sign(para - tavSala);
     tavDesliza = { de: tavSala, para: para, dir: dir, t: 0 };
     tavSala = para; tavFalaT = 0;
     const v = TAV_SALAS[para] && TAV_SALAS[para].vendedor;
@@ -458,7 +494,7 @@ function tavIrSala(dir) {
 }
 // setas dos lados da placa
 function tavSetas() {
-    const q = tavTx(TAV.placa.x, TAV.placa.y), s = Math.min(1.3, W / 330), d = Math.min(W / 2 - 30, 125 * s);
+    const q = tavTx(tavCentroX, TAV.placa.y), s = Math.min(1.3, W / 330), d = Math.min(W / 2 - 30, 125 * s);
     return { esq: { x: q.x - d, y: q.y + 2, r: 22 }, dir: { x: q.x + d, y: q.y + 2, r: 22 } };
 }
 function tavDesenhaSetas() {
@@ -471,6 +507,36 @@ function tavDesenhaSetas() {
         ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         ctx.beginPath(); ctx.moveTo(bx + dir * 9, b.y); ctx.lineTo(bx - dir * 6, b.y - 9); ctx.lineTo(bx - dir * 6, b.y + 9); ctx.closePath();
         ctx.stroke(); ctx.fill(); ctx.restore();
+    }
+}
+
+// fileira de bolinhas embaixo da placa: uma por loja, a aberta maior e com aro dourado
+function tavIconesGeom() {
+    const lista = TAV_ORDEM.filter(tavSalaOk);
+    const r = Math.max(17, Math.min(23, W / 19)), passo = r * 2.55;
+    const y = Math.min(H - r - 18, tavTx(TAV.placa.x, TAV.placa.y).y + Math.min(1.3, W / 330) * 44 + r + 14);   // no chão, embaixo da placa (perto do dedão)
+    const x0 = W / 2 - passo * (lista.length - 1) / 2;
+    return lista.map((s, i) => ({ s: s, x: x0 + passo * i, y: y, r: r }));
+}
+function tavDesenhaIcones() {
+    const alvo = tavDesliza ? tavDesliza.para : tavSala;
+    for (const b of tavIconesGeom()) {
+        const ativo = b.s === alvo, r = b.r * (ativo ? 1.18 : 1);
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 3, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ativo ? '#F6EBC8' : '#D9C49A'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+        const im = tavIconeImg(b.s);
+        if (tavOk(im)) {
+            ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, r - 2.5, 0, Math.PI * 2); ctx.clip();
+            const k = (r * 1.7) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+            if (!ativo) ctx.globalAlpha = 0.72;
+            ctx.drawImage(im, b.x - w / 2, b.y - h / 2, w, h);
+            ctx.restore();
+        }
+        ctx.lineWidth = ativo ? 3.5 : 2.5; ctx.strokeStyle = ativo ? '#E0B341' : '#2a1a10';
+        ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.stroke();
+        if (ativo) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(b.x, b.y, r + 2.2, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.restore();
     }
 }
 
@@ -496,12 +562,14 @@ function tavCenaTaverna() {
         }
     }
     for (const e of TAV_ENFEITES) { const r = tavEnfeiteRect(e); if (r) desenhaFiltrada(e.im, 'sepia(0.3) brightness(0.8) saturate(1.1)', r.x, r.y, r.w, r.h); }   // tom quente da luz da taverna
-    // navio na garrafa
-    { const n = tavTx(TAV.navio.x, TAV.navio.y), im = tavImgs['prateleira-navio.png'];
-      if (tavOk(im)) { const w = TAV.navio.w * n.k, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, n.x - w / 2, n.y - h + 4 * n.k, w, h); } }
-    // chapéu
-    { const c = tavTx(TAV.chapeu.x, TAV.chapeu.y), im = tavImgs['prateleira-chapeu.png'];
-      if (tavOk(im)) { const w = TAV.chapeu.w * c.k, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, c.x - w / 2, c.y - h + 6 * c.k, w, h); } }
+    // garrafas de rum à venda nas prateleiras (cada uma abre o livro na página dela)
+    A.rums.forEach((g, i) => {
+        tavSombra(g.pe.x + 3 * g.pe.k, g.pe.y - g.pe.k, g.w * 0.42, 4.5 * g.pe.k, 0.45);   // sombra no tampo
+        tavLuz(g.pe.x, g.pe.y - g.ih * 0.5, g.ih * 0.55, 0.06 + 0.03 * Math.sin(clock * 2 + i));
+        const im = rumImgs[g.t];
+        if (tavOk(im)) ctx.drawImage(im, g.x, g.pe.y + 2 * g.pe.k - g.ih, g.w, g.ih);
+        else rumDesenhaGarrafa(g.t, g.pe.x, g.pe.y + 2 * g.pe.k, g.ih, false);
+    });
     // runs: garrafa misteriosa (coringa) representando todos os runs
     { const r = tavTx(TAV.runs.x, TAV.runs.y), h = TAV.runs.h * r.k, im = tavImgs['rum-misterio.png'];
       if (tavOk(im)) {
@@ -509,10 +577,10 @@ function tavCenaTaverna() {
           tavLuz(r.x, r.y - h * 0.5, h * 0.6, 0.08 + 0.03 * Math.sin(clock * 2));   // leve brilho mágico
           ctx.drawImage(im, r.x - w / 2, r.y + 2 * r.k - h, w, h);
       } else rumDesenhaGarrafa('ouro', r.x, r.y + 2 * r.k, h, false); }
-    brilho(A.navios, 0); brilho(A.capitaes, 0.33); brilho(A.runs, 0.66);
+    A.rums.forEach((g, i) => brilho(g, i * 0.21)); brilho(A.runs, 0.9);
 
-    // placas das prateleiras
-    tavPlaquinha('Navios', A.navios); tavPlaquinha('Capitães', A.capitaes); tavPlaquinha('Runs', A.runs);
+    // placa da prateleira de baixo
+    tavPlaquinha('Runs', A.runs);
 
     // polvo taverneiro (fica respirando; acena quando você aperta para comprar)
     { const p = tavTx(TAV.polvo.x, TAV.polvo.y);
@@ -523,7 +591,7 @@ function tavCenaTaverna() {
           ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, resp);
           ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
           tavPoeira();   // na frente das prateleiras e do polvo, atrás do balão
-          if (tavFalaT > 0 && tavFalaSala === 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3), tavTx(TAV.chapeu.x - TAV.chapeu.w * 0.5, 0).x - 6);
+          if (tavFalaT > 0 && tavFalaSala === 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3), A.runs.x - 6);
       } }
 
     // placa do balcão
@@ -569,9 +637,9 @@ const TAV_CATALOGO = {
     navios: { titulo: 'Navios', itens: Object.keys(NAVIOS).map(id => ({   // (conves.js)
         id: id, navio: id, nome: NAVIOS[id].nome, preco: NAVIOS[id].preco, texto: NAVIOS[id].texto,
         img: id === 'classico' ? 'taverna/prateleira-navio.png' : null })) },
-    capitaes: { titulo: 'Capitães', itens: Object.keys(CAPITAES).map(id => ({   // capitães em conves.js
+    capitaes: { titulo: 'Roupas', itens: Object.keys(CAPITAES).map(id => ({   // roupas do Jasper em conves.js
         id: id, capitao: id, nome: CAPITAES[id].nome, preco: CAPITAES[id].preco, texto: CAPITAES[id].texto,
-        img: CAPITAES[id].retrato || 'capitao/' + id + '/retrato.png' })) },
+        img: CAPITAES[id].retrato || 'capitao/roupas/' + id + '/retrato.png' })) },
     mascotes: { titulo: 'Mascotes', itens: Object.keys(MASCOTES).map(id => ({
         id: id, mascote: id, nome: MASCOTES[id].nome, preco: MASCOTES[id].preco, img: 'barco/' + id + '-1.png', texto: MASCOTES[id].texto })) },
     armas: { titulo: 'Armas', itens: [
@@ -607,7 +675,7 @@ function tavTem(cat, id) { return id === 'classico' || id === 'gaivota' || !!tav
 function tavSalvaDono() { try { localStorage.setItem('pirateLoja', JSON.stringify(tavDono)); } catch (e) { } }
 
 let tavPag = 0, tavVira = null;     // página aberta e animação de virar { de, para, t }
-const TAV_VIRA_T = 0.42;
+const TAV_VIRA_T = 0.6;
 
 function tavLivroGeom() {
     const bw = Math.min(W * 0.88, 400);
@@ -629,8 +697,8 @@ function tavBotaoEstado(cat, it) {
     if (it.emBreve) return { txt: 'Em breve', pode: false, feito: false };
     if (it.mascote && !mascoteOk(it.mascote)) return { txt: 'Em breve', pode: false, feito: false };   // mascote sem as imagens ainda
     if (it.navio && !navioOk(it.navio)) return { txt: 'Em breve', pode: false, feito: false };         // navio sem as imagens ainda
-    if (it.capitao && !capitaoOk(it.capitao)) return { txt: 'Em breve', pode: false, feito: false };   // capitão sem os quadros ainda
-    if (it.capitao && tavTem(cat, it.id)) return capitaoAtual() === it.capitao ? { txt: 'No comando', pode: false, feito: true } : { txt: 'Comandar', pode: true, feito: false };   // um capitão por vez
+    if (it.capitao && !capitaoOk(it.capitao)) return { txt: 'Em breve', pode: false, feito: false };   // roupa sem os quadros ainda
+    if (it.capitao && tavTem(cat, it.id)) return capitaoAtual() === it.capitao ? { txt: 'Vestindo', pode: false, feito: true } : { txt: 'Vestir', pode: true, feito: false };   // uma roupa por vez
     if (it.navio && tavTem(cat, it.id)) return navioAtual() === it.navio ? { txt: 'Navegando', pode: false, feito: true } : { txt: 'Navegar', pode: true, feito: false };   // um navio por vez
     if (it.mascote && tavTem(cat, it.id)) return mascoteEquip === it.mascote ? { txt: 'No navio', pode: false, feito: true } : { txt: 'Levar', pode: true, feito: false };   // mascotes: um no navio por vez
     if (it.arma && tavTem(cat, it.id)) return armaEquip === it.arma ? { txt: 'Equipado', pode: false, feito: true } : { txt: 'Equipar', pode: true, feito: false };   // armas: uma equipada por vez
@@ -781,13 +849,11 @@ function tavDesenhaSub() {
     if (tavVira) {
         tavVira.t += dt;
         const u = Math.min(1, tavVira.t / TAV_VIRA_T), e = u * u * (3 - 2 * u);
-        const antes = e < 0.5, i = antes ? tavVira.de : tavVira.para, k = antes ? 1 - e * 2 : e * 2 - 1;
-        ctx.save();
-        const ax = G.P.x;                          // vira presa na lombada (esquerda)
-        ctx.translate(ax, 0); ctx.scale(Math.max(0.001, k), 1); ctx.translate(-ax, 0);
-        tavPagina(cat, i, G);
-        ctx.fillStyle = 'rgba(20,10,4,' + (0.4 * (1 - k)) + ')'; ctx.fillRect(G.P.x, G.P.y, G.P.w, G.P.h);
-        ctx.restore();
+        // a folha de cima se curva e passa por cima da lombada (folha.js); para trás, a mesma coisa ao contrário
+        const frente = tavVira.para > tavVira.de, A = frente ? tavVira.de : tavVira.para, Z = frente ? tavVira.para : tavVira.de;
+        if (!tavVira.foto) tavVira.foto = folhaFoto(0, G.P, () => tavPagina(cat, A, G));
+        tavPagina(cat, Z, G);
+        folhaVira(G.P, frente ? e : 1 - e, tavVira.foto, null, { some: true });
         if (u >= 1) { tavPag = tavVira.para; tavVira = null; }
     } else tavPagina(cat, tavPag, G);
 
@@ -816,7 +882,7 @@ function tavCompra(cat, it) {
     if (it.emBreve || E.feito || E.txt === 'Em breve') { sfx('erro'); return; }
     if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); tavAvisa(it.nome + ' equipado!', '#F2C14E'); return; }   // já é sua: só equipa
     if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); tavAvisa(it.nome + ' vai no navio!', '#F2C14E'); return; }
-    if (it.capitao && tavTem(cat, it.id)) { capitaoEquipa(it.capitao); sfx('toque'); tavAvisa(it.nome + ' assumiu o comando!', '#F2C14E'); return; }
+    if (it.capitao && tavTem(cat, it.id)) { capitaoEquipa(it.capitao); sfx('toque'); tavAvisa('Jasper trocou de roupa!', '#F2C14E'); return; }
     if (it.navio && tavTem(cat, it.id)) { navioEquipa(it.navio); sfx('toque'); tavAvisa('Agora você navega no ' + it.nome + '!', '#F2C14E'); return; }
     if (wallet < it.preco) {
         sfx('erro'); tavAvisa('Ouro insuficiente', '#E25B4A'); tavDiz('Sem ouro, sem negócio, capitão!', true); return;
@@ -843,6 +909,7 @@ function tavAvisa(txt, cor) { tavAviso = { txt: txt, t: 0, cor: cor }; }
 
 // ---------- toques ----------
 function tavTap(x, y) {
+    tavCamera(tavSala);
     if (tavSub) {
         const G = tavLivroGeom(), B = G.B;
         if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { tavSub = null; sfx('toque'); return; }
@@ -854,6 +921,7 @@ function tavTap(x, y) {
     }
     if (Math.hypot(x - (W - 34), y - 40) < 30) { trocaTela('menu', 'iris', null, { focoNovo: focoIlha('shop') }); sfx('toque'); sfx('portaTavernaFecha'); return; }   // bolinha abre de volta na ilha da Taverna (transicao.js)
     if (tavDesliza) return;
+    for (const b of tavIconesGeom()) if (Math.hypot(x - b.x, y - b.y) < b.r + 6) { if (b.s !== tavSala) tavIrPara(b.s); return; }   // bolinhas das lojas
     const S = tavSetas();
     if (Math.hypot(x - S.esq.x, y - S.esq.y) < S.esq.r + 14) { tavIrSala(-1); return; }
     if (Math.hypot(x - S.dir.x, y - S.dir.y) < S.dir.r + 14) { tavIrSala(1); return; }
@@ -874,9 +942,8 @@ function tavTap(x, y) {
         return;
     }
     const A = tavAlvos();
-    for (const k of ['navios', 'capitaes', 'runs']) {
-        if (inRect(x, y, A[k])) { tavSub = k; tavPag = 0; tavVira = null; sfx('livroAbre'); return; }
-    }
+    for (const g of A.rums) if (inRect(x, y, g)) { tavSub = 'runs'; tavPag = Math.max(0, TAV_CATALOGO.runs.itens.findIndex(it => it.rum === g.t)); tavVira = null; sfx('livroAbre'); return; }
+    if (inRect(x, y, A.runs)) { tavSub = 'runs'; tavPag = 0; tavVira = null; sfx('livroAbre'); return; }
     // tocou num enfeite: o polvo avisa que não vende
     for (const e of TAV_ENFEITES) { const r = tavEnfeiteRect(e); if (r && inRect(x, y, r)) { tavDiz(TAV_NAO_VENDE); sfx('erro'); return; } }
     // tocou no polvo: ele fala outra coisa

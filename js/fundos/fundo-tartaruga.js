@@ -1,5 +1,5 @@
 // ======================================================
-//  Fundo animado da Tartaruga Colossal (lagoa tropical ao pôr do sol + recife)
+//  Fundo animado da Tartaruga Anciã (lagoa tropical ao pôr do sol + recife)
 //  Uso: drawTartarugaBackground(ctx, W, H, tempo, entrada)
 // ======================================================
 const TBG2_W = 941, TBG2_H = 1672;

@@ -177,6 +177,7 @@ function ilhaFimChefe(b) {
     if (!v.includes(ILHAS[ilhaAtual].chefe)) {
         v.push(ILHAS[ilhaAtual].chefe);
         try { localStorage.setItem('pirateIlhas', JSON.stringify(v)); } catch (e) { }
+        if (ILHAS[ilhaAtual].chefe === 'bruxa') histBruxaPendente = true;   // o Aviso da Bruxa abre no mapa (historia.js)
         if (ilhaAtual + 1 < ILHAS.length) { ilhasNova = ilhaAtual + 1; ilhasNovaT = 0; }   // a próxima destrava com festa no mapa
         else { ilhasNova = -1; histFinalPendente = true; }   // venceu a última: o livro do final abre no mapa (historia.js)
     }
@@ -195,7 +196,7 @@ function ilhaGuardaEstrelas(n) {
     ilhaEstrelasGanhas = n; ilhaEstrelasMelhorou = antes > 0 && n > antes;
     if (n > antes) { o[id] = n; try { localStorage.setItem('pirateEstrelas', JSON.stringify(o)); } catch (e) { } }
     for (let k = 0; k < n; k++) setTimeout(() => { sfx('estrela'); vibra(20); }, (ESTRELA_ESPERA + k * ESTRELA_PASSO) * 1000);
-    setTimeout(() => sfx('almaLibertada'), (ESTRELA_ESPERA + n * ESTRELA_PASSO + 0.25) * 1000);   // tripulante livre (medalhão colorido)
+    setTimeout(() => sfx('almaLibertada'), (ESTRELA_ESPERA + n * ESTRELA_PASSO + 0.25) * 1000);   // peça nova encaixando no disco (cartão de vitória)
 }
 const ESTRELA_ESPERA = 0.7, ESTRELA_PASSO = 0.35;   // no cartão de vitória: 1ª estrela aparece em 0,7 s, depois uma a cada 0,35 s
 // estrela de 5 pontas: cheia = dourada, vazia = buraco escuro
@@ -343,7 +344,7 @@ function ilhasDesenha() {
     ilhasTrilha();
     ilhasEmBreve();
     ilhasFaixaCapitulo();
-    ilhasMaldicao();   // mar sombrio que ganha cor a cada alma resgatada
+    ilhasMaldicao();   // mar sombrio que ganha cor a cada ilha vencida
     for (let i = 0; i < ILHAS.length; i++) ilhasDesenhaIlha(i);
     ilhasBarquinho();
     ilhasCabecalho();
@@ -445,8 +446,8 @@ function ilhasFita(texto, c, tam0) {   // fita de pergaminho com texto
 }
 
 // ---------- maldição do mapa ----------
-// O Oceano das Almas começa cinzento e com névoa (a maldição do Kraken). Cada ilha vencida
-// devolve a cor ao mar em volta dela; quanto mais almas salvas, mais fraca fica a maldição.
+// As Ilhas Amaldiçoadas começam cinzentas e com névoa (a maldição do Kraken). Cada ilha vencida
+// devolve a cor ao mar em volta dela; quanto mais ilhas vencidas, mais fraca fica a maldição.
 // Vencido o Kraken, o mapa fica todo colorido.
 const MALD_FORCA = 0.92, MALD_MIN = 0.45;   // força com 0 ilhas e com 9 ilhas vencidas
 const MALD_RAIO = 1.2;                      // raio da cor devolvida, em larguras da ilha
@@ -574,7 +575,7 @@ function ilhasDesenhaIlha(i) {
     uiTxt(String(i + 1), mx + ms * 0.36, my + ms * 0.35, Math.round(17 * r.k + 5), '#F6EBC8', '#2a1a10', FONTE_NUM, 3);
     // cadeado / selo de conquista / seta da vez
     if (!aberta) ilhasCadeado(r.x, r.y + r.h * 0.05, r.k);
-    else if (vencida) histLampiao(r.x + r.w * 0.42, r.y - r.h * 0.12, 70 * r.k, true);   // alma resgatada (historia.js)
+    else if (vencida) histPeca(r.x + r.w * 0.42, r.y - r.h * 0.12, 40 * r.k);   // fragmento do disco achado (historia.js)
     else if (!ilhasOk(ilhasBarcoImg)) {   // sem o barquinho: seta de tinta
         const by = r.y - r.h * 0.5 - 14 * r.k + Math.sin(clock * 5) * 7 * r.k;
         ilhasSeta(r.x + r.w * 0.12, by, r.k);
@@ -682,7 +683,7 @@ function ilhasCabecalho() {
     g.addColorStop(0, 'rgba(20,10,4,0.75)'); g.addColorStop(1, 'rgba(20,10,4,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 110);
     // título encolhe se não couber entre a seta de voltar e a borda (qualquer idioma)
-    const V = ilhasBotaoVolta(), titulo = 'Oceano das Almas', livre = W - 2 * (V.x + V.r + 8);
+    const V = ilhasBotaoVolta(), titulo = 'As Ilhas Amaldiçoadas', livre = W - 2 * (V.x + V.r + 8);
     let tam = Math.min(W * 0.09, 38);
     ctx.font = tam + 'px ' + FONTE_TXT;
     const larg = ctx.measureText(typeof tr === 'function' ? tr(titulo) : titulo).width + 7;

@@ -38,7 +38,7 @@ function cargaPrioridade(url) {
     if (r && CARGA_PETS.includes(r[1])) return r[1] === cargaLS('pirateMascote', 'gaivota') ? -1 : 45;
     r = /^barco\/navios\/(\w+)\//.exec(p);
     if (r) return r[1] === cargaLS('pirateNavio', 'classico') ? -1 : 50;
-    r = /^capitao\/(\w+)\//.exec(p);
+    r = /^capitao\/(?:roupas\/)?(\w+)\//.exec(p);   // roupas do Jasper: assets/images/capitao/roupas/<id>/
     if (r) return r[1] === cargaLS('pirateCapitao', 'classico') ? -1 : 60;
     return -1;
 }
@@ -124,7 +124,7 @@ const CARGA_DICAS = [
     'Os Guardiões aparecem na metade de cada ilha.',
     'Termine a ilha sem perder vidas para ganhar 3 estrelas.',
     'Gaste seu ouro na taverna: navios, capitães e mascotes.',
-    'Cada Lenda do Oceano vencida liberta uma alma da tripulação.',
+    'Cada Lenda do Oceano vencida deixa um fragmento de um antigo disco de bronze.',
     'Quanto mais rápido você desenha, mais longe o navio vai.',
     'Vença as Lendas na história para enfrentá-las no modo Infinito.'
 ];
@@ -135,7 +135,7 @@ const CARGA_TR = {
           'Os Guardiões aparecem na metade de cada ilha.': 'Guardians show up halfway through each island.',
           'Termine a ilha sem perder vidas para ganhar 3 estrelas.': 'Finish an island without losing a life to earn 3 stars.',
           'Gaste seu ouro na taverna: navios, capitães e mascotes.': 'Spend your gold at the tavern: ships, captains and pets.',
-          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': 'Every Ocean Legend you defeat frees a crew soul.',
+          'Cada Lenda do Oceano vencida deixa um fragmento de um antigo disco de bronze.': 'Every Ocean Legend you defeat leaves behind a fragment of an ancient bronze disc.',
           'Quanto mais rápido você desenha, mais longe o navio vai.': 'The faster you draw, the farther your ship sails.',
           'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'Beat the Legends in the story to face them in Endless mode.' },
     es: { 'Carregando...': 'Cargando...', 'Içando as velas...': 'Izando las velas...', 'Dica': 'Consejo',
@@ -143,7 +143,7 @@ const CARGA_TR = {
           'Os Guardiões aparecem na metade de cada ilha.': 'Los Guardianes aparecen a mitad de cada isla.',
           'Termine a ilha sem perder vidas para ganhar 3 estrelas.': 'Termina la isla sin perder vidas para ganar 3 estrellas.',
           'Gaste seu ouro na taverna: navios, capitães e mascotes.': 'Gasta tu oro en la taberna: barcos, capitanes y mascotas.',
-          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': 'Cada Leyenda del Océano vencida libera un alma de la tripulación.',
+          'Cada Lenda do Oceano vencida deixa um fragmento de um antigo disco de bronze.': 'Cada Leyenda del Océano vencida deja un fragmento de un antiguo disco de bronce.',
           'Quanto mais rápido você desenha, mais longe o navio vai.': 'Cuanto más rápido dibujes, más lejos llegará el barco.',
           'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'Vence a las Leyendas en la historia para enfrentarlas en el modo Infinito.' },
     it: { 'Carregando...': 'Caricamento...', 'Içando as velas...': 'Issando le vele...', 'Dica': 'Consiglio',
@@ -151,7 +151,7 @@ const CARGA_TR = {
           'Os Guardiões aparecem na metade de cada ilha.': 'I Guardiani arrivano a metà di ogni isola.',
           'Termine a ilha sem perder vidas para ganhar 3 estrelas.': "Finisci l'isola senza perdere vite per ottenere 3 stelle.",
           'Gaste seu ouro na taverna: navios, capitães e mascotes.': "Spendi l'oro alla taverna: navi, capitani e mascotte.",
-          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': "Ogni Leggenda dell'Oceano sconfitta libera un'anima dell'equipaggio.",
+          'Cada Lenda do Oceano vencida deixa um fragmento de um antigo disco de bronze.': "Ogni Leggenda dell'Oceano sconfitta lascia un frammento di un antico disco di bronzo.",
           'Quanto mais rápido você desenha, mais longe o navio vai.': 'Più veloce disegni, più lontano va la nave.',
           'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'Batti le Leggende nella storia per affrontarle in modalità Infinita.' },
     fr: { 'Carregando...': 'Chargement...', 'Içando as velas...': 'On hisse les voiles...', 'Dica': 'Astuce',
@@ -159,7 +159,7 @@ const CARGA_TR = {
           'Os Guardiões aparecem na metade de cada ilha.': 'Les Gardiens arrivent au milieu de chaque île.',
           'Termine a ilha sem perder vidas para ganhar 3 estrelas.': "Termine l'île sans perdre de vie pour gagner 3 étoiles.",
           'Gaste seu ouro na taverna: navios, capitães e mascotes.': "Dépense ton or à la taverne : navires, capitaines et compagnons.",
-          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': "Chaque Légende de l'Océan vaincue libère une âme de l'équipage.",
+          'Cada Lenda do Oceano vencida deixa um fragmento de um antigo disco de bronze.': "Chaque Légende de l'Océan vaincue laisse un fragment d'un ancien disque de bronze.",
           'Quanto mais rápido você desenha, mais longe o navio vai.': 'Plus tu dessines vite, plus ton navire va loin.',
           'Vença as Lendas na história para enfrentá-las no modo Infinito.': "Bats les Légendes dans l'histoire pour les affronter en mode Infini." },
     ja: { 'Carregando...': 'よみこみ中...', 'Içando as velas...': '帆をあげているよ...', 'Dica': 'ヒント',
@@ -167,7 +167,7 @@ const CARGA_TR = {
           'Os Guardiões aparecem na metade de cada ilha.': 'ガーディアンは島のとちゅうであらわれる。',
           'Termine a ilha sem perder vidas para ganhar 3 estrelas.': 'ライフをへらさずに島をクリアすると星3つ！',
           'Gaste seu ouro na taverna: navios, capitães e mascotes.': 'ゴールドは酒場で使おう：船、船長、ペット。',
-          'Cada Lenda do Oceano vencida liberta uma alma da tripulação.': '海の伝説をたおすたびに、仲間の魂がひとつ自由になる。',
+          'Cada Lenda do Oceano vencida deixa um fragmento de um antigo disco de bronze.': '海の伝説をたおすたびに、古い青銅の円盤のかけらが見つかる。',
           'Quanto mais rápido você desenha, mais longe o navio vai.': 'はやくなぞるほど、船は遠くまで進む。',
           'Vença as Lendas na história para enfrentá-las no modo Infinito.': 'ストーリーで伝説をたおすと、エンドレスモードでも戦える。' }
 };

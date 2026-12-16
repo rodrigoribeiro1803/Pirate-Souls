@@ -16,23 +16,23 @@
 // Sem as imagens, ele aparece como "Em breve" no livro e não dá para comprar.
 const MASCOTES = {
     gaivota:  { nome: 'Gaivota',  preco: 0,   pe: [0.453, 0.42], chao: [3, 3], som: 'gaivota',
-                texto: 'Chegou sozinha e nunca mais foi embora. Grita de susto junto com o capitão.' },
+                texto: 'Seguiu o navio desde o primeiro porto e nunca mais partiu. É sempre a primeira a avistar terra.' },
     rato:     { nome: 'Rato',     preco: 400, pe: [0.5, 0.48], chao: [13, 4],  esc: 0.85, som: 'rato',
-                texto: 'Mora no porão, come o queijo do capitão e jura que não foi ele.' },
+                texto: 'Sobreviveu a três naufrágios escondido no porão. Sempre sabe quando o casco está prestes a ceder.' },
     papagaio: { nome: 'Papagaio', preco: 800, pe: [0.475, 0.464], chao: [0, 0], som: 'papagaio',
-                texto: 'Fala mais que o capitão e repete todos os palavrões do navio.' },
+                texto: 'Pertenceu a um capitão que desapareceu no mar. Ainda repete as últimas ordens que ele deu.' },
     tucano:   { nome: 'Tucano',   preco: 1000, pe: [0.459, 0.455], chao: [0, 0], som: 'tucano',
-                texto: 'Bico enorme, juízo pequeno. Usa o bico para abrir cocos e roubar o rum do capitão.' },
+                texto: 'Veio das florestas das ilhas do sul. Seu grito ecoa entre as velas como um aviso.' },
     macaco:   { nome: 'Macaco',   preco: 1300, pe: [0.512, 0.48], chao: [2, 0],  esc: 0.95, som: 'macaco',
-                texto: 'Rouba bananas, moedas e de vez em quando o chapéu do capitão.' },
+                texto: 'Subiu ao mastro num porto distante e decidiu ficar. Nenhum marinheiro é tão ágil nas cordas.' },
     arara:    { nome: 'Arara Azul', preco: 1600, pe: [0.486, 0.478], chao: [0, 0], som: 'arara',
-                texto: 'Azul como o mar e barulhenta como uma tempestade. Grita mais alto que o capitão.' },
+                texto: 'Azul como o mar aberto. Voa à frente do navio e volta quando sente a tempestade chegando.' },
     coruja:   { nome: 'Coruja',   preco: 2000, pe: [0.534, 0.534], chao: [0, 0], som: 'coruja',
-                texto: 'Velha e ranzinza. Dorme o dia inteiro e vigia o navio a noite toda.' },
+                texto: 'Velha e silenciosa. Vigia o convés a noite inteira enquanto o resto do navio dorme.' },
     gato:     { nome: 'Gato Preto', preco: 2500, pe: [0.54, 0.48], chao: [9, 17], som: 'gato',
-                texto: 'Dizem que dá azar. O capitão diz que azar é ficar sem ele para caçar os ratos.' },
+                texto: 'Os marinheiros dizem que traz azar. Mesmo assim, nenhum rato se aproxima do porão enquanto ele estiver a bordo.' },
     cachorro: { nome: 'Cachorro', preco: 2500, pe: [0.49, 0.49], chao: [8, 28], som: 'cachorro',
-                texto: 'Fareja tesouro a léguas de distância. Pena que sempre cava no lugar errado.' }
+                texto: 'Fiel até o fim. Fareja terra firme e tesouro enterrado a léguas de distância.' }
 };
 const MASCOTE_IMG = {};
 for (const id in MASCOTES) for (const f of [1, 2]) { const im = new Image(); im.src = 'assets/images/barco/' + id + '-' + f + '.png'; MASCOTE_IMG[id + '-' + f] = im; }
@@ -51,29 +51,29 @@ function mascoteAtual() { return mascoteOk(mascoteEquip) ? mascoteEquip : 'gaivo
 // Sem as imagens, o navio aparece como "Em breve" no livro e não dá para comprar.
 const NAVIOS = {
     classico: { nome: 'Navio Clássico', preco: 0, pasta: 'barco/',
-                texto: 'O velho navio de sempre. Range, balança, faz água nos dias de chuva... mas nunca afundou.' },
+                texto: 'O velho navio de Jasper. Range a cada onda e carrega as marcas de muitas tempestades, mas nunca afundou.' },
     jangada:  { nome: 'Jangada do Náufrago', preco: 800,
-                texto: 'Troncos, cordas e muita fé. A bandeira é a camisa do último náufrago que subiu nela.' },
+                texto: 'Troncos amarrados com as cordas de um naufrágio. Frágil, mas já levou mais de um sobrevivente de volta para casa.' },
     escuna:   { nome: 'Escuna Tropical', preco: 1500,
-                texto: 'Leve como uma folha de coqueiro e cheirando a flor. Os inimigos até esquecem que é um navio pirata.' },
+                texto: 'Leve e rápida, feita com a madeira das ilhas do sul. Corta as ondas antes que o inimigo perceba sua chegada.' },
     coral:    { nome: 'Navio de Coral', preco: 2000,
-                texto: 'Presente de uma sereia arrependida. Cresce um coral novo a cada viagem e as conchas cantam baixinho.' },
+                texto: 'Erguido do fundo do mar por mãos que ninguém viu. A cada viagem, um novo coral cresce em seu casco.' },
     galeao:   { nome: 'Galeão Real', preco: 2500,
-                texto: 'Roubado da marinha do rei, com ouro em cada canto. O rei ainda está procurando.' },
+                texto: 'Tomado da frota do rei numa noite de tempestade. Até hoje a coroa oferece ouro por quem o comanda.' },
     junco:    { nome: 'Junco do Dragão', preco: 3200,
-                texto: 'Veio do outro lado do mundo, com lanternas acesas e um dragão de ouro na bandeira. Dá sorte, dizem.' },
+                texto: 'Veio dos mares do Oriente, com lanternas vermelhas e um dragão dourado na vela. Nunca perdeu uma batalha.' },
     nordico:  { nome: 'Drakkar Nórdico', preco: 3600,
-                texto: 'Escudos na amurada e uma cabeça de dragão na proa. Os remadores sumiram, mas o grito de guerra ficou.' },
+                texto: 'Escudos na amurada e uma cabeça de dragão na proa. Os guerreiros que o remavam nunca voltaram para casa.' },
     fantasma: { nome: 'Navio Fantasma', preco: 4000,
-                texto: 'Ninguém sabe quem era o dono. À noite, dá para ouvir os passos de alguém no convés vazio.' },
+                texto: 'Ninguém sabe quem era o dono. À noite, ainda se ouvem passos no convés vazio.' },
     congelado: { nome: 'Navio Congelado', preco: 5000,
-                texto: 'Passou cem anos preso no gelo e voltou a navegar. O convés ainda escorrega e o rum vem gelado.' },
+                texto: 'Passou cem anos preso no gelo do norte. Quando o gelo se partiu, voltou a navegar sozinho.' },
     tesouro:  { nome: 'Navio do Tesouro Amaldiçoado', preco: 6000,
-                texto: 'Coberto de ouro do casco à bandeira. Dizem que quem navega nele nunca mais quer descer.' },
+                texto: 'Coberto de ouro roubado do casco à bandeira. Todos os que o comandaram desapareceram no mar.' },
     robo:     { nome: 'Navio Robô', preco: 7000,
-                texto: 'Movido a engrenagens, vapor e parafusos. Faz bip-bop, solta fumaça e ninguém sabe quem construiu.' },
+                texto: 'Movido a engrenagens e vapor, obra de um inventor que ninguém conheceu. Nunca para e nunca descansa.' },
     vulcao:   { nome: 'Navio Vulcânico', preco: 8000,
-                texto: 'Feito de pedra de vulcão, com lava correndo nas frestas. O mar ferve onde ele passa, e o capitão nunca passa frio.' }
+                texto: 'Forjado em pedra de vulcão, com lava correndo pelas frestas. O mar ferve por onde ele passa.' }
 };
 const NAVIO_PECAS = ['barco-conves', 'mastro', 'bandeira-1', 'bandeira-2', 'bandeira-3'];
 const NAVIO_IMG = {};
@@ -92,34 +92,36 @@ function navioEquipa(id) { navioEquip = id; try { localStorage.setItem('pirateNa
 function navioAtual() { return navioEquip !== 'classico' && navioOk(navioEquip) ? navioEquip : 'classico'; }   // sem as imagens, volta para o clássico
 function navioImg(n) { return NAVIO_IMG[navioAtual() + ':' + n]; }   // peça do navio equipado (barco-conves, mastro, bandeira-1...)
 
-// ---------- Capitães (só visuais: trocam o capitão do convés e o retrato do livro) ----------
-// Cada capitão novo fica em assets/images/capitao/<id>/ com:
+// ---------- Roupas do Jasper (só visuais: trocam a roupa do capitão no convés e o retrato do livro) ----------
+// 16-12 (pedido dele): o jogo tem um personagem só, o Jasper. Os capitães da loja viraram roupas dele.
+// (o nome CAPITAES e a aba 'capitaes' continuam no código para não mexer no resto; na tela aparece "Roupas")
+// Cada roupa nova fica em assets/images/capitao/roupas/<id>/ com:
 //   os 11 quadros capitao-parado-1, capitao-comemorando-1..3, capitao-dano-1..3, capitao-canhao-1..4
-//   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro). O boneco da Bruxa é o coringa, igual para todos.
-// Sem os quadros, o capitão aparece como "Em breve" no livro e não dá para comprar.
-const CAPITAES = {
-    classico:   { nome: 'Capitão Jasper', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
-                  texto: 'O capitão de sempre: chapéu torto, sorriso maroto e um pavio mais curto que o do canhão.' },
-    mare:       { nome: 'Capitã Talia', preco: 1000,
-                  texto: 'Nasceu numa ilha, aprendeu a nadar antes de andar e conversa com as ondas. Elas respondem.' },
-    cozinheiro: { nome: 'Capitão Pasquale', preco: 1500,
-                  texto: 'Cozinheiro de bordo promovido a capitão. Nunca perde uma batalha nem a hora do almoço.' },
-    monoculo:   { nome: 'Capitão Leopold', preco: 2000,
-                  texto: 'Nobre, perfumado e cheio de pose. Pede licença antes de saquear e agradece depois.' },
-    ruiva:      { nome: 'Capitã Morgana', preco: 2500,
-                  texto: 'Casaco escarlate e pontaria certeira. Os sete mares já aprenderam a não discutir com ela.' },
-    tempestade: { nome: 'Capitã Selene', preco: 3200,
-                  texto: 'Onde ela navega, o céu escurece e os trovões batem continência.' },
-    barbaferro: { nome: 'Capitão Oswald', preco: 4000,
-                  texto: 'Velho, rabugento e duro na queda. Tem uma perna de pau, uma luva de ferro e mil histórias.' },
-    urso:       { nome: 'Capitão Baltazar', preco: 5000,
-                  texto: 'Grande feito um armário e forte feito um mastro. Abre barris com uma mão só e abraça com as duas.' }
+//   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro). O boneco da Bruxa é o coringa, igual para todas.
+// Sem os quadros, a roupa aparece como "Em breve" no livro e não dá para comprar.
+const CAPITAES = {   // coleção de 7 roupas criada por ele (16-12); preços provisórios, raro = caro
+    classico:   { nome: 'Pirata Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
+                  texto: 'A roupa com que Jasper deixou o porto. Gasta pelo sal e pelo vento, mas sempre pronta para a próxima viagem.' },
+    explorador: { nome: 'Explorador', preco: 1000,
+                  texto: 'Feita para quem segue os mapas até onde eles terminam. Lenço, óculos de viagem e um bolso para cada descoberta.' },
+    almirante:  { nome: 'Almirante', preco: 1500,
+                  texto: 'Azul-marinho e dourado, o uniforme de quem comanda frotas inteiras. Impõe respeito em qualquer porto.' },
+    fantasma:   { nome: 'Pirata Fantasma', preco: 2500,
+                  texto: 'Tecida com a névoa dos navios perdidos. Quem a veste carrega o brilho frio de outro mundo.' },
+    esqueleto:  { nome: 'Esqueleto Amaldiçoado', preco: 3200,
+                  texto: 'Ossos e caveiras costurados num casaco amaldiçoado. Dizem que pertenceu a um capitão que desafiou a morte.' },
+    corsario:   { nome: 'Corsário das Trevas', preco: 4000,
+                  texto: 'Preto e vermelho, o traje dos corsários que atacavam sem bandeira. Quando ele surge no horizonte, o mar se cala.' },
+    rei:        { nome: 'Rei dos Sete Mares', preco: 6000,
+                  texto: 'Ouro, joias e uma coroa forjada com o tesouro de sete reinos. A roupa mais rara já vista nos sete mares.' }
 };
-const BONECO_CORINGA = 'assets/images/chefes/bruxa/boneco.png';   // boneco vodu da Bruxa: um só, igual para todos os capitães
+// capitães antigos (até a v1.1.7): saíram do jogo sem devolver o ouro (decisão dele, 16-12). A compra é apagada da loja.
+const CAPITAES_ANTIGOS = ['mare', 'cozinheiro', 'monoculo', 'ruiva', 'tempestade', 'barbaferro', 'urso'];
+const BONECO_CORINGA = 'assets/images/chefes/bruxa/boneco.png';   // boneco vodu da Bruxa: um só, igual para todas as roupas
 const CAP_QUADROS = { parado: 1, comemorando: 3, dano: 3, canhao: 4 };   // poses e quantos quadros cada uma tem
 const CAP_IMG = {};          // CAP_IMG[id] = { parado1: Image, comemorando1: Image, ..., retrato: Image, boneco: Image }
 for (const id in CAPITAES) {
-    const c = CAPITAES[id], pasta = 'assets/images/' + (c.pasta || 'capitao/' + id + '/'), q = CAP_IMG[id] = {};
+    const c = CAPITAES[id], pasta = 'assets/images/' + (c.pasta || 'capitao/roupas/' + id + '/'), q = CAP_IMG[id] = {};
     for (const p in CAP_QUADROS) for (let i = 1; i <= CAP_QUADROS[p]; i++) {
         const im = new Image(); im.src = pasta + 'capitao-' + p + '-' + i + '.png'; q[p + i] = im;
     }

@@ -111,6 +111,9 @@ if (/[?&]moedas\b/.test(location.search)) { wallet = 99999; save('pirateGold', w
 // que abre sem o ?moedas). Tirar estas 2 linhas antes de lançar o jogo de verdade.
 const TESTE_MOEDAS = true;
 if (TESTE_MOEDAS && !load('pirateTesteMoedas')) { wallet = Math.max(wallet, 99999); save('pirateGold', wallet); save('pirateTesteMoedas', 1); }
+// 16-12: os capitães viraram roupas do Jasper. Decisão dele: quem tinha capitão perde a compra, sem devolver ouro.
+// Só apaga as compras antigas da loja (a roupa equipada volta sozinha para a de sempre, conves.js).
+if (CAPITAES_ANTIGOS.some(id => tavDono['capitaes:' + id])) { for (const id of CAPITAES_ANTIGOS) delete tavDono['capitaes:' + id]; tavSalvaDono(); }
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
@@ -138,7 +141,7 @@ function restart() {
 restart();
 
 function hit(sym) {
-    if (typeof krakenLampiaoHit === 'function') krakenLampiaoHit(sym);   // reacende lampiões do Kraken (kraken.js)
+    if (typeof krakenConchaHit === 'function') krakenConchaHit(sym);   // abre as conchas do Kraken (kraken.js)
     if (typeof musicoHit === 'function') musicoHit(sym);   // melodia do Músico das Almas (musico.js)
     if (typeof bruxaHit === 'function') bruxaHit(sym);   // símbolo do boneco vodu arranca os alfinetes (bruxa.js)
     if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
@@ -683,7 +686,7 @@ let capDur = 1;
 
 // ---------- capitão animado (quadros) ----------
 // assets/images/capitao/capitao-<pose>-<n>.png : todos do mesmo tamanho, pés no meio da base
-// (os quadros de cada capitão são carregados em conves.js: CAP_QUADROS, CAP_IMG, capitaoAtual)
+// (os quadros de cada roupa do Jasper são carregados em conves.js: CAP_QUADROS, CAP_IMG, capitaoAtual)
 const CAP_Q_ALTURA = 175;        // altura do capitão PARADO na tela (px)
 const CAP_Q_META = { w: 418, h: 277, fig: 261, base: 6 };   // medidas dos quadros (fig = altura do capitão parado no quadro)
 const capQ = CAP_IMG.classico;     // quadros do capitão clássico (o transicao.js pré-carrega)
@@ -709,7 +712,7 @@ function drawCaptainSprite(jy) {
         ctx.save();
         ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
         if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
-        ctx.drawImage(CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // capitão equipado (conves.js)
+        ctx.drawImage(CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
         ctx.restore();
         return true;
     }
@@ -1689,7 +1692,7 @@ function musicTick() {
     Som.volumeMusica(state === 'play' && paused ? 0.3 : 1);
     // som ambiente por baixo da música (assets/audio/ambiente-<nome>.mp3; se não existir, fica quieto)
     let amb = 'mapa';
-    if (state === 'shop') amb = tavSala === 1 ? ['arsenal', 'taverna'] : tavSala === -1 ? ['mascotes', 'taverna'] : 'taverna';   // salas da taverna (sem o arquivo da sala, fica o da taverna)
+    if (state === 'shop') amb = tavAmbiente();   // cada loja tem o seu (taverna.js; sem o arquivo da sala, fica o da taverna)
     else if (state === 'play') amb = 'mar';   // o mar também toca nas lutas contra chefes
     Som.ambiente(amb);
 }

@@ -167,6 +167,8 @@ const Som = (() => {
         passosTaverna: () => { },               // passos na madeira ao trocar de sala na taverna: só toca se existir assets/audio/sfx/passosTaverna.mp3 (senão toque)
         morsaFala: () => { },                    // morsa do Arsenal resmungando ao ser tocada: só toca se existir assets/audio/sfx/morsaFala.mp3 (senão boing)
         orangotangoFala: () => { },              // orangotango dos Mascotes ao ser tocado: só toca se existir assets/audio/sfx/orangotangoFala.mp3 (senão boing)
+        garcaFala: () => { },                    // garça da Alfaiataria ao ser tocada: só toca se existir assets/audio/sfx/garcaFala.mp3 (senão boing)
+        castorFala: () => { },                   // castor do Estaleiro ao ser tocado: só toca se existir assets/audio/sfx/castorFala.mp3 (senão boing)
         modoOuroFim: () => { },                  // acabou o Modo Ouro / Rum de Ouro: só toca se existir assets/audio/sfx/modoOuroFim.mp3
         camaraLenta: () => { },                  // Rum de Tempo começou: só toca se existir assets/audio/sfx/camaraLenta.mp3
         camaraLentaFim: () => { },               // Rum de Tempo acabou: só toca se existir assets/audio/sfx/camaraLentaFim.mp3
@@ -261,11 +263,11 @@ const Som = (() => {
             tom(c, o, t, { type: 'sine', f: [36], dur: 1.6, vol: 0.4, a: 0.2 });
             for (let i = 0; i < 8; i++) { const f0 = 250 + Math.random() * 300; tom(c, o, t + 0.6 + i * 0.09, { type: 'sine', f: [f0, f0 * 2.4], dur: 0.08, vol: 0.14 }); }
         },
-        apaga: (c, o, t) => {                    // lampião apagando: "fsss"
+        apaga: (c, o, t) => {                    // concha do Kraken fechando: "fsss"
             ruido(c, o, t, { tipo: 'highpass', f: [5000, 2500], dur: 0.5, vol: 0.3, q: 0.6 });
             tom(c, o, t, { type: 'sine', f: [600, 200], dur: 0.3, vol: 0.08 });
         },
-        acende: (c, o, t) => {                   // lampião acendendo: "fwoosh" + brilho
+        acende: (c, o, t) => {                   // concha do Kraken abrindo: "fwoosh" + brilho
             ruido(c, o, t, { tipo: 'bandpass', f: [300, 1800], dur: 0.4, vol: 0.4, q: 0.8 });
             [76, 83, 88].forEach((n, i) => tom(c, o, t + 0.12 + i * 0.06, { type: 'sine', f: [nota(n)], dur: 0.4, vol: 0.09 }));
         },
@@ -351,7 +353,7 @@ const Som = (() => {
             ruido(c, o, t, { tipo: 'bandpass', f: [1800, 600], dur: 0.18, vol: 0.3, q: 0.8 });
             tom(c, o, t, { type: 'sine', f: [300, 120], dur: 0.12, vol: 0.2 });
         },
-        // Tartaruga Colossal
+        // Tartaruga Anciã
         tartarugaEntra: (c, o, t) => {           // tambores de ilha + ondas
             [0, 0.22, 0.44, 0.58, 0.72].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 140 : 95, 55], dur: 0.25, vol: 0.45 }));
             ruido(c, o, t + 0.9, { tipo: 'lowpass', f: [1800, 300], dur: 0.8, vol: 0.35 });
@@ -659,7 +661,7 @@ const Som = (() => {
 
     // ---------- som ambiente (arquivos que você traz) ----------
     // assets/audio/ambiente-<nome>.mp3 toca em loop, baixinho, por baixo da música (troca suave entre telas).
-    // Nomes usados pelo game.js: mapa, taverna, arsenal, mascotes e mar (o mar também toca nos chefes).
+    // Nomes usados: mapa, taverna, arsenal, mascotes, alfaiataria, estaleiro e mar (o mar também toca nos chefes).
     // Se o arquivo não existir, simplesmente não toca nada.
     const ambs = {};               // nome -> AudioBuffer | 'carregando' | 'nao'
     let ambTocando = null, ambNo = null;
