@@ -830,18 +830,25 @@ function modosCard(i, C0) {
     const tw = ctx.measureText(m.nome).width; if (tw > inner) ts *= inner / tw;
     const nomeY = py + ph * 0.05 + ts * 0.6;
     uiTxt(m.nome, cx, nomeY, ts, aberto ? '#6a1a0e' : '#4a463e', '#F4E6BC', FONTE_TXT, 2);
-    // rodapé: progresso/recorde + "Zarpar ›"
+    // recorde / estrelas: linha própria logo abaixo do nome
     let info = '';
     if (m.id === 'historia') info = '★ ' + ilhasEstrelasTotal() + '/' + ILHAS.length * 3;
     else if (aberto) info = 'Recorde: ' + (m.id === 'dificil' ? bestDificil : best);
-    const rodH = Math.min(26, ph * 0.17), rodY = py + ph - rodH - 4;
+    const infoS = Math.min(14, ph * 0.085), infoY = nomeY + ts * 0.62 + infoS * 0.75;
+    if (info) {
+        ctx.font = infoS + 'px ' + FONTE_NUM;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6a4220';
+        ctx.fillText(info, cx, infoY);
+    }
+    // botão Zarpar largo no rodapé do card
+    const rodH = Math.min(32, ph * 0.19), rodY = py + ph - rodH - 6, rodX = px + (pw - inner) / 2;
     // texto do meio (diminui a letra até caber)
     const texto = aberto ? m.texto : 'Vença a primeira ilha do Modo História para abrir este modo.';
-    const top = nomeY + ts * 0.75, areaH = rodY - top - 4;
+    const top = (info ? infoY + infoS * 0.8 : nomeY + ts * 0.75), areaH = rodY - top - 6;
     let fs = Math.min(15, pw * 0.075), linhas, lh;
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < 16; k++) {
         ctx.font = (aberto ? '' : 'italic ') + fs + 'px ' + FONTE_LIVRO;
-        linhas = livroLinhas(texto, inner); lh = fs * 1.22;
+        linhas = livroLinhas(texto, inner); lh = fs * 1.2;
         if (linhas.length * lh <= areaH) break;
         fs *= 0.93;
     }
@@ -849,23 +856,15 @@ function modosCard(i, C0) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.fillStyle = aberto ? '#3a2410' : '#5a5448';
     const ty = top + Math.max(0, (areaH - linhas.length * lh) / 2);
-    linhas.forEach((l, n) => ctx.fillText(l, px + (pw - inner) / 2, ty + n * lh));
-    if (info) {
-        ctx.font = Math.min(15, rodH * 0.62) + 'px ' + FONTE_NUM;
-        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6a4220';
-        ctx.fillText(info, px + (pw - inner) / 2, rodY + rodH / 2);
-    }
-    // selo "Zarpar"
-    const zt = aberto ? 'Zarpar!' : '', zs = Math.min(17, rodH * 0.68);
-    if (aberto) {
-        ctx.font = zs + 'px ' + FONTE_TXT;
-        const zw = ctx.measureText(zt).width + 22, zx = px + pw - (pw - inner) / 2 - zw;
-        const gz = ctx.createLinearGradient(0, rodY, 0, rodY + rodH);
-        gz.addColorStop(0, '#B07A44'); gz.addColorStop(1, '#5E381C');
-        ctx.fillStyle = gz; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
-        rrect(zx, rodY, zw, rodH, 8); ctx.fill(); ctx.stroke();
-        uiTxt(zt, zx + zw / 2, rodY + rodH / 2 + 1, zs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
-    } else ilhasCadeado(px + pw - (pw - inner) / 2 - 12, rodY + rodH / 2, 0.4);
+    linhas.forEach((l, n) => ctx.fillText(l, rodX, ty + n * lh));
+    const gz = ctx.createLinearGradient(0, rodY, 0, rodY + rodH);
+    if (aberto) { gz.addColorStop(0, '#B07A44'); gz.addColorStop(1, '#5E381C'); } else { gz.addColorStop(0, '#9a948a'); gz.addColorStop(1, '#5e5a52'); }
+    ctx.fillStyle = 'rgba(20,10,4,0.3)'; rrect(rodX + 1, rodY + 3, inner, rodH, 9); ctx.fill();
+    ctx.fillStyle = gz; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
+    rrect(rodX, rodY, inner, rodH, 9); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = aberto ? '#E0B341' : '#8a8478'; ctx.lineWidth = 1.5; rrect(rodX + 3, rodY + 3, inner - 6, rodH - 6, 7); ctx.stroke();
+    if (aberto) uiTxt('Zarpar!', rodX + inner / 2, rodY + rodH / 2 + 1, Math.min(19, rodH * 0.6), '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+    else ilhasCadeado(rodX + inner / 2, rodY + rodH / 2 + 1, 0.4);
 }
 
 function modosIconeRedemoinho(x, y, R, aberto, dificil) {

@@ -74,6 +74,9 @@ const CONQ_CHEFES = [
     historia: 'No fundo de um manguezal onde o pântano encontra o mar mora uma bruxa que nenhum pirata ousa enfrentar de frente. Ela não precisa de canhões: basta um fio do seu cabelo, um retalho do seu casaco, e ela costura um boneco com a sua cara. Cada alfinete que ela espeta no boneco, você sente no corpo. Dizem que o único jeito de vencê-la é arrancar os alfinetes antes que ela termine o feitiço.'
   },
 ];
+// páginas na mesma ordem das ilhas do Modo História (pedido dele 15/12; igual à lista ILHAS do ilhas.js)
+const CONQ_ORDEM = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 'enguia', 'musico', 'baleia', 'bruxa', 'kraken'];
+CONQ_CHEFES.sort((a, b) => CONQ_ORDEM.indexOf(a.id) - CONQ_ORDEM.indexOf(b.id));
 
 const conqImgs = {};
 for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-perola-negra']) {
