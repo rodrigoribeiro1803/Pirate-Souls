@@ -104,6 +104,12 @@ let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 // atalho: index.html?treino abre a tela de Treino de símbolos
 if (new URLSearchParams(location.search).has('treino')) location.replace('treino.html');
 let wallet = load('pirateGold');
+// teste com os amigos (15-12): abrir o jogo com ?moedas no endereço deixa 99999 moedas (salva no aparelho)
+if (/[?&]moedas\b/.test(location.search)) { wallet = 99999; save('pirateGold', wallet); }
+// FASE DE TESTE (15-12, pedido dele): todo mundo ganha 99999 moedas UMA vez (também quem tem o app instalado,
+// que abre sem o ?moedas). Tirar estas 2 linhas antes de lançar o jogo de verdade.
+const TESTE_MOEDAS = true;
+if (TESTE_MOEDAS && !load('pirateTesteMoedas')) { wallet = Math.max(wallet, 99999); save('pirateGold', wallet); save('pirateTesteMoedas', 1); }
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
