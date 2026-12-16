@@ -78,6 +78,7 @@ let state = 'menu';   // (a tela 'Toque para zarpar!' saiu em 15-12 a pedido del
 let enemies = [], pops = [], ghosts = [], floaters = [], debris = [];
 let coins = [], shownGold = 0, coinBump = 0;
 let gold = 0, lives = 3, spawnIn = 1, over = false, overEm = 0;
+let livesOuro = 0;   // corações dourados (bônus do Rum de Vida): são os primeiros a sair e não contam estrela
 const FIM_ESPERA = 0.8;        // segundos depois do fim de jogo até os botões funcionarem
 let shake = 0, jump = 0, clock = 0;
 // impacto (2026-12-15): a tela toda treme (só o cenário, os botões ficam parados), pisca vermelho ao perder vida e o celular vibra
@@ -121,7 +122,7 @@ let capQueue = null;             // próxima pose do capitão (ex.: tapando os o
 
 function restart() {
     enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
-    gold = 0; lives = 3; spawnIn = 1; over = false;
+    gold = 0; lives = 3; livesOuro = 0; spawnIn = 1; over = false;
     score = 0; shownScore = 0; scoreBump = 0; paused = false; pauseAjustes = false; ajIdiomaAberto = false; chestOpenT = 0;
     shake = 0; jump = 0; tremor = 0; danoFlash = 0; vidasAntes = 3;
     coins = []; shownGold = 0; coinBump = 0;
@@ -504,7 +505,8 @@ function update(dt) {
     });
 
     // perdeu vida (barril, Guardião, alfinete da Bruxa...): pisca vermelho, treme e vibra
-    if (lives < vidasAntes) { danoFlash = 0.45; impacto(0.3, 160); }
+    if (lives < vidasAntes) { danoFlash = 0.45; impacto(0.3, 160); livesOuro = Math.max(0, livesOuro - Math.round(vidasAntes - lives)); }   // o dourado sai primeiro
+    if (livesOuro > Math.floor(lives)) livesOuro = Math.max(0, Math.floor(lives));
     vidasAntes = lives;
 
     // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
@@ -973,6 +975,28 @@ const heartFullImg = new Image();
 heartFullImg.src = 'assets/images/interface/coracao-cheio.png';
 const heartEmptyImg = new Image();
 heartEmptyImg.src = 'assets/images/interface/coracao-vazio.png';
+// coração dourado do Rum de Vida: o mesmo coração cheio, pintado de ouro uma vez só
+let coracaoOuro = null;
+function coracaoOuroImg() {
+    if (coracaoOuro) return coracaoOuro;
+    if (!ok(heartFullImg)) return null;
+    try {
+        const c = document.createElement('canvas');
+        c.width = heartFullImg.naturalWidth; c.height = heartFullImg.naturalHeight;
+        const g = c.getContext('2d');
+        g.drawImage(heartFullImg, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+        for (let k = 0; k < p.length; k += 4) {
+            const r = p[k], gg = p[k + 1], b = p[k + 2];
+            if (r > 60 && r > gg * 1.5 && r > b * 1.5) {   // só o vermelho (contorno escuro e brilho ficam)
+                p[k] = Math.min(255, r * 1.15); p[k + 1] = Math.min(255, r * 0.86 + gg * 0.2); p[k + 2] = Math.min(255, r * 0.22 + b * 0.2);
+            }
+        }
+        g.putImageData(d, 0, 0);
+        coracaoOuro = c;
+    } catch (e) { coracaoOuro = heartFullImg; }
+    return coracaoOuro;
+}
 
 let ajTela = 'ajustes';      // tela de Ajustes: 'ajustes' ou 'creditos' (o pergaminho troca de conteúdo)
 let ajArraste = null;        // controle de volume sendo arrastado: 'musica' | 'efeitos' | null
@@ -1565,18 +1589,31 @@ function render() {
     uiTxt(String(shownGold), HO.x + 18 + gw / 2, HO.y + 1, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
     // vidas: coração cheio ou vazio
     const hs = 30, hgap = 6;
-    const nHearts = Math.max(3, lives);                 // 4º coração aparece com o Rum de Vida (rum.js)
+    const vermelhas = lives - livesOuro;                // pode ter meio coração (cura do infinito)
+    const cheiosV = Math.ceil(vermelhas - 1e-6);
+    const nHearts = Math.max(3, cheiosV + livesOuro);   // 4º coração aparece com o Rum de Vida (rum.js)
+    const heartGold = coracaoOuroImg();
     for (let i = 0; i < nHearts; i++) {
         const hx = W - 16 - hs / 2 - i * (hs + hgap);   // da direita para a esquerda
-        const alive = (nHearts - 1 - i) < lives;        // as vidas somem da direita para a esquerda
-        const img = alive ? heartFullImg : heartEmptyImg;
-        if (ok(img)) {
-            ctx.drawImage(img, hx - hs / 2, 38 - hs / 2 - 6, hs, hs);
-        } else if (alive) {
+        const j = nHearts - 1 - i;                      // posição a partir da esquerda: vermelhos, depois dourados
+        let tipo = 'vazio', parte = 1;
+        if (j < cheiosV) { tipo = 'vermelho'; parte = Math.min(1, vermelhas - j); }
+        else if (j < cheiosV + livesOuro) tipo = 'ouro';
+        const hy = 38 - hs / 2 - 6;
+        if (ok(heartFullImg) && ok(heartEmptyImg)) {
+            if (tipo === 'vazio' || parte < 1) ctx.drawImage(heartEmptyImg, hx - hs / 2, hy, hs, hs);
+            const img = tipo === 'ouro' ? (heartGold || heartFullImg) : heartFullImg;
+            if (tipo !== 'vazio') {
+                if (parte < 1) {   // meio coração: só a metade esquerda
+                    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+                    ctx.drawImage(img, 0, 0, iw * parte, ih, hx - hs / 2, hy, hs * parte, hs);
+                } else ctx.drawImage(img, hx - hs / 2, hy, hs, hs);
+            }
+        } else if (tipo !== 'vazio') {
             ctx.textAlign = 'center';
             ctx.font = '22px ' + FONTE_TXT;
-            ctx.fillStyle = '#C0392B';
-            ctx.fillText('♥', hx, 38);
+            ctx.fillStyle = tipo === 'ouro' ? '#F2C14E' : '#C0392B';
+            ctx.fillText(parte < 1 ? '♡' : '♥', hx, 38);
         }
     }
 

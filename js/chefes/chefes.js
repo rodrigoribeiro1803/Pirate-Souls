@@ -523,6 +523,10 @@ function bossDamage(n) {
 function bossDie() {
   const b = boss;
   conqChefe(b.kind);   // conquista do chefe (conquistas.js)
+  if (typeof modoJogo !== 'undefined' && modoJogo !== 'historia' && lives - livesOuro < 3) {   // infinito/difícil: cada chefe vencido cura meio coração vermelho
+    lives = Math.min(3 + livesOuro, lives + 0.5); vidasAntes = lives;
+    floaters.push({ x: W - 60, y: 70, t: 0, text: '+½ ♥', col: '#E25B4A' });
+  }
   if (typeof tavLembra === 'function') tavLembra('chefe', b.kind);   // o polvo da taverna comenta na próxima visita
   impacto(0.45, [70, 50, 140]);   // golpe final
   b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'sereia' ? 'parada' : 'parado'; b.bote = null; b.acesa = false; b.seq = null;

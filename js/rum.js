@@ -252,8 +252,8 @@ function rumBebe(t) {
     sfx('gole');
     capReact('comemorando', 0.9);
     if (t === 'vida') {
-        lives = Math.min(RUM_VIDA_MAX, lives + 1);
-        floaters.push({ x: W - 60, y: 70, t: 0, text: '+1 ♥', col: '#E25B4A' });
+        if (lives < RUM_VIDA_MAX) { lives = Math.min(RUM_VIDA_MAX, lives + 1); livesOuro++; vidasAntes = lives; }   // coração bônus é DOURADO (game.js)
+        floaters.push({ x: W - 60, y: 70, t: 0, text: '+1 ♥', col: '#F2C14E' });
     } else if (t === 'tempo') {
         rumTempoT = RUM_TEMPO_DUR;
         sfx('camaraLenta');

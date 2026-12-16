@@ -172,7 +172,7 @@ function ilhaFimChefe(b) {
         return true;
     }
     ilhaResultado = 'vitoria';
-    ilhaGuardaEstrelas(Math.max(1, Math.min(3, lives)));
+    ilhaGuardaEstrelas(Math.max(1, Math.min(3, Math.floor(lives - livesOuro))));   // só os corações vermelhos contam (o dourado do rum não)
     const v = ilhasVencidas();
     if (!v.includes(ILHAS[ilhaAtual].chefe)) {
         v.push(ILHAS[ilhaAtual].chefe);
@@ -183,7 +183,7 @@ function ilhaFimChefe(b) {
     return true;
 }
 // ---------- Estrelas da ilha (2026-12-15) ----------
-// vidas no fim da ilha: 3 = 3 estrelas, 2 = 2, 1 = 1 (com o Rum de Vida, 4 vidas ainda dá 3). Guarda a melhor de cada ilha.
+// corações VERMELHOS no fim da ilha: 3 = 3 estrelas, 2 = 2, 1 = 1 (o dourado do Rum de Vida não conta). Guarda a melhor de cada ilha.
 let ilhaEstrelasGanhas = 0, ilhaEstrelasMelhorou = false;
 function ilhasEstrelas() {
     try { const o = JSON.parse(localStorage.getItem('pirateEstrelas') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -722,9 +722,8 @@ function ilhasSetaVolta(x, y, r) {   // seta para a esquerda (voltar)
 
 // ============================================================
 // ESCOLHA DE MODO (state 'modos'): um livro aberto por cima do mapa do tesouro,
-// uma página dupla por modo (vira com as setas ou arrastando o dedo para o lado).
-// Esquerda = ilustração do modo; direita = texto, recorde e o botão "Zarpar!".
-// Mesmo livro do Livro dos Chefes (livroGeom e FONTE_LIVRO do conquistas.js).
+// três cards (um por modo): ilustração à esquerda; nome, texto, recorde e "Zarpar!" à direita.
+// Toque no card zarpa. Usa FONTE_LIVRO/livroLinhas do conquistas.js.
 // Ilustrações: assets/images/modos/modo-<id>.jpg (sem elas, desenho provisório)
 // ============================================================
 const MODOS = [
@@ -735,192 +734,138 @@ const MODOS = [
     { id: 'dificil',  nome: 'Modo Difícil',
       texto: 'Só para os piratas mais corajosos. Os barris descem muito mais rápido desde o começo e não dão trégua. Um vacilo e é o fundo do mar.' }
 ];
-const MODOS_VIRA_T = 0.45;
 for (const m of MODOS) m.im = ilhasLoadModo('modo-' + m.id + '.jpg');
 function ilhasLoadModo(nome) { const im = new Image(); im.src = 'assets/images/modos/' + nome; return im; }
-let modosPag = 0, modosVira = null, modosUltimo = 0, modosAvisoT = -9, modosArrasto = null;
+let modosPag = 0, modosUltimo = 0, modosAvisoT = -9;   // modosPag = último modo jogado
 function modoAberto(id) { return id === 'historia' || infinitoAberto(); }
 
-function modosBotao(G) { const R = G.dir; return { x: R.x + R.w * 0.1, y: R.y + R.h * 0.78, w: R.w * 0.8, h: Math.min(50, R.h * 0.11) }; }
-function modosVirar(dir) {
-    if (modosVira) return;
-    const para = modosPag + dir;
-    if (para < 0 || para >= MODOS.length) return;
-    modosVira = { de: modosPag, para: para, t: 0 };
-    sfx('folha');
+// três cards empilhados (pedido dele 15/12: o livro ficava esquisito). Toque no card = zarpar.
+function modosGeom() {
+    const cw = Math.min(W * 0.9, 460), topo = Math.max(84, H * 0.12), base = H - Math.max(24, H * 0.04);
+    const gap = Math.min(18, H * 0.02);
+    const ch = Math.min(220, (base - topo - gap * 2) / 3);
+    const y0 = topo + ((base - topo) - (ch * 3 + gap * 2)) / 2;
+    const cards = MODOS.map((m, i) => ({ x: (W - cw) / 2, y: y0 + i * (ch + gap), w: cw, h: ch }));
+    return { cards: cards, close: { x: (W + cw) / 2 - 16, y: Math.max(38, topo - 44), r: 20 }, tituloY: Math.max(38, topo - 44) };
 }
+let modosAbriuEm = 0, modosAvisoI = -1;
 function modosTap(x, y) {
-    const G = livroGeom();
+    const G = modosGeom();
     if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { modosFecha(); return; }
-    if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { modosVirar(-1); return; }
-    if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { modosVirar(1); return; }
-    if (modosVira) return;
-    const m = MODOS[modosPag], Bt = modosBotao(G);
-    if (x > Bt.x && x < Bt.x + Bt.w && y > Bt.y - 6 && y < Bt.y + Bt.h + 6) {
-        if (!modoAberto(m.id)) { sfx('erro'); modosAvisoT = clock; return; }
-        const foco = () => ({ x: Bt.x + Bt.w / 2, y: Bt.y + Bt.h / 2, r: Bt.w * 0.5 });
-        if (m.id === 'historia') { histEntra(foco); sfx('toque'); }   // 1ª vez: livro da abertura (historia.js)
-        else { trocaTela('play', 'iris', () => ilhaComeca(m.id), { foco: foco }); sfx('toque'); sfx('zarpar'); }
-        return;
+    for (let i = 0; i < MODOS.length; i++) {
+        const C = G.cards[i], m = MODOS[i];
+        if (x > C.x && x < C.x + C.w && y > C.y && y < C.y + C.h) {
+            if (!modoAberto(m.id)) { sfx('erro'); modosAvisoT = clock; modosAvisoI = i; return; }
+            modosPag = i;
+            const foco = () => ({ x: C.x + C.w / 2, y: C.y + C.h / 2, r: C.w * 0.5 });
+            if (m.id === 'historia') { histEntra(foco); sfx('toque'); }   // 1ª vez: livro da abertura (historia.js)
+            else { trocaTela('play', 'iris', () => ilhaComeca(m.id), { foco: foco }); sfx('toque'); sfx('zarpar'); }
+            return;
+        }
     }
-    const B = G.B;
-    if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) modosFecha();
+    modosFecha();   // tocou fora dos cards
 }
 function modosFecha() { trocaTela('menu', 'iris', null, { focoNovo: focoIlha('play') }); sfx('toque'); sfx('voltaMapa'); }
-// arrastar o dedo para o lado vira a página
-window.addEventListener('pointerdown', e => { if (typeof state !== 'undefined' && state === 'modos') modosArrasto = { x: e.clientX, y: e.clientY }; });
-window.addEventListener('pointerup', e => {
-    if (typeof state === 'undefined' || state !== 'modos' || !modosArrasto) return;
-    const dx = e.clientX - modosArrasto.x, dy = e.clientY - modosArrasto.y;
-    modosArrasto = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) modosVirar(dx < 0 ? 1 : -1);
-});
-// ponto do livro de onde a bolinha abre ao voltar de uma partida
-function modosFocoVolta() { const G = livroGeom(), Bt = modosBotao(G); return { x: Bt.x + Bt.w / 2, y: Bt.y + Bt.h / 2 }; }
+// ponto de onde a bolinha abre ao voltar de uma partida: o card do modo jogado
+function modosFocoVolta() { const C = modosGeom().cards[Math.min(modosPag, MODOS.length - 1)]; return { x: C.x + C.w / 2, y: C.y + C.h / 2 }; }
 
 function modosDesenha() {
     mapMenuDraw();
     const agora = performance.now() / 1000;
-    const dt = Math.min(0.05, modosUltimo ? agora - modosUltimo : 0); modosUltimo = agora;
+    if (!modosUltimo || agora - modosUltimo > 0.5) modosAbriuEm = agora;   // tela acabou de abrir: cards entram
+    modosUltimo = agora;
     ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
-    const G = livroGeom(), B = G.B;
-    uiTxt('Escolha o modo', W / 2, Math.max(36, B.y - 34), Math.min(W * 0.09, 36), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
-    // capa de couro (igual ao Livro dos Chefes)
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(B.x + 4, B.y + 8, B.w, B.h, 14); ctx.fill();
-    const g = ctx.createLinearGradient(0, B.y, 0, B.y + B.h);
-    g.addColorStop(0, '#7a3a1a'); g.addColorStop(1, '#4a1f0e');
-    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
-    rrect(B.x, B.y, B.w, B.h, 14); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(B.x + 4, B.y + 4, B.w - 8, B.h - 8, 11); ctx.stroke();
-    ctx.restore();
-    if (modosVira) {
-        modosVira.t += dt;
-        const u = Math.min(1, modosVira.t / MODOS_VIRA_T), e = u * u * (3 - 2 * u);
-        const { de, para } = modosVira;
-        if (para > de) {
-            modosPagEsq(de, G); modosPagDir(para, G);
-            if (e < 0.5) modosPagVirando(modosPagDir, de, G, 1 - e * 2);
-            else modosPagVirando(modosPagEsq, para, G, e * 2 - 1);
-        } else {
-            modosPagEsq(para, G); modosPagDir(de, G);
-            if (e < 0.5) modosPagVirando(modosPagEsq, de, G, 1 - e * 2);
-            else modosPagVirando(modosPagDir, para, G, e * 2 - 1);
-        }
-        if (u >= 1) { modosPag = para; modosVira = null; }
-    } else { modosPagEsq(modosPag, G); modosPagDir(modosPag, G); }
-    ctx.fillStyle = 'rgba(20,10,4,0.6)'; ctx.fillRect(G.gx - 1.5, G.S.y, 3, G.S.h);   // lombada
-    // setas, marcador de página e fechar
-    const alvo = modosVira ? modosVira.para : modosPag;
-    for (const [b, dir, ativo] of [[G.prev, -1, alvo > 0], [G.next, 1, alvo < MODOS.length - 1]]) {
-        ctx.save(); if (!ativo) ctx.globalAlpha = 0.35;
-        uiRedondo(b.x, b.y, b.r);
-        ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(b.x + dir * 9, b.y); ctx.lineTo(b.x - dir * 6, b.y - 9); ctx.lineTo(b.x - dir * 6, b.y + 9); ctx.closePath();
-        ctx.stroke(); ctx.fill();
+    const G = modosGeom();
+    uiTxt('Escolha o modo', W / 2, G.tituloY, Math.min(W * 0.08, 32), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
+    for (let i = 0; i < MODOS.length; i++) {
+        const u = Math.max(0, Math.min(1, (agora - modosAbriuEm - i * 0.07) / 0.35)), e = 1 - Math.pow(1 - u, 3);
+        if (u <= 0) continue;
+        ctx.save();
+        ctx.globalAlpha = e;
+        ctx.translate(0, (1 - e) * 40);
+        modosCard(i, G.cards[i]);
         ctx.restore();
-    }
-    for (let n = 0; n < MODOS.length; n++) {   // bolinhas: em qual página está
-        ctx.fillStyle = n === alvo ? '#E0B341' : 'rgba(246,235,200,0.35)'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(W / 2 + (n - (MODOS.length - 1) / 2) * 18, G.prev.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     uiBotaoFechar(G.close.x, G.close.y, G.close.r);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 
-function modosPagVirando(fn, i, G, k) {
+function modosCard(i, C0) {
+    const m = MODOS[i], aberto = modoAberto(m.id);
+    const treme = (modosAvisoI === i && clock - modosAvisoT < 0.4) ? Math.sin((clock - modosAvisoT) * 60) * 5 : 0;
+    const C = { x: C0.x + treme, y: C0.y, w: C0.w, h: C0.h }, rad = 14;
+    // sombra + moldura de madeira
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(C.x + 3, C.y + 6, C.w, C.h, rad); ctx.fill();
+    const g = ctx.createLinearGradient(0, C.y, 0, C.y + C.h);
+    if (aberto) { g.addColorStop(0, '#7a3a1a'); g.addColorStop(1, '#4a1f0e'); } else { g.addColorStop(0, '#5a5650'); g.addColorStop(1, '#3a3732'); }
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
+    rrect(C.x, C.y, C.w, C.h, rad); ctx.fill(); ctx.stroke();
+    // ilustração à esquerda
+    const pad = 7, iw = Math.min(C.h - pad * 2, C.w * 0.4), ih = C.h - pad * 2, ix = C.x + pad, iy = C.y + pad;
     ctx.save();
-    ctx.translate(G.gx, 0); ctx.scale(Math.max(0.001, k), 1); ctx.translate(-G.gx, 0);
-    fn(i, G);
-    const R = fn === modosPagEsq ? G.esq : G.dir;
-    ctx.fillStyle = 'rgba(20,10,4,' + (0.45 * (1 - k)) + ')'; ctx.fillRect(R.x, R.y, R.w, R.h);
-    ctx.restore();
-}
-function modosPapel(R, G) {   // folha de papel velho com a sombra da lombada
-    const g = ctx.createRadialGradient(R.x + R.w / 2, R.y + R.h / 2, R.w * 0.2, R.x + R.w / 2, R.y + R.h / 2, R.h * 0.7);
-    g.addColorStop(0, '#F4E4BC'); g.addColorStop(1, '#D6BA80');
-    ctx.fillStyle = g; ctx.fillRect(R.x, R.y, R.w, R.h);
-}
-function modosSombra(R, G) {
-    const esq = R.x < G.gx - 1;
-    const sg = ctx.createLinearGradient(G.gx, 0, esq ? G.gx - R.w * 0.22 : G.gx + R.w * 0.22, 0);
-    sg.addColorStop(0, 'rgba(20,10,4,0.55)'); sg.addColorStop(1, 'rgba(20,10,4,0)');
-    ctx.fillStyle = sg; ctx.fillRect(R.x, R.y, R.w, R.h);
-    ctx.strokeStyle = 'rgba(60,35,15,0.5)'; ctx.lineWidth = 3;
-    rrect(R.x + 1.5, R.y + 1.5, R.w - 3, R.h - 3, 4); ctx.stroke();
-}
-
-// página esquerda: ilustração do modo
-function modosPagEsq(i, G) {
-    const m = MODOS[i], R = G.esq, aberto = modoAberto(m.id);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip();
-    modosPapel(R, G);
-    if (ilhasOk(m.im)) {   // arte: cobre a página inteira (corta as sobras dos lados)
-        const sc = Math.max(R.w / m.im.naturalWidth, R.h / m.im.naturalHeight), iw = m.im.naturalWidth * sc, ih = m.im.naturalHeight * sc;
-        if (aberto) ctx.drawImage(m.im, R.x + (R.w - iw) / 2, R.y + (R.h - ih) / 2, iw, ih);
-        else desenhaFiltrada(m.im, 'grayscale(1) brightness(0.6)', R.x + (R.w - iw) / 2, R.y + (R.h - ih) / 2, iw, ih);
-        ctx.fillStyle = 'rgba(232,206,150,0.15)'; ctx.fillRect(R.x, R.y, R.w, R.h);   // tom de papel velho
-    } else {               // provisório: ilha ou redemoinho no meio da folha
-        const cx = R.x + R.w / 2, cy = R.y + R.h * 0.45, raio = Math.min(R.w * 0.42, R.h * 0.25);
+    rrect(ix, iy, iw, ih, rad - 4); ctx.clip();
+    if (ilhasOk(m.im)) {
+        const sc = Math.max(iw / m.im.naturalWidth, ih / m.im.naturalHeight), w = m.im.naturalWidth * sc, h = m.im.naturalHeight * sc;
+        if (aberto) ctx.drawImage(m.im, ix + (iw - w) / 2, iy + (ih - h) / 2, w, h);
+        else desenhaFiltrada(m.im, 'grayscale(1) brightness(0.6)', ix + (iw - w) / 2, iy + (ih - h) / 2, w, h);
+    } else {
+        ctx.fillStyle = '#E8D3A0'; ctx.fillRect(ix, iy, iw, ih);
+        const cx = ix + iw / 2, cy = iy + ih / 2, raio = Math.min(iw, ih) * 0.38;
         if (m.id === 'historia') {
             const im = ilhaImg(Math.min(ilhaDaVez(), ILHAS.length - 1));
-            if (ilhasOk(im)) { const s = (raio * 2.2) / im.naturalWidth, w = im.naturalWidth * s, h = im.naturalHeight * s; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); }
+            if (ilhasOk(im)) { const s2 = (raio * 2.2) / im.naturalWidth; ctx.drawImage(im, cx - im.naturalWidth * s2 / 2, cy - im.naturalHeight * s2 / 2, im.naturalWidth * s2, im.naturalHeight * s2); }
         } else modosIconeRedemoinho(cx, cy, raio, aberto, m.id === 'dificil');
     }
-    if (!aberto) ilhasCadeado(R.x + R.w / 2, R.y + R.h * 0.45, 1.1);
-    modosSombra(R, G);
     ctx.restore();
-}
-
-// página direita: nome, texto, recorde e o botão Zarpar
-function modosPagDir(i, G) {
-    const m = MODOS[i], R = G.dir, aberto = modoAberto(m.id);
-    ctx.save();
-    modosPapel(R, G);
-    const cx = R.x + R.w / 2, pw = R.w * 0.86;
-    let ts = Math.min(R.w * 0.13, 24);
+    ctx.strokeStyle = aberto ? '#E0B341' : '#8a8478'; ctx.lineWidth = 2; rrect(ix, iy, iw, ih, rad - 4); ctx.stroke();
+    if (!aberto) ilhasCadeado(ix + iw / 2, iy + ih / 2, 0.8);
+    // lado direito: papel com nome, texto e recorde
+    const px = ix + iw + pad, pw = C.x + C.w - pad - px, py = iy, ph = ih;
+    const gp = ctx.createLinearGradient(0, py, 0, py + ph);
+    gp.addColorStop(0, aberto ? '#F4E4BC' : '#DCD6CA'); gp.addColorStop(1, aberto ? '#DCC28A' : '#B8B2A6');
+    ctx.fillStyle = gp; rrect(px, py, pw, ph, rad - 4); ctx.fill();
+    const cx = px + pw / 2, inner = pw * 0.9;
+    let ts = Math.min(22, ph * 0.14);
     ctx.font = ts + 'px ' + FONTE_TXT;
-    const tw = ctx.measureText(m.nome).width;
-    if (tw > pw) ts *= pw / tw;
-    uiTxt(m.nome, cx, R.y + R.h * 0.08, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 2);
-    ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.2, R.y + R.h * 0.08 + ts * 0.85); ctx.lineTo(R.x + R.w * 0.8, R.y + R.h * 0.08 + ts * 0.85); ctx.stroke();
-    // texto (diminui a letra até caber)
-    const texto = aberto ? m.texto : 'Este caminho ainda está trancado. Vença a primeira ilha do Modo História para abrir esta página.';
-    const areaW = pw * 0.92, top = R.y + R.h * 0.08 + ts * 1.4, areaH = R.h * 0.5;
-    let fs = Math.min(R.w * 0.095, 17), linhas, lh;
-    for (let k = 0; k < 12; k++) {
+    const tw = ctx.measureText(m.nome).width; if (tw > inner) ts *= inner / tw;
+    const nomeY = py + ph * 0.05 + ts * 0.6;
+    uiTxt(m.nome, cx, nomeY, ts, aberto ? '#6a1a0e' : '#4a463e', '#F4E6BC', FONTE_TXT, 2);
+    // rodapé: progresso/recorde + "Zarpar ›"
+    let info = '';
+    if (m.id === 'historia') info = '★ ' + ilhasEstrelasTotal() + '/' + ILHAS.length * 3;
+    else if (aberto) info = 'Recorde: ' + (m.id === 'dificil' ? bestDificil : best);
+    const rodH = Math.min(26, ph * 0.17), rodY = py + ph - rodH - 4;
+    // texto do meio (diminui a letra até caber)
+    const texto = aberto ? m.texto : 'Vença a primeira ilha do Modo História para abrir este modo.';
+    const top = nomeY + ts * 0.75, areaH = rodY - top - 4;
+    let fs = Math.min(15, pw * 0.075), linhas, lh;
+    for (let k = 0; k < 14; k++) {
         ctx.font = (aberto ? '' : 'italic ') + fs + 'px ' + FONTE_LIVRO;
-        linhas = livroLinhas(texto, areaW); lh = fs * 1.28;
+        linhas = livroLinhas(texto, inner); lh = fs * 1.22;
         if (linhas.length * lh <= areaH) break;
         fs *= 0.93;
     }
     ctx.font = (aberto ? '' : 'italic ') + fs + 'px ' + FONTE_LIVRO;
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillStyle = aberto ? '#3a2410' : '#6a5440';
-    linhas.forEach((l, n) => ctx.fillText(l, R.x + (R.w - areaW) / 2, top + n * lh));
-    // recorde / ilhas vencidas
-    const Bt = modosBotao(G);
-    let info = '';
-    if (m.id === 'historia') info = ILHAS.filter((il, n) => ilhaVencida(n)).length + ' / ' + ILHAS.length;
-    else if (aberto) info = 'Recorde: ' + (m.id === 'dificil' ? bestDificil : best);
-    if (info) uiTxt(info, cx, Bt.y - Math.min(26, R.h * 0.06), Math.min(18, R.w * 0.1), '#6a4220', '#F4E6BC', FONTE_NUM, 3);
-    modosSombra(R, G);
-    ctx.restore();
-    // botão
-    const treme = clock - modosAvisoT < 0.4 ? Math.sin((clock - modosAvisoT) * 60) * 5 : 0;
-    const bx = Bt.x + treme;
-    ctx.save();
-    ctx.fillStyle = 'rgba(20,10,4,0.35)'; rrect(bx + 2, Bt.y + 4, Bt.w, Bt.h, 12); ctx.fill();
-    const gb = ctx.createLinearGradient(0, Bt.y, 0, Bt.y + Bt.h);
-    if (aberto) { gb.addColorStop(0, '#B07A44'); gb.addColorStop(1, '#5E381C'); } else { gb.addColorStop(0, '#9a948a'); gb.addColorStop(1, '#5e5a52'); }
-    ctx.fillStyle = gb; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    rrect(bx, Bt.y, Bt.w, Bt.h, 12); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = aberto ? '#E0B341' : '#8a8478'; ctx.lineWidth = 2; rrect(bx + 4, Bt.y + 4, Bt.w - 8, Bt.h - 8, 9); ctx.stroke();
-    ctx.restore();
-    if (aberto) uiTxt('Zarpar!', bx + Bt.w / 2, Bt.y + Bt.h / 2 + 1, Math.min(24, Bt.h * 0.5), '#FFE9A8', '#2a1a10', FONTE_TXT, 5);
-    else ilhasCadeado(bx + Bt.w / 2, Bt.y + Bt.h / 2 + 2, 0.5);
+    ctx.fillStyle = aberto ? '#3a2410' : '#5a5448';
+    const ty = top + Math.max(0, (areaH - linhas.length * lh) / 2);
+    linhas.forEach((l, n) => ctx.fillText(l, px + (pw - inner) / 2, ty + n * lh));
+    if (info) {
+        ctx.font = Math.min(15, rodH * 0.62) + 'px ' + FONTE_NUM;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6a4220';
+        ctx.fillText(info, px + (pw - inner) / 2, rodY + rodH / 2);
+    }
+    // selo "Zarpar"
+    const zt = aberto ? 'Zarpar!' : '', zs = Math.min(17, rodH * 0.68);
+    if (aberto) {
+        ctx.font = zs + 'px ' + FONTE_TXT;
+        const zw = ctx.measureText(zt).width + 22, zx = px + pw - (pw - inner) / 2 - zw;
+        const gz = ctx.createLinearGradient(0, rodY, 0, rodY + rodH);
+        gz.addColorStop(0, '#B07A44'); gz.addColorStop(1, '#5E381C');
+        ctx.fillStyle = gz; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
+        rrect(zx, rodY, zw, rodH, 8); ctx.fill(); ctx.stroke();
+        uiTxt(zt, zx + zw / 2, rodY + rodH / 2 + 1, zs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+    } else ilhasCadeado(px + pw - (pw - inner) / 2 - 12, rodY + rodH / 2, 0.4);
 }
 
 function modosIconeRedemoinho(x, y, R, aberto, dificil) {

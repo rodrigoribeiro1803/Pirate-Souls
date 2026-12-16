@@ -55,6 +55,7 @@ const SUB_HP_ONDA_MIN = 2, SUB_HP_ONDA_MAX = 4;   // vida de cada Guardião das 
 const SUB_TEMPO_BASE = 7, SUB_TEMPO_POR_VIDA = 3; // segundos para vencer cada um (+ por vida; a sequência do tambor ganha 50% a mais)
 const SUB_TRECHO = 0.25;                          // fração dos barris da ilha entre um confronto e o próximo
 const SUB_OURO_ONDA = 2;                          // ouro de presente ao vencer cada onda (a última dá SUB_OURO)
+const SUB_NARVAL_ESPERA = 2.6;                    // narval espera em cima antes de cada investida (antes 1.6 s)
 const SUB_TESTE = /[?&]sub\b/.test(location.search);
 
 let subs = [];           // Guardiões em cena (até 3)
@@ -84,10 +85,15 @@ function subTrecho() { return Math.max(3, Math.round(ilhaBarris() * SUB_TRECHO))
 function subOcupado() { return subAtivo || (!subFeito && subAt !== Infinity); }
 
 function subSimbolo(fora) {   // símbolo diferente do 'fora' e dos que os outros Guardiões em cena estão pedindo
-    const usados = subs.map(o => o.jeito === 'sequencia' ? o.seq[o.idx] : o.sym);
-    const livres = SYMBOLS.filter(x => x !== fora && !usados.includes(x));
-    const lista = livres.length ? livres : SYMBOLS.filter(x => x !== fora);
-    return lista[Math.floor(Math.random() * lista.length)] || SYMBOLS[0];
+    // tambor: os DOIS símbolos da sequência ficam reservados (senão um tambor rouba o acerto do outro).
+    // Só há 5 símbolos: com 3 tambores não cabe tudo, aí reserva pelo menos o que cada um pede agora.
+    const todos = [].concat(...subs.map(o => o.jeito === 'sequencia' ? o.seq : [o.sym]));
+    const agora = subs.map(o => o.jeito === 'sequencia' ? o.seq[o.idx] : o.sym);
+    for (const usados of [todos, agora, []]) {
+        const lista = SYMBOLS.filter(x => x !== fora && !usados.includes(x));
+        if (lista.length) return lista[Math.floor(Math.random() * lista.length)];
+    }
+    return SYMBOLS[0];
 }
 function subChao() { return shipMetrics().deckY - 75; }
 
@@ -99,13 +105,13 @@ function subNovo(k, n) {   // k-ésimo Guardião de uma onda com n
             esc: n === 1 ? 1 : n === 2 ? 0.82 : 0.7,
             x: base, y: -120 - k * 40, sym: null, hurt: 0, imune: 0, cx: base, estado: 'espera', et: 0,
             seq: [null, null], idx: 0, idxT: 0, golpeIn: 4 + k * 1.7, aceso: false, fase0: k * 1.2 };
-    s.tempo = s.tempoMax = (SUB_TEMPO_BASE + SUB_TEMPO_POR_VIDA * hp) * (D.jeito === 'sequencia' ? 1.5 : 1);
+    s.tempo = s.tempoMax = (SUB_TEMPO_BASE + SUB_TEMPO_POR_VIDA * hp) * (D.jeito === 'sequencia' ? 1.5 : D.jeito === 'investida' ? 1.3 : 1);
     subs.push(s);   // (antes de sortear: assim os símbolos não repetem entre eles)
     s.sym = subSimbolo();
     s.seq = [subSimbolo(), null]; s.seq[1] = subSimbolo(s.seq[0]);
     if (s.jeito === 'golpe') { s.x = n === 1 ? W * 0.74 : [W * 0.74, W * 0.26, W * 0.5][k]; s.base = s.x; s.y = H + 40; }
     if (s.jeito === 'acende') s.y = SUB_TOPO + 40 + k * 30;
-    if (s.jeito === 'investida') s.x = 60 + Math.random() * (W - 120);
+    if (s.jeito === 'investida') { s.x = 60 + Math.random() * (W - 120); s.et = -s.k * 1.2; }   // narvais não investem todos juntos
     return s;
 }
 function subLancaOnda() {
@@ -214,9 +220,9 @@ function subMexe(s, dt) {
             s.et += dt;
             if (s.estado === 'espera') {
                 s.y += (SUB_TOPO - s.y) * Math.min(1, dt * 4);
-                if (s.et > 1.6) { s.estado = 'vai'; s.et = 0; sfx('chefeAviso'); }
+                if (s.et > SUB_NARVAL_ESPERA) { s.estado = 'vai'; s.et = 0; sfx('chefeAviso'); }
             } else {
-                s.y += Math.max(vel * 3.2, H * 0.32) * dt;
+                s.y += Math.max(vel * 2.1, H * 0.21) * dt;   // investida mais lenta (antes vel*3.2 / H*0.32; ele achou difícil 15/12)
                 if (s.y > chao) { subChega(s); s.estado = 'espera'; s.et = 0; }
             }
             break;
@@ -238,7 +244,8 @@ function subMexe(s, dt) {
 // ---------- acertos ----------
 // hit() do game.js: devolve o subchefe como alvo se o símbolo bate (o canhão atira nele)
 function subAlvo(sym) {   // com vários, mira o que está mais perto do navio
-    const ordem = subs.filter(s => s.fase === 'luta').sort((a, b) => b.y - a.y);
+    // tambor no meio da sequência vem primeiro (o 2º símbolo dele não vai parar no outro tambor); depois o mais perto do navio
+    const ordem = subs.filter(s => s.fase === 'luta').sort((a, b) => ((b.jeito === 'sequencia' && b.idx > 0) - (a.jeito === 'sequencia' && a.idx > 0)) || (b.y - a.y));
     for (const s of ordem) { const a = subAlvo1(s, sym); if (a) return a; }
     return null;
 }
