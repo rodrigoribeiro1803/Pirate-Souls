@@ -73,7 +73,7 @@ function subImg(p) {
     if (!subImgs[p]) { const im = new Image(); im.src = 'assets/images/' + p; subImgs[p] = im; }
     return ilhasOk(subImgs[p]) ? subImgs[p] : null;
 }
-function subDados() { return modoJogo === 'historia' && ILHAS[ilhaAtual] ? SUBCHEFES[ILHAS[ilhaAtual].chefe] : null; }
+function subDados() { return modoJogo === 'historia' && ILHAS[ilhaAtual] ? (SUBCHEFES[ILHAS[ilhaAtual].chefe] || SUBCHEFES[ilhaChefeLuta(ilhaAtual)]) : null; }
 
 // chamado no restart()
 function subReset() {
@@ -271,6 +271,7 @@ function subAcerto(s) {
     capReact('comemorando', 0.55); sfx('estouro');
     if (s.hp <= 0) {
         s.fase = 'morre'; s.t = 0;
+        if (typeof conqGuardiao === 'function') conqGuardiao();   // selo Caçador de Guardiões (conquistas.js)
         for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = 150 + Math.random() * 250; debris.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, rot: 0, vr: 10, dw: 12, dh: 4, life: 0.9, t: 0 }); }
         shake = 0.3; impacto(0.35, [50, 40, 90]);
         return;

@@ -130,10 +130,15 @@ const bossEase = u => 1 - Math.pow(1 - Math.min(Math.max(u, 0), 1), 3);
 const easeBack = u => { u = Math.min(Math.max(u, 0), 1); const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 
 // sorteia o chefe (?boss=fantasma ou ?boss=sereia no endereço força um deles, para teste)
+// nome do chefe na tela: no Cap. 2 a ilha tem o nome do chefe dela (enquanto luta um chefe provisório do Cap. 1)
+function chefeNomeTela(padrao) {
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'historia' && ILHAS[ilhaAtual] && ILHAS[ilhaAtual].nome) return ILHAS[ilhaAtual].nome;
+  return padrao;
+}
 function pickBossKind() {
   const m = /[?&]boss=(\w+)/.exec(location.search);
   if (m && ['fantasma', 'sereia', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa'].includes(m[1])) return m[1];
-  if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return ILHAS[ilhaAtual].chefe;   // ilha: sempre o chefe dela (ilhas.js)
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return ilhaChefeLuta(ilhaAtual);   // ilha: sempre o chefe dela (ilhas.js; no Cap. 2, o provisório)
   // Mar Sem Fim: na mesma partida nenhum chefe repete até todos aparecerem (depois começa outra rodada)
   const lista = chefesSorteaveis();
   if (lista.length === 1) { ultimoChefe = lista[0]; return lista[0]; }
@@ -1184,25 +1189,25 @@ function drawBossUI() {
   ctx.restore();
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
-  bossText(b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico das Almas' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira', W / 2, by + bh + 20, 16, '#F6EBC8');
+  bossText(chefeNomeTela(null) || (b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico das Almas' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
   if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + 42, alpha);
   ctx.restore();
   if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + 44, alpha);
 
   // letreiros
   if (b.phase === 'entry' || b.t < 3.4) {
-    if (b.kind === 'fantasma') letreiro('Capitão Fantasma', 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
-    else if (b.kind === 'caranguejo') letreiro('Caranguejo Guardião', 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
-    else if (b.kind === 'tubarao') letreiro('Tubarão Acorrentado', 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
-    else if (b.kind === 'kraken') letreiro('Kraken', 'Não deixe as luzes se apagarem!', (b.t - 0.9) / 2.5, 'abismo');
-    else if (b.kind === 'tartaruga') letreiro('Tartaruga Anciã', 'Cada coco tem 2 símbolos!', (b.t - 0.9) / 2.5, 'tropical');
-    else if (b.kind === 'musico') letreiro('Músico das Almas', 'Repita a melodia!', (b.t - 0.9) / 2.5, 'musica');
-    else if (b.kind === 'bruxa') letreiro('Bruxa Vodu', 'Arranque os alfinetes do boneco!', (b.t - 0.9) / 2.5, 'vodu');
-    else if (b.kind === 'enguia') letreiro('Enguia Elétrica', 'Só leva dano quando acende!', (b.t - 0.9) / 2.5, 'eletrico');
-    else if (b.kind === 'baleia') letreiro('Baleia Branca', 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');
-    else letreiro('Sereia Traiçoeira', 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
+    if (b.kind === 'fantasma') letreiro(chefeNomeTela('Capitão Fantasma'), 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
+    else if (b.kind === 'caranguejo') letreiro(chefeNomeTela('Caranguejo Guardião'), 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
+    else if (b.kind === 'tubarao') letreiro(chefeNomeTela('Tubarão Acorrentado'), 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
+    else if (b.kind === 'kraken') letreiro(chefeNomeTela('Kraken'), 'Não deixe as luzes se apagarem!', (b.t - 0.9) / 2.5, 'abismo');
+    else if (b.kind === 'tartaruga') letreiro(chefeNomeTela('Tartaruga Anciã'), 'Cada coco tem 2 símbolos!', (b.t - 0.9) / 2.5, 'tropical');
+    else if (b.kind === 'musico') letreiro(chefeNomeTela('Músico das Almas'), 'Repita a melodia!', (b.t - 0.9) / 2.5, 'musica');
+    else if (b.kind === 'bruxa') letreiro(chefeNomeTela('Bruxa Vodu'), 'Arranque os alfinetes do boneco!', (b.t - 0.9) / 2.5, 'vodu');
+    else if (b.kind === 'enguia') letreiro(chefeNomeTela('Enguia Elétrica'), 'Só leva dano quando acende!', (b.t - 0.9) / 2.5, 'eletrico');
+    else if (b.kind === 'baleia') letreiro(chefeNomeTela('Baleia Branca'), 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');
+    else letreiro(chefeNomeTela('Sereia Traiçoeira'), 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
   }
-  if (b.phase === 'dying') letreiro(b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  if (b.phase === 'dying') letreiro(chefeNomeTela(null) ? 'Lenda vencida!' : b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
   if (b.phase === 'flee') letreiro('Ele fugiu!', 'e levou o resto do tesouro', (b.fleeT - 0.1) / 2.3, 'fim');
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

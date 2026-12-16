@@ -12,7 +12,7 @@
 //    o GitHub responde "igual" e não baixa de novo) e o jogo mostra "Nova versão disponível".
 //    Tocou em Atualizar → recarrega com a versão nova. Não tocou → entra na próxima abertura.
 // =====================================================================
-const VERSAO = 'v1.1.33';
+const VERSAO = 'v1.1.64';
 
 const CACHE = 'pirate-souls';            // tudo que o jogo já baixou
 const CACHE_NOVO = 'pirate-souls-novo';  // versão nova sendo preparada (vira a principal ao atualizar)
@@ -30,7 +30,7 @@ const ESSENCIAIS = [
     'js/menu/menu-mapa.js', 'js/rum.js', 'js/arsenal.js', 'js/conves.js', 'js/folha.js', 'js/menu/taverna.js', 'js/menu/ilhas.js',
     'js/menu/historia.js', 'js/chefes/chefes.js', 'js/chefes/kraken.js', 'js/chefes/baleia.js', 'js/chefes/tartaruga.js',
     'js/chefes/enguia.js', 'js/chefes/musico.js', 'js/chefes/bruxa.js', 'js/chefes/subchefes.js', 'js/modo-ouro.js',
-    'js/menu/conquistas.js', 'js/transicao.js', 'js/game.js', 'js/app.js'
+    'js/menu/conquistas.js', 'js/menu/diario.js', 'js/transicao.js', 'js/game.js', 'js/app.js'
 ];
 
 // baixa várias URLs (6 por vez) conferindo com o servidor; o que falhar fica como estava

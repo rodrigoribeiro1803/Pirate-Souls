@@ -1057,6 +1057,8 @@ function drawMenu() {
         conqDesenhaTela();   // (conquistas.js)
     } else if (state === 'livro') {
         conqDesenhaLivro();   // livro dos chefes (conquistas.js)
+    } else if (state === 'diario') {
+        diarioDesenha();   // diário do Jasper (diario.js)
     } else if (state === 'settings') {
         const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
         if (ajTela === 'creditos') desenhaCreditos(P); else desenhaAjustes(P);
@@ -1111,6 +1113,7 @@ function menuTap(x, y) {
     if (state === 'historia') { histTap(x, y); return; }   // livro da abertura / do final (historia.js)
     if (state === 'shop') { tavTap(x, y); return; }   // taverna (taverna.js)
     if (state === 'livro') { livroTap(x, y); return; }   // livro dos chefes (conquistas.js)
+    if (state === 'diario') { diarioTap(x, y); return; }   // diário do Jasper (diario.js)
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
     if (state === 'settings' && ajIdiomaAberto) { ajustesTap(x, y, P); return; }   // lista de idiomas aberta: o toque só escolhe/fecha
@@ -1122,7 +1125,7 @@ function menuTap(x, y) {
         sfx('toque');
         return;
     }
-    if (state === 'conquistas' && conqTocouLivroFechado(x, y)) { trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); return; }
+    if (state === 'conquistas' && conqTelaTap(x, y)) return;   // selos, Livro dos Chefes e Diário do Jasper (conquistas.js)
     if (state === 'settings') ajustesTap(x, y, P);
 }
 // toques dentro do pergaminho de Ajustes (tela de Ajustes do menu e Ajustes da pausa)
@@ -1657,7 +1660,7 @@ function render() {
         else {
         uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         uiTxt(String(score), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
-        if (naIlha) { const c = CONQ_CHEFES.find(x => x.id === ILHAS[ilhaAtual].chefe); uiTxt(c ? c.nome : '', cx, cy - ch / 2 + 118, 22, venceu ? '#1E6A4A' : '#6a4220', '#F4E6BC', FONTE_TXT, 3); }   // nome do chefe da ilha
+        if (naIlha) { uiTxt(ilhaChefeNome(ilhaAtual), cx, cy - ch / 2 + 118, 22, venceu ? '#1E6A4A' : '#6a4220', '#F4E6BC', FONTE_TXT, 3); }   // nome do chefe da ilha
         else if (score > modoRecordeInicio()) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
         else uiTxt('Recorde: ' + modoRecorde(), cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         }

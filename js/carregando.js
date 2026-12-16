@@ -107,7 +107,7 @@ function cargaPrioriza(chefes) {
 let cargaEsperaChefe = -1;
 const cargaDoChefe = (url, lista) => { const r = /chefes\/(\w+)\//.exec(url) || /fundos\/fundo-(\w+?)-/.exec(url); return !!r && lista.includes(r[1]); };
 function cargaChefePronto() {
-    const lista = typeof modoJogo !== 'undefined' && modoJogo === 'historia' && typeof ILHAS !== 'undefined' && ILHAS[ilhaAtual] ? [ILHAS[ilhaAtual].chefe] : CARGA_CHEFES;
+    const lista = typeof modoJogo !== 'undefined' && modoJogo === 'historia' && typeof ILHAS !== 'undefined' && ILHAS[ilhaAtual] ? [ilhaChefeLuta(ilhaAtual)] : CARGA_CHEFES;
     const naFila = CARGA_FILA.some(it => cargaDoChefe(it.url, lista));
     const descendo = [...CARGA_DESCENDO].some(u => cargaDoChefe(u, lista));
     if (!naFila && !descendo) { cargaEsperaChefe = -1; return true; }

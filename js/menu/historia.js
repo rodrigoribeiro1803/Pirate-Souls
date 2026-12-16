@@ -19,7 +19,7 @@
 // ============================================================
 
 const HIST_CAB_PROLOGO = 'As Ilhas Amaldiçoadas', HIST_CAB_BRUXA = 'O Aviso da Bruxa', HIST_CAB_FINAL = 'Fim do Capítulo 1';
-// 2ª edição do livro (16-12-2026): Jasper ganha voz, lema "Vento na vela e juízo na gaveta!", pistas do Navegador e
+// 2ª edição do livro (16-12-2026): Jasper ganha voz, lema "Grandes tesouros exigem grandes sacrifícios!", pistas do Navegador e
 // sementes da Morgana (adaga com rosa na Praia do Tesouro, fio vermelho da Bruxa). Cada fragmento grava um chefe do Cap. 2.
 const HIST_ABERTURA = [
     { cab: HIST_CAB_PROLOGO, img: 'prologo-1.jpg', zoom: 1.05, prov: 'historia/abertura-3.jpg',
@@ -35,7 +35,7 @@ const HIST_ABERTURA = [
     { cab: HIST_CAB_PROLOGO, img: 'prologo-5.jpg', prov: 'historia/abertura-3.jpg',
       texto: "\"Você vai precisar disto, Jasper. Comece pela Ilha dos Corais. E não responda quando ela cantar. Pode me chamar de Navegador.\" Quando Jasper ergueu os olhos da carta, só restavam a névoa e um rastro de pegadas molhadas. Só então ele percebeu: nunca tinha dito seu nome a ninguém naquele porto." },
     { cab: HIST_CAB_PROLOGO, img: 'prologo-6.jpg', zoom: 1.05, prov: 'historia/abertura-1.jpg',
-      texto: "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Vento na vela e juízo na gaveta!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando." },
+      texto: "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Grandes tesouros exigem grandes sacrifícios!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando." },
 ];
 // livro que abre ao vencer a Bruxa pela 1ª vez
 const HIST_BRUXA = [
@@ -58,10 +58,74 @@ const HIST_FINAL = [
     { cab: HIST_CAB_FINAL, img: 'fim-conves.jpg', fx: 0.6, prov: 'historia/fim-2.jpg',
       texto: "Naquela noite, Jasper ficou muito tempo no convés vendo o mapa brilhar. Era a maior descoberta da sua vida, e não havia ninguém para mostrar. \"Você viu isso, velha?\", perguntou ao navio. O navio rangeu baixinho. Jasper decidiu que aquilo era um sim." },
     { cab: HIST_CAB_FINAL, img: 'fim-4.jpg', zoom: 1.04, prov: 'ilhas/chegada-fantasma.jpg',
-      texto: "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Vento na vela e juízo na gaveta\", murmurou, quase sorrindo. Ninguém ouviu." },
+      texto: "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, quase sorrindo. Ninguém ouviu." },
     { cab: HIST_CAB_FINAL, img: 'fim-5.jpg', zoom: 1.1, prov: 'modos/modo-infinito.jpg',
       texto: "Além do horizonte, onde os mitos não são lendas, o Mapa dos Deuses chamava. Jasper ainda não sabia que outros navios tinham ouvido o mesmo chamado. Nem que, em algum lugar daquele mar, alguém procurava uma adaga com uma rosa entalhada no cabo." },
+    { cab: HIST_CAB_FINAL, img: 'fim-vela.jpg', prov: 'historia/fim-5.jpg',   // a vela vermelha com a rosa (Morgana, sem aparecer)
+      texto: "Muito longe dali, uma vela vermelha com uma rosa bordada rasgava a névoa, rumo ao mesmo horizonte. A capitã daquele navio também tinha um mapa. E não estava nem um pouco feliz com o sumiço de certa adaga. UMA NOVA LENDA AGUARDA ALÉM DO HORIZONTE." },
 ];
+
+// ============================================================
+// CAPÍTULO 2: O MAR DOS DEUSES (texto aprovado por ele em 16-12-2026; traduções e artes finais ainda por vir)
+// img = arte final (assets/images/historia/), prov = arte provisória enquanto ela não chega
+// ============================================================
+const HIST_CAB_PROLOGO2 = 'O Mar dos Deuses', HIST_CAB_LABIRINTO = 'O Labirinto', HIST_CAB_ARENA = 'A Arena', HIST_CAB_FINAL2 = 'Fim do Capítulo 2';
+const HIST_ABERTURA2 = [
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-1.jpg', prov: 'historia/fim-conves.jpg', fx: 0.6,
+      texto: "Semanas depois do Kraken, as Ilhas Amaldiçoadas voltaram a ter cor. Em Porto Sereno, os mesmos velhos que riram de Jasper agora pagavam rum para ouvir a história. Jasper contava tudo, menos uma parte: à noite, o disco de bronze girava sozinho em cima da mesa." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-2.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "Girava e parava, sempre apontando para leste, para onde as cartas terminam. No miolo, o tridente brilhava. Jasper abriu o Mapa dos Deuses: dez ilhas desenhadas em volta de um mar que nenhum cartógrafo conhecia e, no centro, uma cidade afundada." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-3.jpg', prov: 'historia/prologo-aviso.jpg',
+      texto: "Desta vez ele nem pregou aviso no cais. \"Já sei a resposta\", disse ao navio. Zarpou antes do sol, com o disco no bolso e a adaga da rosa presa no cinto. Ainda não sabia de quem ela era. Desconfiava que ia descobrir." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-4.jpg', prov: 'historia/fim-3.jpg',
+      texto: "Três dias para leste, o mar mudou de cor. Ficou azul como vidro, e no fundo apareceram colunas de mármore, estátuas deitadas na areia e escadarias que desciam para lugar nenhum. O vento cheirava a oliveira e a tempestade." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-5.jpg', prov: 'historia/prologo-4.jpg',
+      texto: "Numa manhã de névoa, havia um bilhete preso no mastro, na mesma letra apressada e torta: \"Aqui os monstros têm nomes e os deuses têm memória. Não minta para nenhum dos dois. N.\" Jasper revirou o convés inteiro. Só achou pegadas molhadas, de novo." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-6.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Naquela tarde, uma vela vermelha surgiu no horizonte. Grande, rápida, com uma rosa pintada no pano. Seguiu o navio de Jasper por uma hora inteira, sempre na mesma distância, como quem mede um rival. Depois virou de bordo e sumiu." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-7.jpg', prov: 'historia/fim-5.jpg',
+      texto: "Jasper levou a mão à adaga sem perceber. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, como sempre. Mas ficou olhando o ponto onde a vela tinha sumido, pensando que talvez houvesse mais alguém atrás do mesmo tesouro." }
+];
+// abre ao vencer o Minotauro pela 1ª vez: o primeiro encontro com a Morgana
+const HIST_LABIRINTO = [
+    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-1.jpg', prov: 'ilhas/chegada-fantasma.jpg',
+      texto: "No coração do labirinto, Jasper ouviu passos que não eram do Minotauro. Leves, rápidos, decididos. Antes que pudesse se virar, sentiu o frio de uma lâmina encostada no pescoço." },
+    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-2.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Ela tinha a idade dele, chapéu vermelho e olhos de quem nunca perdeu uma aposta. Olhou para o cinto de Jasper e sorriu de canto. \"Você está com a minha adaga.\" \"Achei na areia\", disse Jasper. \"Achado não é roubado.\" \"Aqui é\", respondeu ela." },
+    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-3.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Chamava-se Morgana, capitã da Rosa Rubra. Tinha navio, tripulação e pressa. Também procurava o Mapa dos Deuses, e não parecia disposta a dividir. \"Volte para casa, garoto das cartas. Este mar não é para amadores.\" Jasper ficou surpreso: a fama dele tinha chegado antes dele." },
+    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-4.jpg', prov: 'ilhas/chegada-fantasma.jpg',
+      texto: "O rugido do Minotauro sacudiu as paredes. Morgana baixou a espada, sem pressa nenhuma. \"Ele é todo seu. Eu já tenho o que vim buscar.\" E sumiu por um corredor que não estava ali um segundo antes. Jasper ficou com a adaga, o monstro e uma certeza: tinha acabado de conhecer a rival mais irritante dos sete mares." }
+];
+// abre ao vencer Ares pela 1ª vez: lutaram juntos, e ela deixa a adaga com ele (decisão dele)
+const HIST_ARENA = [
+    { cab: HIST_CAB_ARENA, img: 'cap2-arena-1.jpg', prov: 'modos/modo-dificil.jpg',
+      texto: "\"Só um sai daqui com o Mapa\", trovejou Ares, jogando duas espadas na areia. \"Lutem.\" Jasper olhou para Morgana. Morgana olhou para Jasper. Por um instante, o único som da arena foi o vento passando entre os escudos quebrados." },
+    { cab: HIST_CAB_ARENA, img: 'cap2-arena-2.jpg', prov: 'modos/modo-dificil.jpg',
+      texto: "Morgana chutou a espada para longe. \"Eu escolho os meus inimigos.\" Jasper sorriu e fez o mesmo. Juntos, se viraram para o deus da guerra. Ares, pela primeira vez em mil anos, pareceu feliz." },
+    { cab: HIST_CAB_ARENA, img: 'cap2-arena-3.jpg', prov: 'historia/fim-conves.jpg', fx: 0.6,
+      texto: "Depois da luta, sentaram na beira da arena, cansados demais para discutir. \"Você luta melhor do que fala\", disse ela. \"E você fala menos do que luta\", disse ele. Não era um elogio. Mas também não era o contrário." },
+    { cab: HIST_CAB_ARENA, img: 'cap2-arena-4.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Jasper tirou a adaga do cinto e a estendeu pelo cabo. Era a coisa certa a fazer. Morgana ficou um tempo olhando a rosa entalhada. Depois fechou a mão dele em volta do cabo. \"Fique com ela, Jasper. Você lutou ao meu lado quando podia ter lutado contra mim. Isso eu não esqueço.\"" }
+];
+const HIST_FINAL2 = [
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-1.jpg', prov: 'ilhas/chegada-kraken.jpg',
+      texto: "\"Você acha que eu guardava o Mapa por orgulho?\", disse Poseidon, com a voz de mil marés. O tridente estava caído na areia, e o deus parecia, pela primeira vez, cansado. \"Eu o guardava por medo.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-2.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "Ele tocou o disco de bronze com a ponta do dedo. O Mapa dos Deuses se acendeu inteiro, e marcas novas surgiram nas bordas, onde antes só havia mar: correntes, portões, montanhas acorrentadas. \"Antes de nós existiram os Titãs. Nós os prendemos. E alguém está procurando as prisões.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-3.jpg', prov: 'historia/prologo-4.jpg',
+      texto: "\"Quem?\", perguntou Jasper. Poseidon não respondeu. Olhou para as sombras da cidade afundada, onde, por um instante, Jasper teve a impressão de ver um chapéu baixo e um casaco gasto. Quando piscou, não havia ninguém." },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-4.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Na superfície, a Rosa Rubra esperava ao lado do navio de Jasper. Morgana olhava o Mapa por cima do ombro dele. Perto de uma das marcas novas, uma prisão no meio do gelo, havia um nome escrito à mão, quase apagado. Ela ficou pálida. \"Era o navio do meu pai.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-5.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Ela não pediu o Mapa. Só olhou por muito tempo, como quem decora um caminho. Depois ajeitou o chapéu e voltou a ser a capitã de sempre. \"Ainda vamos nos cruzar, Jasper. Cuide bem da minha adaga até lá.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-6.jpg', prov: 'historia/fim-conves.jpg', fx: 0.6,
+      texto: "A vela vermelha se afastou rumo ao norte. Jasper ficou no convés até ela virar um ponto. \"Grandes tesouros exigem grandes sacrifícios\", disse, como sempre. Mas no fim da frase a voz falhou, e ele não soube explicar por quê." },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-7.jpg', prov: 'historia/fim-4.jpg',
+      texto: "Lá longe, numa rocha que não estava em mapa nenhum, alguém de chapéu baixo viu os dois navios se separarem. \"Ainda não\", murmurou o Navegador, e sumiu na névoa. Em breve: Capítulo 3." }
+];
+// livros que abrem no mapa ao vencer certas ilhas pela 1ª vez
+const HIST_LIVROS_MEIO = { bruxa: HIST_BRUXA, minotauro: HIST_LABIRINTO, ares: HIST_ARENA };
 
 // lugar = nome da região; nota = anotação do Navegador na carta (em vermelho no pergaminho); antes = pergaminho;
 // depois = cartão de vitória (diário de bordo do Jasper). Cada ilha guarda 1 dos 10 fragmentos do disco de bronze.
@@ -106,6 +170,47 @@ const HIST_ILHAS = {
         nota: "Ele foi o primeiro a acordar. Não deixe as conchas se fecharem.",
         antes: "Todas as pistas descem para o mesmo lugar. No Abismo Sem Fundo, onde só pérolas gigantes iluminam a escuridão, o Kraken guarda a última peça do disco. Daqui não existe volta fácil.",
         depois: "Diário de bordo. Venci o Kraken. Vou escrever de novo para acreditar: venci o Kraken. A última peça brilha na minha mão, com um tridente no centro." },
+    // ---------- Capítulo 2 ----------
+    medusa: { lugar: "Ilha das Górgonas",
+        nota: "Ela não olha para quem mantém os olhos no chão. E odeia isso.",
+        antes: "A ilha está cheia de estátuas: guerreiros, reis, caçadores de tesouro, todos com a mesma cara de surpresa. A Medusa não é cruel. Só cansou de receber visitas que chegam com espadas.",
+        depois: "Diário de bordo. Venci sem olhar para ela nem uma vez. Aprendi a lutar olhando para os meus pés, o que não ajuda a minha fama de pirata. Uma das estátuas segurava um mapa igual ao meu, rasgado ao meio. Quem chegou aqui antes de mim sabia para onde ia. E não chegou." },
+    minotauro: { lugar: "Labirinto Perdido",
+        nota: "As paredes mudam. Os passos dele, não. Escute.",
+        antes: "Debaixo da ilha corre um labirinto que nenhum construtor terminou. Os corredores mudam de lugar à noite, e o Minotauro conhece cada um deles. Quem entra ouve os passos dele muito antes de ver os chifres.",
+        depois: "Diário de bordo. Venci o Minotauro. Mas eu não estava sozinho no labirinto, e não falo do monstro. Ela tinha a minha idade, um chapéu vermelho e uma espada que chegou ao meu pescoço antes do meu bom-dia. Chama-se Morgana. Diz que a adaga é dela. Eu digo que achei." },
+    ciclope: { lugar: "Ilha da Forja",
+        nota: "Ele forja para os deuses e odeia visitas. Elogie o trabalho, nunca o tamanho.",
+        antes: "No alto da montanha, o Ciclope martela há séculos na mesma bigorna. Dizem que forjou raios, tridentes e correntes para prender coisas que não deviam acordar. Hoje forja uma chave, e não quer saber para quê.",
+        depois: "Diário de bordo. A Morgana chegou antes e tentou comprar a chave do Submundo com um saco de ouro. O Ciclope riu tanto que a montanha tremeu: só entrega a quem vencer. Venci. Ela disse que eu tive sorte. Eu disse que ela teve ouro. Ninguém saiu feliz, mas a chave está comigo." },
+    hidra: { lugar: "Pântano das Cabeças",
+        nota: "Cortar não basta. Fogo logo depois do corte. Sozinho, isso é difícil.",
+        antes: "No meio do pântano venenoso vive a Hidra. Cada cabeça cortada volta em dobro, e o lodo está cheio de espadas de quem descobriu isso tarde demais.",
+        depois: "Diário de bordo. Eu cortava, ela queimava, e a Hidra parou de crescer. Não combinamos nada; simplesmente aconteceu. Quando acabou, nenhum dos dois agradeceu. Ela limpou a espada no meu casaco e foi embora. Acho que foi um agradecimento." },
+    cerbero: { lugar: "Portões do Submundo",
+        nota: "Ele não é mau. É fiel. Mostre por que você precisa passar.",
+        antes: "Diante dos portões de ferro, três cabeças dormem em turnos. Cérbero não persegue ninguém: só impede que os vivos entrem e que os mortos saiam. É o trabalho dele, e ele faz bem feito.",
+        depois: "Diário de bordo. Venci o Cérbero e mostrei a chave do Ciclope. As três cabeças se acalmaram. A Morgana passou logo atrás, sem pedir licença. Do outro lado, sentamos numa pedra para recuperar o fôlego e, pela primeira vez, conversamos sem espadas. Ela procura o pai. Não disse mais nada. Eu também não perguntei." },
+    zeus: { lugar: "Monte Olimpo",
+        nota: "Ele já decidiu que você é culpado. Prove que é teimoso.",
+        antes: "No topo do mundo, entre nuvens que nunca se desfazem, o senhor dos raios observa os mortais com desconfiança. Para Zeus, um pirata com um mapa dos deuses é um ladrão com boas desculpas.",
+        depois: "Diário de bordo. Zeus nos chamou de \"dois mortais intrometidos\". A Morgana respondeu que intrometidos são os deuses, que bagunçam o mar e deixam os outros arrumarem. Eu fiquei calado. Pela primeira vez na vida, não achei nada para dizer. Depois venci o Zeus, o que me devolveu a voz." },
+    hades: { lugar: "Reino dos Mortos",
+        nota: "Ele não mente. Mas cobra. Cuidado com o preço.",
+        antes: "No fundo do Submundo, Hades governa um reino silencioso. Ele guarda segredos que os outros deuses preferem esquecer, e entrega cada um deles por um preço.",
+        depois: "Diário de bordo. Hades ouviu o meu lema e riu: \"Grandes sacrifícios? Você nem sabe ainda o que vai perder, garoto.\" Pediu um preço pela resposta sobre o Mapa. Antes que eu abrisse a boca, a Morgana pagou no meu lugar. Não quis dizer o quê. Também não quis dizer por quê." },
+    ares: { lugar: "Ilha da Guerra",
+        nota: "Ele quer ver vocês brigando. Não deem esse gosto a ele.",
+        antes: "A Ilha da Guerra é uma arena sem fim, coberta de escudos quebrados. Ares não precisa de motivo para lutar. Só precisa de alguém que aceite.",
+        depois: "Diário de bordo. Ares queria que a gente lutasse um contra o outro. Lutamos juntos contra ele. Depois, a Morgana me deu a adaga. Não sei bem o que isso significa, mas sei que não vou perdê-la." },
+    afrodite: { lugar: "Oceano dos Deuses",
+        nota: "Ela vai mostrar o que você quer. Não o que você precisa.",
+        antes: "Além da última ilha, o mar brilha por dentro: jardins de coral, palácios de pérola e águas que mudam de cor com o humor da deusa. Afrodite não confia em mortais que se metem nos assuntos dos deuses, e conhece jeitos melhores de afundá-los do que tempestades.",
+        depois: "Diário de bordo. Afrodite encheu o mar de ilusões e me mostrou \"o maior tesouro da minha vida\". Eu vi uma coisa. Não vou escrever o que foi. Quando acordei, a deusa ria, olhando para mim e depois para a Morgana. \"Mortais\", disse. \"Sempre os últimos a saber.\" Não entendi. Não quero entender." },
+    poseidon: { lugar: "Reino das Profundezas",
+        nota: "Ele não é seu inimigo. Ele tem medo. Escute antes de lutar.",
+        antes: "No fundo do oceano, entre colunas maiores que montanhas, fica a cidade de Poseidon. O senhor dos mares guarda o Mapa dos Deuses há mil anos, e não pretende entregá-lo a um pirata qualquer.",
+        depois: "Diário de bordo. Venci Poseidon. Ele não estava protegendo o Mapa de mim. Estava protegendo o mundo do que o Mapa mostra." },
 };
 function histIlha(i) { return HIST_ILHAS[ILHAS[i].chefe] || { lugar: '', nota: '', antes: '', depois: '' }; }
 function histFraseVitoria() { return histIlha(ilhaAtual).depois; }
@@ -113,7 +218,8 @@ function histFraseVitoria() { return histIlha(ilhaAtual).depois; }
 // ---------- estado ----------
 let histAberturaVista = (() => { try { return localStorage.getItem('pirateHistAbertura') === '1'; } catch (e) { return false; } })();
 let histFinalPendente = false;   // venceu a última ilha agora: mostra o final ao chegar no mapa
-let histBruxaPendente = false;   // venceu a Bruxa agora: mostra o Aviso da Bruxa ao chegar no mapa (ilhas.js liga)
+let histMeioPendente = null;     // venceu a Bruxa, o Minotauro ou Ares agora: o livro dela abre ao chegar no mapa (ilhas.js liga)
+let histAbertura2Vista = (() => { try { return localStorage.getItem('pirateHistAbertura2') === '1'; } catch (e) { return false; } })();
 let histAbrirIlha = -1;          // "Próxima ilha" na tela de vitória: abre o pergaminho dessa ilha ao chegar no mapa
 let histPerg = null;             // pergaminho aberto no mapa: { i, t }
 let histLivro = null;            // livro da abertura / do final: { pags, pag, vira, fim }
@@ -121,6 +227,10 @@ let histUltimo = 0, histArrasto = null, histAvisoT = -9;
 
 const histImgs = {};
 function histImg(p) {
+    if (p.src) {   // caminho completo (páginas do diário usam a arte de chegada da ilha)
+        if (!histImgs[p.src]) { const im = new Image(); im.src = p.src; histImgs[p.src] = im; }
+        return ilhasOk(histImgs[p.src]) ? histImgs[p.src] : null;
+    }
     if (!histImgs[p.img]) { const im = new Image(); im.src = 'assets/images/historia/' + p.img; histImgs[p.img] = im; }
     if (ilhasOk(histImgs[p.img])) return histImgs[p.img];
     if (!p.prov) return null;                                       // provisório: outra imagem do jogo
@@ -130,8 +240,15 @@ function histImg(p) {
 
 // ---------- disco de bronze (10 fragmentos, 1 por ilha) ----------
 // x, y = centro; r = raio; tem(k) diz se a peça k já foi achada; brilha = peça em destaque (-1 = nenhuma)
+let histDiscoImg = null;
+function histDiscoArte() {
+    if (!histDiscoImg) { histDiscoImg = new Image(); histDiscoImg.src = 'assets/images/historia/disco-bronze.png'; }
+    return ilhasOk(histDiscoImg) ? histDiscoImg : null;
+}
 function histDisco(x, y, r, tem, brilha) {
     const N = 10, rc = r * 0.3;
+    const arte = histDiscoArte();
+    if (arte) { histDiscoComArte(arte, x, y, r, tem, brilha); return; }
     ctx.save();
     ctx.lineJoin = 'round';
     if (brilha >= 0) {                                              // brilho dourado em volta
@@ -149,10 +266,8 @@ function histDisco(x, y, r, tem, brilha) {
             g.addColorStop(0, k === brilha ? '#FFE9A0' : '#F1C46A'); g.addColorStop(1, '#9A5A1E');
             ctx.fillStyle = g; ctx.fill();
             ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = Math.max(1, r * 0.04); ctx.stroke();
-            const am = (a0 + a1) / 2, rm = (r * 0.95 + rc) / 2;     // gravura: risquinho + ponto
-            ctx.strokeStyle = 'rgba(80,40,10,0.7)'; ctx.lineWidth = Math.max(1, r * 0.035);
-            ctx.beginPath(); ctx.moveTo(x + Math.cos(am - 0.18) * rm, y + Math.sin(am - 0.18) * rm); ctx.lineTo(x + Math.cos(am + 0.18) * rm, y + Math.sin(am + 0.18) * rm); ctx.stroke();
-            ctx.fillStyle = 'rgba(80,40,10,0.7)'; ctx.beginPath(); ctx.arc(x + Math.cos(am) * r * 0.82, y + Math.sin(am) * r * 0.82, Math.max(1, r * 0.035), 0, Math.PI * 2); ctx.fill();
+            const am = (a0 + a1) / 2, rm = (r * 0.95 + rc) / 2;     // gravura do fragmento (símbolo de um chefe do Cap. 2)
+            histGravura(k, x + Math.cos(am) * rm, y + Math.sin(am) * rm, r * 0.15);
         } else {
             ctx.setLineDash([Math.max(2, r * 0.08), Math.max(2, r * 0.07)]);
             ctx.strokeStyle = 'rgba(246,235,200,0.45)'; ctx.lineWidth = Math.max(1, r * 0.03); ctx.stroke();
@@ -174,38 +289,204 @@ function histDisco(x, y, r, tem, brilha) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 }
+// disco com a arte: cada fatia da imagem só aparece quando a peça foi achada; o miolo com o tridente está sempre lá
+function histDiscoComArte(im, x, y, r, tem, brilha) {
+    const N = 10, rc = r * 0.305, PI2 = Math.PI * 2;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    if (brilha >= 0) {                                              // brilho dourado em volta
+        const f = 0.85 + 0.15 * Math.sin(clock * 4);
+        const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * 1.6 * f);
+        g.addColorStop(0, 'rgba(255,214,110,0.5)'); g.addColorStop(1, 'rgba(255,214,110,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.6 * f, 0, PI2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(40,24,12,0.55)'; ctx.beginPath(); ctx.arc(x, y, r * 0.97, 0, PI2); ctx.fill();   // encaixe vazio
+    const fatia = (k, folga) => {
+        const a0 = -Math.PI / 2 + k * PI2 / N + folga, a1 = a0 + PI2 / N - folga * 2;
+        ctx.beginPath(); ctx.arc(x, y, r * (folga ? 0.93 : 1.01), a0, a1); ctx.arc(x, y, rc - (folga ? -r * 0.03 : 1), a1, a0, true); ctx.closePath();
+    };
+    for (let k = 0; k < N; k++) {
+        if (tem(k)) {
+            ctx.save(); fatia(k, 0); ctx.clip();
+            ctx.drawImage(im, x - r, y - r, r * 2, r * 2);
+            if (k === brilha) {                                     // a peça nova pulsa clarinha
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.fillStyle = 'rgba(255,214,110,' + (0.18 + 0.12 * Math.sin(clock * 4)).toFixed(3) + ')';
+                ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            }
+            ctx.restore();
+        } else {
+            fatia(k, 0.035);
+            ctx.setLineDash([Math.max(2, r * 0.08), Math.max(2, r * 0.07)]);
+            ctx.strokeStyle = 'rgba(246,235,200,0.45)'; ctx.lineWidth = Math.max(1, r * 0.03); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, rc, 0, PI2); ctx.clip();   // miolo da arte (tridente)
+    ctx.drawImage(im, x - r, y - r, r * 2, r * 2); ctx.restore();
+    ctx.restore();
+}
+// ---------- gravura de cada fragmento (2ª edição): o símbolo de um chefe do Capítulo 2 ----------
+// sereia→Medusa, fantasma→labirinto (Minotauro), tartaruga→olho na bigorna (Ciclope), tubarão→hidra, caranguejo→Cérbero,
+// enguia→raio (Zeus), músico→elmo (Hades), baleia→lança e escudo (Ares), bruxa→concha com pérola (Afrodite), kraken→ondas (Poseidon)
+const HIST_GRAVURA = { sereia: 'medusa', fantasma: 'labirinto', tartaruga: 'olho', tubarao: 'hidra', caranguejo: 'cao',
+                       enguia: 'raio', musico: 'elmo', baleia: 'lanca', bruxa: 'concha', kraken: 'ondas' };
+function histGravura(k, x, y, s, cor) {   // k = índice da ilha; s = meia altura do desenho
+    const id = ILHAS[k] && HIST_GRAVURA[ILHAS[k].chefe];
+    if (!id || s < 2) return;
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(s, s);
+    ctx.strokeStyle = cor || 'rgba(70,34,8,0.85)'; ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = Math.max(0.12, 1.1 / s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const L = (pts) => { ctx.beginPath(); pts.forEach((q, n) => n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); };
+    const C = (cx, cy, r, f) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); f ? ctx.fill() : ctx.stroke(); };
+    if (id === 'medusa') {
+        C(0, 0.3, 0.38);
+        for (let n = -2; n <= 2; n++) { const a = -Math.PI / 2 + n * 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 0.38, 0.3 + Math.sin(a) * 0.38);
+            ctx.quadraticCurveTo(Math.cos(a) * 0.7 + 0.15, 0.3 + Math.sin(a) * 0.7, Math.cos(a) * 0.95, 0.3 + Math.sin(a) * 0.95); ctx.stroke(); }
+    } else if (id === 'labirinto') {
+        L([[-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.5, 0.8], [-0.5, -0.45], [0.45, -0.45], [0.45, 0.45], [-0.15, 0.45], [-0.15, -0.1], [0.1, -0.1]]);
+    } else if (id === 'olho') {
+        ctx.beginPath(); ctx.moveTo(-0.85, -0.25); ctx.quadraticCurveTo(0, -0.95, 0.85, -0.25); ctx.quadraticCurveTo(0, 0.4, -0.85, -0.25); ctx.stroke();
+        C(0, -0.28, 0.2, true);
+        L([[-0.6, 0.5], [0.6, 0.5], [0.4, 0.9], [-0.4, 0.9], [-0.6, 0.5]]);
+    } else if (id === 'hidra') {
+        L([[-0.6, 0.9], [0.6, 0.9]]);
+        [[-0.6, -0.55], [0, -0.85], [0.6, -0.55]].forEach(h => { ctx.beginPath(); ctx.moveTo(0, 0.9); ctx.quadraticCurveTo(h[0] * 0.2, 0, h[0], h[1] + 0.2); ctx.stroke(); C(h[0], h[1], 0.16, true); });
+    } else if (id === 'cao') {
+        ctx.beginPath(); ctx.ellipse(0, 0.45, 0.75, 0.38, 0, Math.PI, 0); ctx.stroke(); L([[-0.75, 0.45], [0.75, 0.45]]);
+        [-0.5, 0, 0.5].forEach((hx, n) => C(hx, n === 1 ? -0.45 : -0.25, 0.22));
+    } else if (id === 'raio') {
+        L([[0.25, -0.95], [-0.35, 0.05], [0.1, 0.05], [-0.25, 0.95], [0.45, -0.2], [0, -0.2], [0.35, -0.95]]);
+    } else if (id === 'elmo') {
+        ctx.beginPath(); ctx.moveTo(-0.6, 0.85); ctx.lineTo(-0.6, -0.1); ctx.quadraticCurveTo(-0.6, -0.75, 0, -0.75); ctx.quadraticCurveTo(0.6, -0.75, 0.6, -0.1); ctx.lineTo(0.6, 0.85); ctx.stroke();
+        L([[-0.6, 0.05], [-0.12, 0.05], [-0.12, 0.85]]); L([[0.6, 0.05], [0.12, 0.05], [0.12, 0.85]]);
+        ctx.beginPath(); ctx.moveTo(-0.45, -0.7); ctx.quadraticCurveTo(0, -1.15, 0.6, -0.85); ctx.stroke();
+    } else if (id === 'lanca') {
+        C(0.05, 0.1, 0.55); C(0.05, 0.1, 0.15, true);
+        L([[-0.85, 0.85], [0.85, -0.85]]); L([[0.85, -0.85], [0.5, -0.78]]); L([[0.85, -0.85], [0.78, -0.5]]);
+    } else if (id === 'concha') {
+        ctx.beginPath(); ctx.moveTo(-0.85, 0.35); ctx.quadraticCurveTo(-0.85, -0.85, 0, -0.85); ctx.quadraticCurveTo(0.85, -0.85, 0.85, 0.35); ctx.closePath(); ctx.stroke();
+        for (let n = -2; n <= 2; n++) L([[0, 0.35], [n * 0.33, -0.7 + Math.abs(n) * 0.12]]);
+        C(0, 0.68, 0.2, true);
+    } else if (id === 'ondas') {
+        for (let n = 0; n < 3; n++) { const yy = -0.6 + n * 0.6; ctx.beginPath(); ctx.moveTo(-0.9, yy);
+            ctx.quadraticCurveTo(-0.45, yy - 0.4, 0, yy); ctx.quadraticCurveTo(0.45, yy + 0.4, 0.9, yy); ctx.stroke(); }
+    }
+    ctx.restore();
+}
+// ---------- rabisco do Navegador no mapa (2ª edição): círculo de tinta vermelha nas ilhas ainda não vencidas ----------
+// lembra a carta que ele entregou no cais (dez ilhas marcadas em vermelho); some quando a ilha é conquistada
+function histRabisco(x, y, w, h, k, i) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(160,34,22,0.55)'; ctx.lineWidth = Math.max(1.5, 3 * k); ctx.lineCap = 'round';
+    const rx = w * 0.5, ry = h * 0.42, cy = y + h * 0.06, a0 = -2.2 + i * 0.7, n = 64;
+    ctx.beginPath();
+    for (let j = 0; j <= n; j++) {   // volta e pouco, tremida, como feita à mão com pressa
+        const a = a0 + j / n * Math.PI * 2.15, tre = 1 + 0.05 * Math.sin(a * 3 + i) + 0.03 * Math.sin(a * 7 + i * 2);
+        const px = x + Math.cos(a) * rx * tre, py = cy + Math.sin(a) * ry * tre * (1 + j / n * 0.06);
+        j ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+    // três risquinhos de anotação ao lado, como uma letra apressada e torta
+    ctx.lineWidth = Math.max(1, 2 * k);
+    const nx = x + rx * 0.98, ny = cy + ry * 0.55;
+    for (let l = 0; l < 3; l++) {
+        const ly = ny + l * 9 * k, lw = (26 - l * 6) * k;
+        ctx.beginPath(); ctx.moveTo(nx, ly);
+        for (let q = 1; q <= 6; q++) ctx.lineTo(nx + lw * q / 6, ly + Math.sin(q * 2.1 + i + l) * 2.2 * k);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+// ---------- a adaga com a rosa no cabo (Praia do Tesouro): desenhada no código ----------
+let histAdagaImg = null;
+function histAdaga(x, y, L, a) {   // x, y = centro; L = comprimento; a = 0..1 (entrando)
+    if (!histAdagaImg) { histAdagaImg = new Image(); histAdagaImg.src = 'assets/images/historia/adaga-rosa.png'; }
+    ctx.save();
+    ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.55); ctx.scale(0.7 + 0.3 * a, 0.7 + 0.3 * a);
+    if (ilhasOk(histAdagaImg)) {                                    // arte da adaga (a ponta para cima, a rosa embaixo)
+        const h = L * 1.15, w = h * histAdagaImg.width / histAdagaImg.height;
+        ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = L * 0.06; ctx.shadowOffsetY = L * 0.03;
+        ctx.drawImage(histAdagaImg, -w / 2, -h / 2, w, h);
+        ctx.restore(); return;
+    }
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1.5, L * 0.035);
+    const lb = L * 0.58, lh = L * 0.3, wb = L * 0.07;
+    // lâmina
+    const gl = ctx.createLinearGradient(-wb, 0, wb, 0); gl.addColorStop(0, '#E8EEF2'); gl.addColorStop(1, '#8E9AA4');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(-wb, -L * 0.02); ctx.lineTo(0, -L * 0.02 - lb); ctx.lineTo(wb, -L * 0.02); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // guarda
+    ctx.fillStyle = '#C8962E'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-L * 0.17, -L * 0.04, L * 0.34, L * 0.06, L * 0.03) : ctx.rect(-L * 0.17, -L * 0.04, L * 0.34, L * 0.06); ctx.fill(); ctx.stroke();
+    // cabo
+    ctx.fillStyle = '#5a1a14'; ctx.beginPath(); ctx.rect(-wb * 0.8, L * 0.02, wb * 1.6, lh); ctx.fill(); ctx.stroke();
+    // rosa entalhada no pomo
+    const ry = L * 0.02 + lh + L * 0.06, rr = L * 0.075;
+    ctx.fillStyle = '#B8241A'; ctx.beginPath(); ctx.arc(0, ry, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,8,4,0.85)'; ctx.lineWidth = Math.max(1, L * 0.02);
+    ctx.beginPath(); for (let j = 0; j <= 18; j++) { const t = j / 18, an = t * Math.PI * 3.2, rad = rr * 0.75 * t; j ? ctx.lineTo(Math.cos(an) * rad, ry + Math.sin(an) * rad) : ctx.moveTo(0, ry); } ctx.stroke();
+    ctx.restore();
+}
 // uma pecinha do disco sozinha (no mapa, ao lado da ilha vencida)
-function histPeca(x, y, s) {
+function histPeca(x, y, s, k) {   // k = índice da ilha (para a gravura); sem k, só o risquinho
     ctx.save();
     const f = 0.85 + 0.15 * Math.sin(clock * 3 + x);
     const g = ctx.createRadialGradient(x, y, 0, x, y, s * 0.9 * f);
     g.addColorStop(0, 'rgba(255,214,110,0.55)'); g.addColorStop(1, 'rgba(255,214,110,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 0.9 * f, 0, Math.PI * 2); ctx.fill();
     const R = s * 0.95, a0 = -Math.PI / 2 - 0.36, a1 = -Math.PI / 2 + 0.36, cy = y + R * 0.62;
+    const arte = k != null ? histDiscoArte() : null;
+    if (arte) {                                                     // a fatia de verdade, recortada da arte do disco
+        const am = -Math.PI / 2 + (k + 0.5) * Math.PI * 2 / 10, b0 = -Math.PI / 2 - Math.PI / 10, b1 = -Math.PI / 2 + Math.PI / 10;
+        ctx.translate(x, cy);
+        ctx.beginPath(); ctx.arc(0, 0, R, b0, b1); ctx.arc(0, 0, R * 0.305, b1, b0, true); ctx.closePath();
+        ctx.save(); ctx.clip(); ctx.rotate(-Math.PI / 2 - am); ctx.drawImage(arte, -R, -R, R * 2, R * 2); ctx.restore();
+        ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.restore(); return;
+    }
     ctx.beginPath(); ctx.arc(x, cy, R, a0, a1); ctx.arc(x, cy, R * 0.32, a1, a0, true); ctx.closePath();
     const gb = ctx.createLinearGradient(x, cy - R, x, cy - R * 0.3);
     gb.addColorStop(0, '#FFE39A'); gb.addColorStop(1, '#A8662A');
     ctx.fillStyle = gb; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(2, s * 0.07); ctx.lineJoin = 'round';
     ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(80,40,10,0.75)'; ctx.lineWidth = Math.max(1, s * 0.04);
-    ctx.beginPath(); ctx.moveTo(x - R * 0.12, cy - R * 0.68); ctx.lineTo(x + R * 0.12, cy - R * 0.68); ctx.stroke();
+    if (k != null) histGravura(k, x, cy - R * 0.66, R * 0.15);
+    else { ctx.beginPath(); ctx.moveTo(x - R * 0.12, cy - R * 0.68); ctx.lineTo(x + R * 0.12, cy - R * 0.68); ctx.stroke(); }
     ctx.restore();
 }
-function histTemPeca(k) { return ilhaVencida(k); }
+function histTemPeca(k) { return capAtual === 1 || ilhaVencidaCap1(k); }   // o disco do Cap. 1 (no Cap. 2 ele já está inteiro)
 
 // ---------- entrar no Modo História (chamado pelo botão "Zarpar!" do livro de modos) ----------
 function histEntra(foco) {
+    if (capAtual === 1 && !histAbertura2Vista) { trocaTela('historia', 'iris', () => histLivroAbre(HIST_ABERTURA2, histFimAbertura2), { foco: foco }); return; }
     if (histAberturaVista) { trocaTela('ilhas', 'iris', ilhasAbre, { foco: foco }); return; }
     trocaTela('historia', 'iris', () => histLivroAbre(HIST_ABERTURA, histFimAbertura), { foco: foco });
+}
+function histFimAbertura2() {   // prólogo do Cap. 2 lido: vai para o mapa do Mar dos Deuses
+    histAbertura2Vista = true;
+    try { localStorage.setItem('pirateHistAbertura2', '1'); } catch (e) { }
+    trocaTela('ilhas', 'fade', () => { capTroca(1); ilhasAbre(); });
 }
 function histFimAbertura() {
     histAberturaVista = true;
     try { localStorage.setItem('pirateHistAbertura', '1'); } catch (e) { }
     trocaTela('ilhas', 'fade', ilhasAbre);
 }
-function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da história
-    const v = ilhasVencidas();
-    return HIST_ABERTURA.concat(v.includes('bruxa') ? HIST_BRUXA : [], v.includes('kraken') ? HIST_FINAL : []);
+const HIST_CAB_DIARIO = 'Diário de bordo';
+function histPagDiario(k) {   // a página do diário de bordo de uma ilha vencida (arte de chegada da ilha)
+    const c = ILHAS[k].chefe;
+    return { cab: HIST_ILHAS[c] ? HIST_ILHAS[c].lugar : HIST_CAB_DIARIO, img: 'diario-' + c + '.jpg', prov: 'ilhas/chegada-' + c + '.jpg', texto: HIST_ILHAS[c] ? HIST_ILHAS[c].depois : '' };
+}
+function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da história (com o diário de cada ilha vencida)
+    let pags = (capAtual === 1 ? HIST_ABERTURA2 : HIST_ABERTURA).slice();   // o livrinho relê o capítulo aberto no mapa
+    for (let k = 0; k < ILHAS.length; k++) {
+        if (!ilhaVencida(k)) continue;
+        pags.push(histPagDiario(k));
+        if (HIST_LIVROS_MEIO[ILHAS[k].chefe]) pags = pags.concat(HIST_LIVROS_MEIO[ILHAS[k].chefe]);
+        if (ILHAS[k].chefe === 'kraken') pags = pags.concat(HIST_FINAL);
+        if (ILHAS[k].chefe === 'poseidon') pags = pags.concat(HIST_FINAL2);
+    }
+    return pags;
 }
 function histRelerAbertura() { trocaTela('historia', 'fade', () => histLivroAbre(histLivroCompleto(), () => trocaTela('ilhas', 'fade'))); }
 function histLivroAbre(pags, fim) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim }; histUltimo = 0; }
@@ -213,12 +494,12 @@ function histLivroAbre(pags, fim) { histLivro = { pags: pags, pag: 0, vira: null
 // chamado pelo ilhasDesenha: coisas que esperam o mapa terminar de aparecer
 function histNoMapa() {
     if (transOcupada()) return;
-    if (histBruxaPendente) {   // a festa da ilha nova recomeça ao voltar do livro
-        histBruxaPendente = false;
-        trocaTela('historia', 'fade', () => histLivroAbre(HIST_BRUXA, () => trocaTela('ilhas', 'fade', () => { ilhasNovaT = 0; })));
+    if (histMeioPendente) {   // a festa da ilha nova recomeça ao voltar do livro
+        const L = HIST_LIVROS_MEIO[histMeioPendente]; histMeioPendente = null;
+        trocaTela('historia', 'fade', () => histLivroAbre(L, () => trocaTela('ilhas', 'fade', () => { ilhasNovaT = 0; })));
         return;
     }
-    if (histFinalPendente) { histFinalPendente = false; trocaTela('historia', 'fade', () => histLivroAbre(HIST_FINAL, () => trocaTela('ilhas', 'fade'))); return; }
+    if (histFinalPendente) { histFinalPendente = false; const F = capAtual === 1 ? HIST_FINAL2 : HIST_FINAL; trocaTela('historia', 'fade', () => histLivroAbre(F, () => trocaTela('ilhas', 'fade'))); return; }
     if (histAbrirIlha >= 0) { histAbreIlha(histAbrirIlha); histAbrirIlha = -1; }
 }
 
@@ -265,7 +546,7 @@ function histPergDesenha(dt) {
     if (ilhasOk(im)) { const s = ih / im.naturalHeight, w = Math.min(im.naturalWidth * s, P.w * 0.6), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cxp - w / 2 + P.w * 0.08, P.y + 18 + (ih - h) / 2, w, h); }
     const c = CONQ_CHEFES.find(x => x.id === ILHAS[i].chefe), ms = Math.min(P.w * 0.3, ih * 1.05);
     if (c && typeof conqDesenhaChefe === 'function') conqDesenhaChefe(P.x + P.w * 0.2, P.y + 18 + ih * 0.5, ms, c, true);
-    if (vencida) histPeca(P.x + P.w * 0.84, P.y + 18 + ih * 0.55, ih * 0.36);
+    if (vencida) histPeca(P.x + P.w * 0.84, P.y + 18 + ih * 0.55, ih * 0.36, i);
     // número, lugar e chefe
     let y = P.y + 18 + ih + 26;
     let ts = Math.min(P.w * 0.085, 30);
@@ -305,7 +586,7 @@ function histPergDesenha(dt) {
     // fragmento do disco que está nesta ilha (dourado e brilhando se já foi achado)
     const qs = Math.min(19, P.w * 0.05);
     ctx.font = qs + 'px ' + FONTE_TXT;
-    const rot = 'Fragmento do disco', num = (i + 1) + '/' + ILHAS.length;
+    const rot = capAtual === 1 ? 'Símbolo do Mapa' : 'Fragmento do disco', num = (i + 1) + '/' + ILHAS.length;
     const w1 = ctx.measureText(typeof tr === 'function' ? tr(rot) : rot).width;
     ctx.font = qs + 'px ' + FONTE_NUM; const w2 = ctx.measureText(num).width;
     const ic = qr * 2.3, lx = cxp - (ic + w1 + qs * 0.4 + w2) / 2;
@@ -369,9 +650,10 @@ function histVirar(dir) {
 }
 // geometria do livro com as setas afastadas das bolinhas de página (pedido dele 16-12: estavam coladas)
 function histPasso() { return histLivro && histLivro.pags.length > 9 ? 12 : 16; }   // distância entre as bolinhas
+function histMuitas() { return histLivro && histLivro.pags.length > 16; }   // livro completo relido pelo livrinho: só cabe um contador
 function histGeom() {
     const G = livroGeom(), n = histLivro ? histLivro.pags.length : 1;
-    const meio = (n - 1) / 2 * histPasso() + 6;              // metade da fila de bolinhas
+    const meio = histMuitas() ? 40 : (n - 1) / 2 * histPasso() + 6;   // metade da fila de bolinhas (ou do contador)
     const d = Math.min(W / 2 - 34, Math.max(70, meio + G.prev.r + 22));
     G.prev = Object.assign({}, G.prev, { x: W / 2 - d }); G.next = Object.assign({}, G.next, { x: W / 2 + d });
     return G;
@@ -436,7 +718,8 @@ function histDesenha() {
         ctx.stroke(); ctx.fill();
         ctx.restore();
     }
-    for (let n = 0; n < L.pags.length; n++) {
+    if (histMuitas()) uiTxt((alvo + 1) + ' / ' + L.pags.length, W / 2, G.prev.y + 1, 22, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);   // livro grande: contador no lugar das bolinhas
+    else for (let n = 0; n < L.pags.length; n++) {
         ctx.fillStyle = n === alvo ? '#E0B341' : 'rgba(246,235,200,0.35)'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(W / 2 + (n - (L.pags.length - 1) / 2) * histPasso(), G.prev.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
@@ -662,13 +945,14 @@ function tutDesenha() {
 
 const HIST_TR = {
  en: {
+  "Muito longe dali, uma vela vermelha com uma rosa bordada rasgava a névoa, rumo ao mesmo horizonte. A capitã daquele navio também tinha um mapa. E não estava nem um pouco feliz com o sumiço de certa adaga. UMA NOVA LENDA AGUARDA ALÉM DO HORIZONTE.": "Far away, a red sail with an embroidered rose cut through the mist, heading for the same horizon. That ship's captain also had a map. And she was not at all happy about the disappearance of a certain dagger. A NEW LEGEND AWAITS BEYOND THE HORIZON.",
   "Jasper sempre soube que tinha nascido para o mar. Na cidade onde cresceu, era \"o garoto das cartas\": passava as noites na ponta do píer, com mapas velhos no colo e a bússola ao lado, decorando rotas que ninguém mais tinha coragem de navegar. \"Um dia essas cartas vão ter o meu nome\", dizia para a lua. A lua, como sempre, não respondia.": "Jasper always knew he was born for the sea. In the town where he grew up, he was \"the chart boy\": he spent his nights at the end of the pier, old maps on his lap and a compass at his side, memorizing routes nobody else dared to sail. \"One day these charts will bear my name,\" he told the moon. The moon, as always, didn't answer.",
   "Mas algo estava errado com o mar. Navios sumiam sem deixar rastro. Bússolas giravam como se estivessem com medo. Em noites sem vento, ondas enormes se erguiam do nada e desapareciam do mesmo jeito. Os velhos marinheiros diziam que o oceano estava inquieto. Os mais velhos não diziam nada.": "But something was wrong with the sea. Ships vanished without a trace. Compasses spun as if they were afraid. On windless nights, huge waves rose out of nowhere and disappeared just the same. The old sailors said the ocean was restless. The oldest ones said nothing at all.",
   "Foi assim que Jasper chegou a Porto Sereno, o último porto antes das Ilhas Amaldiçoadas, onde ninguém o conhecia. Na taverna só se falava das dez ilhas: uma sereia que afundava navios cantando, um capitão que navegava depois de morto e algo enorme se mexendo lá no fundo. \"Alguém precisa ir até lá\", disse Jasper. \"Alguém vai\", riu um velho. \"Alguém que não volta.\"": "That's how Jasper came to Serene Harbor, the last port before the Cursed Isles, where nobody knew him. At the tavern, all the talk was of the ten islands: a mermaid who sank ships with her singing, a captain who sailed on after death, and something huge stirring down in the deep. \"Someone has to go out there,\" said Jasper. \"Someone will,\" laughed an old man. \"Someone who won't come back.\"",
   "Na manhã seguinte, Jasper pregou um aviso no cais: \"Procura-se tripulação para as Ilhas Amaldiçoadas.\" Ao anoitecer, o papel continuava lá, sozinho, batendo ao vento. \"Melhor assim\", disse Jasper ao navio. \"Sobra mais rum para nós dois.\" O navio, educadamente, não comentou.": "The next morning, Jasper nailed a notice to the dock: \"Crew wanted for the Cursed Isles.\" By nightfall the paper was still there, alone, flapping in the wind. \"Better this way,\" Jasper told the ship. \"More rum for the two of us.\" The ship, politely, made no comment.",
   "Naquela noite, a névoa subiu do mar e trouxe um estranho. Casaco gasto, chapéu baixo, o rosto perdido na sombra. Sem dizer quem era, ele estendeu uma carta náutica antiga, com dez ilhas marcadas em tinta vermelha e, ao lado de cada uma, uma anotação curta, numa letra apressada e torta.": "That night, the fog rose from the sea and brought a stranger. Worn coat, low hat, his face lost in shadow. Without saying who he was, he held out an old sea chart with ten islands marked in red ink and, beside each one, a short note in a hurried, crooked hand.",
   "\"Você vai precisar disto, Jasper. Comece pela Ilha dos Corais. E não responda quando ela cantar. Pode me chamar de Navegador.\" Quando Jasper ergueu os olhos da carta, só restavam a névoa e um rastro de pegadas molhadas. Só então ele percebeu: nunca tinha dito seu nome a ninguém naquele porto.": "\"You'll need this, Jasper. Start with Coral Island. And don't answer when she sings. You can call me the Navigator.\" When Jasper looked up from the chart, only the fog and a trail of wet footprints remained. Only then did he realize: he had never told anyone at that port his name.",
-  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Vento na vela e juízo na gaveta!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "At dawn, Jasper hoisted the sails alone. From the dock, the fishermen shook their heads. He answered with an exaggerated sweep of his hat and shouted his old motto: \"Wind in the sails, sense in the drawer!\" Jasper was never very good at listening to sensible advice. The adventure was only beginning.",
+  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Grandes tesouros exigem grandes sacrifícios!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "At dawn, Jasper hoisted the sails alone. From the dock, the fishermen shook their heads. He answered with an exaggerated sweep of his hat and shouted his old motto: \"Great treasures demand great sacrifices!\" Jasper was never very good at listening to sensible advice. The adventure was only beginning.",
   "Mesmo derrotada, a Bruxa Vodu ria no meio de seus bonecos, apontando o dedo comprido para Jasper. \"Você acha que fui eu quem amaldiçoou estes mares, pirata? Eu só escuto o que o oceano sussurra. E, ultimamente, ele não para de falar.\"": "Even in defeat, the Voodoo Witch laughed among her dolls, pointing a long finger at Jasper. \"You think I'm the one who cursed these seas, pirate? I only listen to what the ocean whispers. And lately, it won't stop talking.\"",
   "Ela jogou ossos e conchas no caldeirão. Da fumaça verde surgiu uma visão: templos de mármore no fundo do mar, colunas cobertas de algas e olhos antigos se abrindo na escuridão. Olhos que já dormiam antes de existir o primeiro navio.": "She tossed bones and shells into the cauldron. From the green smoke rose a vision: marble temples at the bottom of the sea, columns covered in seaweed, and ancient eyes opening in the dark. Eyes that were already asleep before the first ship ever sailed.",
   "Depois pegou o boneco de Jasper e correu o dedo pelas linhas costuradas nele. \"Engraçado. Seu fio tem um nó onde não devia ter nó nenhum.\" Sorriu. \"E tem um fio vermelho chegando. Teimoso como você.\" \"Eu não tenho fio nenhum\", disse Jasper. \"Todos dizem isso\", riu a Bruxa. \"Até alguém puxar.\"": "Then she picked up Jasper's doll and ran her finger along its stitches. \"Funny. Your thread has a knot where there shouldn't be any knot at all.\" She smiled. \"And there's a red thread coming. Stubborn, like you.\" \"I don't have any thread,\" said Jasper. \"Everyone says that,\" laughed the Witch. \"Until someone pulls.\"",
@@ -677,7 +961,7 @@ const HIST_TR = {
   "Jasper encaixou a última peça. Quando as dez partes se juntaram, as gravuras acenderam uma a uma: a mulher de serpentes, o labirinto, o olho, a hidra, o cão, o raio, o elmo, a lança, a concha e, no centro, o tridente. \"Muito bem\", disse ele ao disco. \"Agora faça sentido.\"": "Jasper fitted the last piece. When the ten parts came together, the engravings lit up one by one: the serpent-haired woman, the labyrinth, the eye, the hydra, the hound, the lightning bolt, the helmet, the spear, the shell and, in the center, the trident. \"All right,\" he told the disc. \"Now make sense.\"",
   "E o disco fez. Projetou no ar um mapa diferente de qualquer outro: ilhas com templos de mármore, uma montanha sagrada coroada de raios, um oceano inteiro de águas luminosas. No centro, uma inscrição: \"O Mapa dos Deuses\".": "And the disc did. It projected into the air a map unlike any other: islands with marble temples, a sacred mountain crowned with lightning, a whole ocean of glowing waters. In the center, an inscription: \"The Map of the Gods\".",
   "Naquela noite, Jasper ficou muito tempo no convés vendo o mapa brilhar. Era a maior descoberta da sua vida, e não havia ninguém para mostrar. \"Você viu isso, velha?\", perguntou ao navio. O navio rangeu baixinho. Jasper decidiu que aquilo era um sim.": "That night, Jasper stayed on deck for a long time, watching the map glow. It was the greatest discovery of his life, and there was no one to show it to. \"Did you see that, old girl?\" he asked the ship. The ship creaked softly. Jasper decided that was a yes.",
-  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Vento na vela e juízo na gaveta\", murmurou, quase sorrindo. Ninguém ouviu.": "High on a cliff, a figure in a hat watched the little ship depart. The Navigator stayed there until the sails became a dot on the horizon. \"Wind in the sails, sense in the drawer,\" he murmured, almost smiling. No one heard.",
+  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, quase sorrindo. Ninguém ouviu.": "High on a cliff, a figure in a hat watched the little ship depart. The Navigator stayed there until the sails became a dot on the horizon. \"Great treasures demand great sacrifices,\" he murmured, almost smiling. No one heard.",
   "Além do horizonte, onde os mitos não são lendas, o Mapa dos Deuses chamava. Jasper ainda não sabia que outros navios tinham ouvido o mesmo chamado. Nem que, em algum lugar daquele mar, alguém procurava uma adaga com uma rosa entalhada no cabo.": "Beyond the horizon, where myths are not legends, the Map of the Gods was calling. Jasper didn't know yet that other ships had heard the same call. Nor that, somewhere on that sea, someone was looking for a dagger with a rose carved on its hilt.",
   "Ela canta melhor que você. Não responda.": "She sings better than you. Don't answer.",
   "Uma canção doce atravessa a névoa da Ilha dos Corais. Há séculos a sereia atrai navios para os recifes com a sua voz, e nenhum capitão que respondeu ao chamado voltou para contar como era o refrão.": "A sweet song drifts through the mist of Coral Island. For centuries the mermaid has lured ships onto the reefs with her voice, and no captain who answered her call ever came back to tell how the chorus went.",
@@ -731,13 +1015,14 @@ const HIST_TR = {
   "Fechou!": "Shut!"
  },
  es: {
+  "Muito longe dali, uma vela vermelha com uma rosa bordada rasgava a névoa, rumo ao mesmo horizonte. A capitã daquele navio também tinha um mapa. E não estava nem um pouco feliz com o sumiço de certa adaga. UMA NOVA LENDA AGUARDA ALÉM DO HORIZONTE.": "Muy lejos de allí, una vela roja con una rosa bordada rasgaba la niebla, rumbo al mismo horizonte. La capitana de aquel barco también tenía un mapa. Y no estaba nada contenta con la desaparición de cierta daga. UNA NUEVA LEYENDA AGUARDA MÁS ALLÁ DEL HORIZONTE.",
   "Jasper sempre soube que tinha nascido para o mar. Na cidade onde cresceu, era \"o garoto das cartas\": passava as noites na ponta do píer, com mapas velhos no colo e a bússola ao lado, decorando rotas que ninguém mais tinha coragem de navegar. \"Um dia essas cartas vão ter o meu nome\", dizia para a lua. A lua, como sempre, não respondia.": "Jasper siempre supo que había nacido para el mar. En el pueblo donde creció lo llamaban \"el chico de las cartas\": pasaba las noches en la punta del muelle, con mapas viejos en el regazo y la brújula al lado, memorizando rutas que nadie más se atrevía a navegar. \"Algún día estas cartas llevarán mi nombre\", le decía a la luna. La luna, como siempre, no respondía.",
   "Mas algo estava errado com o mar. Navios sumiam sem deixar rastro. Bússolas giravam como se estivessem com medo. Em noites sem vento, ondas enormes se erguiam do nada e desapareciam do mesmo jeito. Os velhos marinheiros diziam que o oceano estava inquieto. Os mais velhos não diziam nada.": "Pero algo andaba mal con el mar. Los barcos desaparecían sin dejar rastro. Las brújulas giraban como si tuvieran miedo. En noches sin viento, olas enormes se alzaban de la nada y desaparecían igual. Los viejos marineros decían que el océano estaba inquieto. Los más viejos no decían nada.",
   "Foi assim que Jasper chegou a Porto Sereno, o último porto antes das Ilhas Amaldiçoadas, onde ninguém o conhecia. Na taverna só se falava das dez ilhas: uma sereia que afundava navios cantando, um capitão que navegava depois de morto e algo enorme se mexendo lá no fundo. \"Alguém precisa ir até lá\", disse Jasper. \"Alguém vai\", riu um velho. \"Alguém que não volta.\"": "Así fue como Jasper llegó a Puerto Sereno, el último puerto antes de las Islas Malditas, donde nadie lo conocía. En la taberna solo se hablaba de las diez islas: una sirena que hundía barcos cantando, un capitán que navegaba después de muerto y algo enorme moviéndose allá en el fondo. \"Alguien tiene que ir allí\", dijo Jasper. \"Alguien irá\", rió un viejo. \"Alguien que no vuelve.\"",
   "Na manhã seguinte, Jasper pregou um aviso no cais: \"Procura-se tripulação para as Ilhas Amaldiçoadas.\" Ao anoitecer, o papel continuava lá, sozinho, batendo ao vento. \"Melhor assim\", disse Jasper ao navio. \"Sobra mais rum para nós dois.\" O navio, educadamente, não comentou.": "A la mañana siguiente, Jasper clavó un aviso en el muelle: \"Se busca tripulación para las Islas Malditas.\" Al anochecer, el papel seguía allí, solo, agitándose al viento. \"Mejor así\", le dijo Jasper al barco. \"Más ron para nosotros dos.\" El barco, educadamente, no hizo comentarios.",
   "Naquela noite, a névoa subiu do mar e trouxe um estranho. Casaco gasto, chapéu baixo, o rosto perdido na sombra. Sem dizer quem era, ele estendeu uma carta náutica antiga, com dez ilhas marcadas em tinta vermelha e, ao lado de cada uma, uma anotação curta, numa letra apressada e torta.": "Esa noche, la niebla subió del mar y trajo a un extraño. Abrigo gastado, sombrero bajo, el rostro perdido en la sombra. Sin decir quién era, le tendió una vieja carta náutica, con diez islas marcadas en tinta roja y, junto a cada una, una nota breve con letra apresurada y torcida.",
   "\"Você vai precisar disto, Jasper. Comece pela Ilha dos Corais. E não responda quando ela cantar. Pode me chamar de Navegador.\" Quando Jasper ergueu os olhos da carta, só restavam a névoa e um rastro de pegadas molhadas. Só então ele percebeu: nunca tinha dito seu nome a ninguém naquele porto.": "\"Vas a necesitar esto, Jasper. Empieza por la Isla de los Corales. Y no respondas cuando ella cante. Puedes llamarme Navegante.\" Cuando Jasper levantó la vista de la carta, solo quedaban la niebla y un rastro de huellas mojadas. Solo entonces se dio cuenta: nunca le había dicho su nombre a nadie en ese puerto.",
-  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Vento na vela e juízo na gaveta!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "Al amanecer, Jasper izó las velas solo. Desde el muelle, los pescadores negaban con la cabeza. Él respondió quitándose el sombrero con un gesto exagerado y gritó su viejo lema: \"¡Viento en la vela y juicio en el cajón!\" Jasper nunca fue muy bueno escuchando consejos sensatos. La aventura apenas comenzaba.",
+  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Grandes tesouros exigem grandes sacrifícios!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "Al amanecer, Jasper izó las velas solo. Desde el muelle, los pescadores negaban con la cabeza. Él respondió quitándose el sombrero con un gesto exagerado y gritó su viejo lema: \"¡Los grandes tesoros exigen grandes sacrificios!\" Jasper nunca fue muy bueno escuchando consejos sensatos. La aventura apenas comenzaba.",
   "Mesmo derrotada, a Bruxa Vodu ria no meio de seus bonecos, apontando o dedo comprido para Jasper. \"Você acha que fui eu quem amaldiçoou estes mares, pirata? Eu só escuto o que o oceano sussurra. E, ultimamente, ele não para de falar.\"": "Aun derrotada, la Bruja Vudú reía entre sus muñecos, señalando a Jasper con su dedo largo. \"¿Crees que fui yo quien maldijo estos mares, pirata? Yo solo escucho lo que el océano susurra. Y últimamente no para de hablar.\"",
   "Ela jogou ossos e conchas no caldeirão. Da fumaça verde surgiu uma visão: templos de mármore no fundo do mar, colunas cobertas de algas e olhos antigos se abrindo na escuridão. Olhos que já dormiam antes de existir o primeiro navio.": "Echó huesos y conchas en el caldero. Del humo verde surgió una visión: templos de mármol en el fondo del mar, columnas cubiertas de algas y ojos antiguos abriéndose en la oscuridad. Ojos que ya dormían antes de que existiera el primer barco.",
   "Depois pegou o boneco de Jasper e correu o dedo pelas linhas costuradas nele. \"Engraçado. Seu fio tem um nó onde não devia ter nó nenhum.\" Sorriu. \"E tem um fio vermelho chegando. Teimoso como você.\" \"Eu não tenho fio nenhum\", disse Jasper. \"Todos dizem isso\", riu a Bruxa. \"Até alguém puxar.\"": "Luego tomó el muñeco de Jasper y pasó el dedo por sus costuras. \"Qué curioso. Tu hilo tiene un nudo donde no debería haber ningún nudo.\" Sonrió. \"Y viene un hilo rojo. Terco como tú.\" \"Yo no tengo ningún hilo\", dijo Jasper. \"Todos dicen eso\", rió la Bruja. \"Hasta que alguien tira.\"",
@@ -746,7 +1031,7 @@ const HIST_TR = {
   "Jasper encaixou a última peça. Quando as dez partes se juntaram, as gravuras acenderam uma a uma: a mulher de serpentes, o labirinto, o olho, a hidra, o cão, o raio, o elmo, a lança, a concha e, no centro, o tridente. \"Muito bem\", disse ele ao disco. \"Agora faça sentido.\"": "Jasper encajó la última pieza. Cuando las diez partes se unieron, los grabados se encendieron uno a uno: la mujer de serpientes, el laberinto, el ojo, la hidra, el perro, el rayo, el yelmo, la lanza, la concha y, en el centro, el tridente. \"Muy bien\", le dijo al disco. \"Ahora explícate.\"",
   "E o disco fez. Projetou no ar um mapa diferente de qualquer outro: ilhas com templos de mármore, uma montanha sagrada coroada de raios, um oceano inteiro de águas luminosas. No centro, uma inscrição: \"O Mapa dos Deuses\".": "Y el disco obedeció. Proyectó en el aire un mapa distinto a cualquier otro: islas con templos de mármol, una montaña sagrada coronada de rayos, un océano entero de aguas luminosas. En el centro, una inscripción: \"El Mapa de los Dioses\".",
   "Naquela noite, Jasper ficou muito tempo no convés vendo o mapa brilhar. Era a maior descoberta da sua vida, e não havia ninguém para mostrar. \"Você viu isso, velha?\", perguntou ao navio. O navio rangeu baixinho. Jasper decidiu que aquilo era um sim.": "Esa noche, Jasper se quedó mucho tiempo en cubierta viendo brillar el mapa. Era el mayor descubrimiento de su vida, y no había nadie a quien mostrárselo. \"¿Viste eso, vieja?\", le preguntó al barco. El barco crujió bajito. Jasper decidió que eso era un sí.",
-  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Vento na vela e juízo na gaveta\", murmurou, quase sorrindo. Ninguém ouviu.": "En lo alto de un peñasco, una figura con sombrero observaba partir al pequeño barco. El Navegante se quedó allí hasta que las velas fueron un punto en el horizonte. \"Viento en la vela y juicio en el cajón\", murmuró, casi sonriendo. Nadie lo oyó.",
+  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, quase sorrindo. Ninguém ouviu.": "En lo alto de un peñasco, una figura con sombrero observaba partir al pequeño barco. El Navegante se quedó allí hasta que las velas fueron un punto en el horizonte. \"Los grandes tesoros exigen grandes sacrificios\", murmuró, casi sonriendo. Nadie lo oyó.",
   "Além do horizonte, onde os mitos não são lendas, o Mapa dos Deuses chamava. Jasper ainda não sabia que outros navios tinham ouvido o mesmo chamado. Nem que, em algum lugar daquele mar, alguém procurava uma adaga com uma rosa entalhada no cabo.": "Más allá del horizonte, donde los mitos no son leyendas, el Mapa de los Dioses llamaba. Jasper aún no sabía que otros barcos habían oído la misma llamada. Ni que, en algún lugar de aquel mar, alguien buscaba una daga con una rosa tallada en la empuñadura.",
   "Ela canta melhor que você. Não responda.": "Canta mejor que tú. No respondas.",
   "Uma canção doce atravessa a névoa da Ilha dos Corais. Há séculos a sereia atrai navios para os recifes com a sua voz, e nenhum capitão que respondeu ao chamado voltou para contar como era o refrão.": "Una canción dulce atraviesa la niebla de la Isla de los Corales. Desde hace siglos, la sirena atrae barcos hacia los arrecifes con su voz, y ningún capitán que respondió a su llamada volvió para contar cómo era el estribillo.",
@@ -800,13 +1085,14 @@ const HIST_TR = {
   "Fechou!": "¡Se cerró!"
  },
  it: {
+  "Muito longe dali, uma vela vermelha com uma rosa bordada rasgava a névoa, rumo ao mesmo horizonte. A capitã daquele navio também tinha um mapa. E não estava nem um pouco feliz com o sumiço de certa adaga. UMA NOVA LENDA AGUARDA ALÉM DO HORIZONTE.": "Molto lontano, una vela rossa con una rosa ricamata squarciava la nebbia, diretta verso lo stesso orizzonte. Anche la capitana di quella nave aveva una mappa. E non era per niente contenta della scomparsa di un certo pugnale. UNA NUOVA LEGGENDA ATTENDE OLTRE L'ORIZZONTE.",
   "Jasper sempre soube que tinha nascido para o mar. Na cidade onde cresceu, era \"o garoto das cartas\": passava as noites na ponta do píer, com mapas velhos no colo e a bússola ao lado, decorando rotas que ninguém mais tinha coragem de navegar. \"Um dia essas cartas vão ter o meu nome\", dizia para a lua. A lua, como sempre, não respondia.": "Jasper aveva sempre saputo di essere nato per il mare. Nel paese dove era cresciuto lo chiamavano \"il ragazzo delle carte\": passava le notti in fondo al molo, con vecchie mappe in grembo e la bussola accanto, imparando a memoria rotte che nessun altro osava navigare. \"Un giorno queste carte porteranno il mio nome\", diceva alla luna. La luna, come sempre, non rispondeva.",
   "Mas algo estava errado com o mar. Navios sumiam sem deixar rastro. Bússolas giravam como se estivessem com medo. Em noites sem vento, ondas enormes se erguiam do nada e desapareciam do mesmo jeito. Os velhos marinheiros diziam que o oceano estava inquieto. Os mais velhos não diziam nada.": "Ma qualcosa non andava nel mare. Le navi sparivano senza lasciare traccia. Le bussole giravano come se avessero paura. Nelle notti senza vento, onde enormi si alzavano dal nulla e sparivano allo stesso modo. I vecchi marinai dicevano che l'oceano era inquieto. I più vecchi non dicevano niente.",
   "Foi assim que Jasper chegou a Porto Sereno, o último porto antes das Ilhas Amaldiçoadas, onde ninguém o conhecia. Na taverna só se falava das dez ilhas: uma sereia que afundava navios cantando, um capitão que navegava depois de morto e algo enorme se mexendo lá no fundo. \"Alguém precisa ir até lá\", disse Jasper. \"Alguém vai\", riu um velho. \"Alguém que não volta.\"": "Fu così che Jasper arrivò a Porto Sereno, l'ultimo porto prima delle Isole Maledette, dove nessuno lo conosceva. Alla taverna si parlava solo delle dieci isole: una sirena che affondava le navi cantando, un capitano che navigava anche da morto e qualcosa di enorme che si muoveva laggiù, sul fondo. \"Qualcuno deve andarci\", disse Jasper. \"Qualcuno ci andrà\", rise un vecchio. \"Qualcuno che non torna.\"",
   "Na manhã seguinte, Jasper pregou um aviso no cais: \"Procura-se tripulação para as Ilhas Amaldiçoadas.\" Ao anoitecer, o papel continuava lá, sozinho, batendo ao vento. \"Melhor assim\", disse Jasper ao navio. \"Sobra mais rum para nós dois.\" O navio, educadamente, não comentou.": "La mattina dopo, Jasper inchiodò un avviso sul molo: \"Cercasi equipaggio per le Isole Maledette.\" Al tramonto il foglio era ancora lì, da solo, a sbattere nel vento. \"Meglio così\", disse Jasper alla nave. \"Più rum per noi due.\" La nave, educatamente, non commentò.",
   "Naquela noite, a névoa subiu do mar e trouxe um estranho. Casaco gasto, chapéu baixo, o rosto perdido na sombra. Sem dizer quem era, ele estendeu uma carta náutica antiga, com dez ilhas marcadas em tinta vermelha e, ao lado de cada uma, uma anotação curta, numa letra apressada e torta.": "Quella notte, la nebbia salì dal mare e portò uno sconosciuto. Cappotto logoro, cappello basso, il volto perso nell'ombra. Senza dire chi fosse, porse una vecchia carta nautica, con dieci isole segnate in inchiostro rosso e, accanto a ognuna, un breve appunto in una grafia frettolosa e storta.",
   "\"Você vai precisar disto, Jasper. Comece pela Ilha dos Corais. E não responda quando ela cantar. Pode me chamar de Navegador.\" Quando Jasper ergueu os olhos da carta, só restavam a névoa e um rastro de pegadas molhadas. Só então ele percebeu: nunca tinha dito seu nome a ninguém naquele porto.": "\"Ti servirà, Jasper. Comincia dall'Isola dei Coralli. E non rispondere quando lei canta. Puoi chiamarmi Navigatore.\" Quando Jasper alzò gli occhi dalla carta, restavano solo la nebbia e una scia di impronte bagnate. Solo allora se ne accorse: non aveva mai detto il suo nome a nessuno in quel porto.",
-  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Vento na vela e juízo na gaveta!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "All'alba, Jasper issò le vele da solo. Dal molo, i pescatori scuotevano la testa. Lui rispose togliendosi il cappello con un gesto esagerato e gridò il suo vecchio motto: \"Vento nelle vele e giudizio nel cassetto!\" Jasper non era mai stato bravo ad ascoltare i consigli sensati. L'avventura era appena cominciata.",
+  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Grandes tesouros exigem grandes sacrifícios!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "All'alba, Jasper issò le vele da solo. Dal molo, i pescatori scuotevano la testa. Lui rispose togliendosi il cappello con un gesto esagerato e gridò il suo vecchio motto: \"I grandi tesori esigono grandi sacrifici!\" Jasper non era mai stato bravo ad ascoltare i consigli sensati. L'avventura era appena cominciata.",
   "Mesmo derrotada, a Bruxa Vodu ria no meio de seus bonecos, apontando o dedo comprido para Jasper. \"Você acha que fui eu quem amaldiçoou estes mares, pirata? Eu só escuto o que o oceano sussurra. E, ultimamente, ele não para de falar.\"": "Anche sconfitta, la Strega Vudù rideva in mezzo alle sue bambole, puntando il dito lungo contro Jasper. \"Credi che sia stata io a maledire questi mari, pirata? Io ascolto soltanto ciò che l'oceano sussurra. E ultimamente non smette di parlare.\"",
   "Ela jogou ossos e conchas no caldeirão. Da fumaça verde surgiu uma visão: templos de mármore no fundo do mar, colunas cobertas de algas e olhos antigos se abrindo na escuridão. Olhos que já dormiam antes de existir o primeiro navio.": "Gettò ossa e conchiglie nel calderone. Dal fumo verde emerse una visione: templi di marmo sul fondo del mare, colonne coperte di alghe e occhi antichi che si aprivano nel buio. Occhi che dormivano già prima che esistesse la prima nave.",
   "Depois pegou o boneco de Jasper e correu o dedo pelas linhas costuradas nele. \"Engraçado. Seu fio tem um nó onde não devia ter nó nenhum.\" Sorriu. \"E tem um fio vermelho chegando. Teimoso como você.\" \"Eu não tenho fio nenhum\", disse Jasper. \"Todos dizem isso\", riu a Bruxa. \"Até alguém puxar.\"": "Poi prese la bambola di Jasper e fece scorrere il dito lungo le cuciture. \"Curioso. Il tuo filo ha un nodo dove non dovrebbe esserci nessun nodo.\" Sorrise. \"E sta arrivando un filo rosso. Testardo come te.\" \"Io non ho nessun filo\", disse Jasper. \"Lo dicono tutti\", rise la Strega. \"Finché qualcuno non tira.\"",
@@ -815,7 +1101,7 @@ const HIST_TR = {
   "Jasper encaixou a última peça. Quando as dez partes se juntaram, as gravuras acenderam uma a uma: a mulher de serpentes, o labirinto, o olho, a hidra, o cão, o raio, o elmo, a lança, a concha e, no centro, o tridente. \"Muito bem\", disse ele ao disco. \"Agora faça sentido.\"": "Jasper incastrò l'ultimo pezzo. Quando le dieci parti si unirono, le incisioni si accesero una dopo l'altra: la donna dai capelli di serpenti, il labirinto, l'occhio, l'idra, il cane, il fulmine, l'elmo, la lancia, la conchiglia e, al centro, il tridente. \"Molto bene\", disse al disco. \"Ora spiegati.\"",
   "E o disco fez. Projetou no ar um mapa diferente de qualquer outro: ilhas com templos de mármore, uma montanha sagrada coroada de raios, um oceano inteiro de águas luminosas. No centro, uma inscrição: \"O Mapa dos Deuses\".": "E il disco obbedì. Proiettò nell'aria una mappa diversa da qualsiasi altra: isole con templi di marmo, una montagna sacra coronata di fulmini, un intero oceano di acque luminose. Al centro, un'iscrizione: \"La Mappa degli Dèi\".",
   "Naquela noite, Jasper ficou muito tempo no convés vendo o mapa brilhar. Era a maior descoberta da sua vida, e não havia ninguém para mostrar. \"Você viu isso, velha?\", perguntou ao navio. O navio rangeu baixinho. Jasper decidiu que aquilo era um sim.": "Quella notte, Jasper rimase a lungo sul ponte a guardare la mappa brillare. Era la scoperta più grande della sua vita, e non c'era nessuno a cui mostrarla. \"Hai visto, vecchia mia?\", chiese alla nave. La nave scricchiolò piano. Jasper decise che era un sì.",
-  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Vento na vela e juízo na gaveta\", murmurou, quase sorrindo. Ninguém ouviu.": "In cima a una scogliera, una figura col cappello guardava partire la piccola nave. Il Navigatore rimase lì finché le vele non divennero un puntino all'orizzonte. \"Vento nelle vele e giudizio nel cassetto\", mormorò, quasi sorridendo. Nessuno lo sentì.",
+  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, quase sorrindo. Ninguém ouviu.": "In cima a una scogliera, una figura col cappello guardava partire la piccola nave. Il Navigatore rimase lì finché le vele non divennero un puntino all'orizzonte. \"I grandi tesori esigono grandi sacrifici\", mormorò, quasi sorridendo. Nessuno lo sentì.",
   "Além do horizonte, onde os mitos não são lendas, o Mapa dos Deuses chamava. Jasper ainda não sabia que outros navios tinham ouvido o mesmo chamado. Nem que, em algum lugar daquele mar, alguém procurava uma adaga com uma rosa entalhada no cabo.": "Oltre l'orizzonte, dove i miti non sono leggende, la Mappa degli Dèi chiamava. Jasper non sapeva ancora che altre navi avevano sentito lo stesso richiamo. Né che, da qualche parte in quel mare, qualcuno cercava un pugnale con una rosa intagliata sull'elsa.",
   "Ela canta melhor que você. Não responda.": "Canta meglio di te. Non rispondere.",
   "Uma canção doce atravessa a névoa da Ilha dos Corais. Há séculos a sereia atrai navios para os recifes com a sua voz, e nenhum capitão que respondeu ao chamado voltou para contar como era o refrão.": "Una canzone dolce attraversa la nebbia dell'Isola dei Coralli. Da secoli la sirena attira le navi sugli scogli con la sua voce, e nessun capitano che ha risposto al richiamo è tornato a raccontare come faceva il ritornello.",
@@ -869,13 +1155,14 @@ const HIST_TR = {
   "Fechou!": "Chiusa!"
  },
  fr: {
+  "Muito longe dali, uma vela vermelha com uma rosa bordada rasgava a névoa, rumo ao mesmo horizonte. A capitã daquele navio também tinha um mapa. E não estava nem um pouco feliz com o sumiço de certa adaga. UMA NOVA LENDA AGUARDA ALÉM DO HORIZONTE.": "Bien loin de là, une voile rouge brodée d'une rose déchirait la brume, cap sur le même horizon. La capitaine de ce navire avait elle aussi une carte. Et elle n'était pas du tout contente de la disparition d'une certaine dague. UNE NOUVELLE LÉGENDE ATTEND AU-DELÀ DE L'HORIZON.",
   "Jasper sempre soube que tinha nascido para o mar. Na cidade onde cresceu, era \"o garoto das cartas\": passava as noites na ponta do píer, com mapas velhos no colo e a bússola ao lado, decorando rotas que ninguém mais tinha coragem de navegar. \"Um dia essas cartas vão ter o meu nome\", dizia para a lua. A lua, como sempre, não respondia.": "Jasper avait toujours su qu'il était né pour la mer. Dans la ville où il avait grandi, on l'appelait « le garçon des cartes » : il passait ses nuits au bout de la jetée, de vieilles cartes sur les genoux et la boussole à côté, à apprendre par cœur des routes que plus personne n'osait naviguer. « Un jour, ces cartes porteront mon nom », disait-il à la lune. La lune, comme toujours, ne répondait pas.",
   "Mas algo estava errado com o mar. Navios sumiam sem deixar rastro. Bússolas giravam como se estivessem com medo. Em noites sem vento, ondas enormes se erguiam do nada e desapareciam do mesmo jeito. Os velhos marinheiros diziam que o oceano estava inquieto. Os mais velhos não diziam nada.": "Mais quelque chose n'allait pas avec la mer. Des navires disparaissaient sans laisser de trace. Les boussoles tournaient comme si elles avaient peur. Les nuits sans vent, des vagues énormes surgissaient de nulle part et disparaissaient de la même façon. Les vieux marins disaient que l'océan était agité. Les plus vieux ne disaient rien.",
   "Foi assim que Jasper chegou a Porto Sereno, o último porto antes das Ilhas Amaldiçoadas, onde ninguém o conhecia. Na taverna só se falava das dez ilhas: uma sereia que afundava navios cantando, um capitão que navegava depois de morto e algo enorme se mexendo lá no fundo. \"Alguém precisa ir até lá\", disse Jasper. \"Alguém vai\", riu um velho. \"Alguém que não volta.\"": "C'est ainsi que Jasper arriva à Port-Serein, le dernier port avant les Îles Maudites, où personne ne le connaissait. À la taverne, on ne parlait que des dix îles : une sirène qui coulait les navires en chantant, un capitaine qui naviguait après sa mort et quelque chose d'énorme qui remuait tout au fond. « Quelqu'un doit aller là-bas », dit Jasper. « Quelqu'un ira », ricana un vieux. « Quelqu'un qui ne revient pas. »",
   "Na manhã seguinte, Jasper pregou um aviso no cais: \"Procura-se tripulação para as Ilhas Amaldiçoadas.\" Ao anoitecer, o papel continuava lá, sozinho, batendo ao vento. \"Melhor assim\", disse Jasper ao navio. \"Sobra mais rum para nós dois.\" O navio, educadamente, não comentou.": "Le lendemain matin, Jasper cloua une affiche sur le quai : « Cherche équipage pour les Îles Maudites. » À la tombée de la nuit, le papier était toujours là, tout seul, battant au vent. « Tant mieux », dit Jasper au navire. « Plus de rhum pour nous deux. » Le navire, poliment, s'abstint de tout commentaire.",
   "Naquela noite, a névoa subiu do mar e trouxe um estranho. Casaco gasto, chapéu baixo, o rosto perdido na sombra. Sem dizer quem era, ele estendeu uma carta náutica antiga, com dez ilhas marcadas em tinta vermelha e, ao lado de cada uma, uma anotação curta, numa letra apressada e torta.": "Cette nuit-là, la brume monta de la mer et amena un inconnu. Manteau usé, chapeau bas, le visage perdu dans l'ombre. Sans dire qui il était, il tendit une vieille carte marine, avec dix îles marquées à l'encre rouge et, à côté de chacune, une courte note d'une écriture pressée et penchée.",
   "\"Você vai precisar disto, Jasper. Comece pela Ilha dos Corais. E não responda quando ela cantar. Pode me chamar de Navegador.\" Quando Jasper ergueu os olhos da carta, só restavam a névoa e um rastro de pegadas molhadas. Só então ele percebeu: nunca tinha dito seu nome a ninguém naquele porto.": "« Tu vas en avoir besoin, Jasper. Commence par l'Île des Coraux. Et ne réponds pas quand elle chante. Tu peux m'appeler le Navigateur. » Quand Jasper leva les yeux de la carte, il ne restait que la brume et une traînée d'empreintes mouillées. C'est seulement alors qu'il comprit : il n'avait jamais dit son nom à personne dans ce port.",
-  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Vento na vela e juízo na gaveta!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "À l'aube, Jasper hissa les voiles tout seul. Depuis le quai, les pêcheurs secouaient la tête. Il répondit en ôtant son chapeau d'un geste exagéré et cria sa vieille devise : « Du vent dans la voile et la raison au tiroir ! » Jasper n'a jamais été très doué pour écouter les conseils raisonnables. L'aventure ne faisait que commencer.",
+  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Grandes tesouros exigem grandes sacrifícios!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "À l'aube, Jasper hissa les voiles tout seul. Depuis le quai, les pêcheurs secouaient la tête. Il répondit en ôtant son chapeau d'un geste exagéré et cria sa vieille devise : « Les grands trésors exigent de grands sacrifices ! » Jasper n'a jamais été très doué pour écouter les conseils raisonnables. L'aventure ne faisait que commencer.",
   "Mesmo derrotada, a Bruxa Vodu ria no meio de seus bonecos, apontando o dedo comprido para Jasper. \"Você acha que fui eu quem amaldiçoou estes mares, pirata? Eu só escuto o que o oceano sussurra. E, ultimamente, ele não para de falar.\"": "Même vaincue, la Sorcière Vaudou riait au milieu de ses poupées, pointant son long doigt vers Jasper. « Tu crois que c'est moi qui ai maudit ces mers, pirate ? Je ne fais qu'écouter ce que l'océan murmure. Et ces temps-ci, il n'arrête pas de parler. »",
   "Ela jogou ossos e conchas no caldeirão. Da fumaça verde surgiu uma visão: templos de mármore no fundo do mar, colunas cobertas de algas e olhos antigos se abrindo na escuridão. Olhos que já dormiam antes de existir o primeiro navio.": "Elle jeta des os et des coquillages dans le chaudron. De la fumée verte surgit une vision : des temples de marbre au fond de la mer, des colonnes couvertes d'algues et des yeux anciens s'ouvrant dans les ténèbres. Des yeux qui dormaient déjà avant que n'existe le premier navire.",
   "Depois pegou o boneco de Jasper e correu o dedo pelas linhas costuradas nele. \"Engraçado. Seu fio tem um nó onde não devia ter nó nenhum.\" Sorriu. \"E tem um fio vermelho chegando. Teimoso como você.\" \"Eu não tenho fio nenhum\", disse Jasper. \"Todos dizem isso\", riu a Bruxa. \"Até alguém puxar.\"": "Puis elle prit la poupée de Jasper et fit glisser son doigt le long des coutures. « Curieux. Ton fil a un nœud là où il ne devrait y en avoir aucun. » Elle sourit. « Et il y a un fil rouge qui arrive. Têtu, comme toi. » « Je n'ai aucun fil », dit Jasper. « Ils disent tous ça », rit la Sorcière. « Jusqu'à ce que quelqu'un tire. »",
@@ -884,7 +1171,7 @@ const HIST_TR = {
   "Jasper encaixou a última peça. Quando as dez partes se juntaram, as gravuras acenderam uma a uma: a mulher de serpentes, o labirinto, o olho, a hidra, o cão, o raio, o elmo, a lança, a concha e, no centro, o tridente. \"Muito bem\", disse ele ao disco. \"Agora faça sentido.\"": "Jasper emboîta la dernière pièce. Quand les dix parties s'assemblèrent, les gravures s'allumèrent une à une : la femme aux serpents, le labyrinthe, l'œil, l'hydre, le chien, l'éclair, le casque, la lance, le coquillage et, au centre, le trident. « Très bien », dit-il au disque. « Maintenant, explique-toi. »",
   "E o disco fez. Projetou no ar um mapa diferente de qualquer outro: ilhas com templos de mármore, uma montanha sagrada coroada de raios, um oceano inteiro de águas luminosas. No centro, uma inscrição: \"O Mapa dos Deuses\".": "Et le disque obéit. Il projeta dans les airs une carte différente de toutes les autres : des îles aux temples de marbre, une montagne sacrée couronnée d'éclairs, tout un océan d'eaux lumineuses. Au centre, une inscription : « La Carte des Dieux ».",
   "Naquela noite, Jasper ficou muito tempo no convés vendo o mapa brilhar. Era a maior descoberta da sua vida, e não havia ninguém para mostrar. \"Você viu isso, velha?\", perguntou ao navio. O navio rangeu baixinho. Jasper decidiu que aquilo era um sim.": "Cette nuit-là, Jasper resta longtemps sur le pont à regarder la carte briller. C'était la plus grande découverte de sa vie, et il n'avait personne à qui la montrer. « Tu as vu ça, ma vieille ? » demanda-t-il au navire. Le navire grinça doucement. Jasper décida que c'était un oui.",
-  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Vento na vela e juízo na gaveta\", murmurou, quase sorrindo. Ninguém ouviu.": "Au sommet d'une falaise, une silhouette coiffée d'un chapeau regardait partir le petit navire. Le Navigateur resta là jusqu'à ce que les voiles ne soient plus qu'un point à l'horizon. « Du vent dans la voile et la raison au tiroir », murmura-t-il, presque souriant. Personne ne l'entendit.",
+  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, quase sorrindo. Ninguém ouviu.": "Au sommet d'une falaise, une silhouette coiffée d'un chapeau regardait partir le petit navire. Le Navigateur resta là jusqu'à ce que les voiles ne soient plus qu'un point à l'horizon. « Les grands trésors exigent de grands sacrifices », murmura-t-il, presque souriant. Personne ne l'entendit.",
   "Além do horizonte, onde os mitos não são lendas, o Mapa dos Deuses chamava. Jasper ainda não sabia que outros navios tinham ouvido o mesmo chamado. Nem que, em algum lugar daquele mar, alguém procurava uma adaga com uma rosa entalhada no cabo.": "Au-delà de l'horizon, là où les mythes ne sont pas des légendes, la Carte des Dieux appelait. Jasper ne savait pas encore que d'autres navires avaient entendu le même appel. Ni que, quelque part sur cette mer, quelqu'un cherchait une dague avec une rose gravée sur la poignée.",
   "Ela canta melhor que você. Não responda.": "Elle chante mieux que toi. Ne réponds pas.",
   "Uma canção doce atravessa a névoa da Ilha dos Corais. Há séculos a sereia atrai navios para os recifes com a sua voz, e nenhum capitão que respondeu ao chamado voltou para contar como era o refrão.": "Une douce chanson traverse la brume de l'Île des Coraux. Depuis des siècles, la sirène attire les navires sur les récifs avec sa voix, et aucun capitaine qui a répondu à son appel n'est revenu raconter le refrain.",
@@ -938,13 +1225,14 @@ const HIST_TR = {
   "Fechou!": "Fermée !"
  },
  ja: {
+  "Muito longe dali, uma vela vermelha com uma rosa bordada rasgava a névoa, rumo ao mesmo horizonte. A capitã daquele navio também tinha um mapa. E não estava nem um pouco feliz com o sumiço de certa adaga. UMA NOVA LENDA AGUARDA ALÉM DO HORIZONTE.": "はるか遠く、バラの刺しゅうが入った赤い帆が、霧を切りさいて同じ水平線をめざしていた。その船の女船長もまた、地図を持っていた。そして、ある短剣が消えたことに、まったくもってごきげんななめだった。新たな伝説が、水平線の彼方で待っている。",
   "Jasper sempre soube que tinha nascido para o mar. Na cidade onde cresceu, era \"o garoto das cartas\": passava as noites na ponta do píer, com mapas velhos no colo e a bússola ao lado, decorando rotas que ninguém mais tinha coragem de navegar. \"Um dia essas cartas vão ter o meu nome\", dizia para a lua. A lua, como sempre, não respondia.": "ジャスパーは、自分が海のために生まれてきたと、ずっと知っていた。育った町では「海図の少年」と呼ばれ、夜になると桟橋の先で古い地図をひざに広げ、羅針盤をそばに置いて、もうだれも挑もうとしない航路を覚えていった。「いつかこの海図に、おれの名前がのるんだ」と月に話しかける。月はいつものように、何も答えなかった。",
   "Mas algo estava errado com o mar. Navios sumiam sem deixar rastro. Bússolas giravam como se estivessem com medo. Em noites sem vento, ondas enormes se erguiam do nada e desapareciam do mesmo jeito. Os velhos marinheiros diziam que o oceano estava inquieto. Os mais velhos não diziam nada.": "けれど、海のようすがおかしかった。船があとかたもなく消え、羅針盤はおびえたようにくるくる回った。風のない夜には、巨大な波がどこからともなく立ちあがり、同じように消えていった。年寄りの船乗りたちは「海が落ち着かないのさ」と言った。いちばんの年寄りたちは、何も言わなかった。",
   "Foi assim que Jasper chegou a Porto Sereno, o último porto antes das Ilhas Amaldiçoadas, onde ninguém o conhecia. Na taverna só se falava das dez ilhas: uma sereia que afundava navios cantando, um capitão que navegava depois de morto e algo enorme se mexendo lá no fundo. \"Alguém precisa ir até lá\", disse Jasper. \"Alguém vai\", riu um velho. \"Alguém que não volta.\"": "こうしてジャスパーは、呪われた島々の手前にある最後の港、セレーノ港にたどり着いた。ここでは、だれも彼を知らない。酒場の話題は十の島のことばかり。歌で船をしずめる人魚、死んでもなお航海する船長、そして海の底でうごめく巨大な何か。「だれかが行かなきゃ」とジャスパーが言うと、老人が笑った。「行くさ。帰ってこないだれかがな」",
   "Na manhã seguinte, Jasper pregou um aviso no cais: \"Procura-se tripulação para as Ilhas Amaldiçoadas.\" Ao anoitecer, o papel continuava lá, sozinho, batendo ao vento. \"Melhor assim\", disse Jasper ao navio. \"Sobra mais rum para nós dois.\" O navio, educadamente, não comentou.": "翌朝、ジャスパーは桟橋に貼り紙を打ちつけた。「呪われた島々へ行く船員、求む」。日が暮れても、紙はひとりぼっちで風にはためいたままだった。「このほうがいいさ」とジャスパーは船に言った。「ラム酒がふたり占めだ」。船は礼儀正しく、何も言わなかった。",
   "Naquela noite, a névoa subiu do mar e trouxe um estranho. Casaco gasto, chapéu baixo, o rosto perdido na sombra. Sem dizer quem era, ele estendeu uma carta náutica antiga, com dez ilhas marcadas em tinta vermelha e, ao lado de cada uma, uma anotação curta, numa letra apressada e torta.": "その夜、海から霧がのぼり、ひとりの見知らぬ男を運んできた。すり切れたコート、深くかぶった帽子、影に沈んだ顔。名乗りもせずに、男は古い海図をさし出した。十の島が赤いインクでしるされ、それぞれの横には、急いで書いたようなゆがんだ字で、短い書きこみがあった。",
   "\"Você vai precisar disto, Jasper. Comece pela Ilha dos Corais. E não responda quando ela cantar. Pode me chamar de Navegador.\" Quando Jasper ergueu os olhos da carta, só restavam a névoa e um rastro de pegadas molhadas. Só então ele percebeu: nunca tinha dito seu nome a ninguém naquele porto.": "「これが必要になる、ジャスパー。サンゴの島から始めろ。それと、彼女が歌っても返事をするな。わたしのことは〈航海者〉と呼べばいい」。ジャスパーが海図から顔を上げると、残っていたのは霧と、ぬれた足あとだけだった。そのとき初めて気づいた。この港で、だれにも名前を言っていなかったことに。",
-  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Vento na vela e juízo na gaveta!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "夜明け、ジャスパーはひとりで帆をあげた。桟橋の漁師たちは首をふっている。ジャスパーは大げさに帽子をとってみせ、いつもの合言葉をさけんだ。「帆には風を、分別は引き出しに！」ジャスパーは昔から、まっとうな忠告を聞くのが苦手だった。冒険は、まだ始まったばかりだ。",
+  "Ao amanhecer, Jasper içou as velas sozinho. Do cais, os pescadores balançavam a cabeça. Ele respondeu tirando o chapéu num gesto exagerado e gritou o seu velho lema: \"Grandes tesouros exigem grandes sacrifícios!\" Jasper nunca foi muito bom em ouvir conselhos sensatos. A aventura estava só começando.": "夜明け、ジャスパーはひとりで帆をあげた。桟橋の漁師たちは首をふっている。ジャスパーは大げさに帽子をとってみせ、いつもの合言葉をさけんだ。「大きな宝には、大きな犠牲がつきものだ！」ジャスパーは昔から、まっとうな忠告を聞くのが苦手だった。冒険は、まだ始まったばかりだ。",
   "Mesmo derrotada, a Bruxa Vodu ria no meio de seus bonecos, apontando o dedo comprido para Jasper. \"Você acha que fui eu quem amaldiçoou estes mares, pirata? Eu só escuto o que o oceano sussurra. E, ultimamente, ele não para de falar.\"": "負けてもなお、ブードゥーの魔女は人形たちに囲まれて笑い、長い指でジャスパーをさした。「この海をのろったのがあたしだと思ってるのかい、海賊さん？あたしは海のささやきを聞いているだけさ。それに近ごろ、海はしゃべりっぱなしでね」",
   "Ela jogou ossos e conchas no caldeirão. Da fumaça verde surgiu uma visão: templos de mármore no fundo do mar, colunas cobertas de algas e olhos antigos se abrindo na escuridão. Olhos que já dormiam antes de existir o primeiro navio.": "魔女は骨と貝がらを大釜に投げこんだ。緑の煙の中にまぼろしが浮かぶ。海の底の大理石の神殿、海藻におおわれた柱、そして暗やみの中で開いていく古い目。最初の船が生まれるより前から、ずっと眠っていた目だ。",
   "Depois pegou o boneco de Jasper e correu o dedo pelas linhas costuradas nele. \"Engraçado. Seu fio tem um nó onde não devia ter nó nenhum.\" Sorriu. \"E tem um fio vermelho chegando. Teimoso como você.\" \"Eu não tenho fio nenhum\", disse Jasper. \"Todos dizem isso\", riu a Bruxa. \"Até alguém puxar.\"": "それから魔女はジャスパーの人形を手にとり、ぬい目を指でなぞった。「おかしいねえ。あんたの糸には、あるはずのない結び目がある」。魔女はにやりと笑う。「それに、赤い糸が近づいてるよ。あんたと同じくらい頑固なやつがね」。「糸なんかないよ」とジャスパー。「みんなそう言うのさ」と魔女は笑った。「だれかに引っぱられるまではね」",
@@ -953,7 +1241,7 @@ const HIST_TR = {
   "Jasper encaixou a última peça. Quando as dez partes se juntaram, as gravuras acenderam uma a uma: a mulher de serpentes, o labirinto, o olho, a hidra, o cão, o raio, o elmo, a lança, a concha e, no centro, o tridente. \"Muito bem\", disse ele ao disco. \"Agora faça sentido.\"": "ジャスパーは最後のかけらをはめこんだ。十のかけらがひとつになると、彫りこまれた絵がひとつずつ光りだした。蛇の髪の女、迷宮、ひとつ目、多頭の大蛇、犬、いなずま、かぶと、槍、貝がら、そして中央には三叉の矛。「よし」とジャスパーは円盤に言った。「さあ、わけを話してくれ」",
   "E o disco fez. Projetou no ar um mapa diferente de qualquer outro: ilhas com templos de mármore, uma montanha sagrada coroada de raios, um oceano inteiro de águas luminosas. No centro, uma inscrição: \"O Mapa dos Deuses\".": "すると円盤は答えた。空中に、ほかのどれともちがう地図を映しだしたのだ。大理石の神殿がたつ島々、いなずまの冠をいただく聖なる山、光る水をたたえた大海原。その中央には、こう刻まれていた。「神々の地図」",
   "Naquela noite, Jasper ficou muito tempo no convés vendo o mapa brilhar. Era a maior descoberta da sua vida, e não havia ninguém para mostrar. \"Você viu isso, velha?\", perguntou ao navio. O navio rangeu baixinho. Jasper decidiu que aquilo era um sim.": "その夜、ジャスパーは長いあいだ甲板にすわり、光る地図をながめていた。人生でいちばんの大発見なのに、見せる相手はだれもいない。「見たか、相棒？」と船にたずねる。船は小さくきしんだ。ジャスパーは、それを「うん」ということにした。",
-  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Vento na vela e juízo na gaveta\", murmurou, quase sorrindo. Ninguém ouviu.": "高い岩山の上で、帽子をかぶった人影が、小さな船の旅立ちを見守っていた。〈航海者〉は、帆が水平線の点になるまで、そこを動かなかった。「帆には風を、分別は引き出しに」。ほほえむように、そうつぶやく。聞いた者はいなかった。",
+  "No alto de um rochedo, uma figura de chapéu observava o pequeno navio partir. O Navegador ficou ali até as velas virarem um ponto no horizonte. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, quase sorrindo. Ninguém ouviu.": "高い岩山の上で、帽子をかぶった人影が、小さな船の旅立ちを見守っていた。〈航海者〉は、帆が水平線の点になるまで、そこを動かなかった。「大きな宝には、大きな犠牲がつきものだ」。ほほえむように、そうつぶやく。聞いた者はいなかった。",
   "Além do horizonte, onde os mitos não são lendas, o Mapa dos Deuses chamava. Jasper ainda não sabia que outros navios tinham ouvido o mesmo chamado. Nem que, em algum lugar daquele mar, alguém procurava uma adaga com uma rosa entalhada no cabo.": "水平線のかなた、神話が伝説ではない場所で、神々の地図が呼んでいた。ジャスパーはまだ知らない。ほかの船も同じ呼び声を聞いていたことを。そして、あの海のどこかで、だれかが、柄にバラの彫られた短剣をさがしていることを。",
   "Ela canta melhor que você. Não responda.": "彼女はおまえより歌がうまい。返事はするな。",
   "Uma canção doce atravessa a névoa da Ilha dos Corais. Há séculos a sereia atrai navios para os recifes com a sua voz, e nenhum capitão que respondeu ao chamado voltou para contar como era o refrão.": "甘い歌声が、サンゴの島の霧をこえて聞こえてくる。何百年ものあいだ、人魚はその声で船を岩礁へさそいこんできた。呼びかけに答えた船長で、その歌のつづきを話しに帰ってきた者はいない。",
@@ -1030,7 +1318,9 @@ function fimCardHistoria(cx, y0, cw, ch) {
     const comDisco = fimCardHistExtra() > 0, rr = 38;
     if (comDisco) {   // o disco de bronze recebendo a peça desta ilha (ela entra com um pulinho)
         const t = clock - overEm - ESTRELA_ESPERA - ilhaEstrelasGanhas * ESTRELA_PASSO - 0.2;
-        histDisco(cx, y0 + 60 + rr + 4, rr, k => k !== ilhaAtual ? ilhaVencida(k) : t > 0, t > 0 ? ilhaAtual : -1);
+        histDisco(cx, y0 + 60 + rr + 4, rr, capAtual === 1 ? () => true : k => k !== ilhaAtual ? ilhaVencida(k) : t > 0, t > 0 ? ilhaAtual : -1);   // Cap. 2: o disco já está inteiro e o símbolo da ilha acende
+        if (ILHAS[ilhaAtual] && ILHAS[ilhaAtual].chefe === 'caranguejo' && t > 0.4)   // a adaga da rosa (da Morgana, Cap. 2) aparece junto
+            histAdaga(cx + rr + Math.min(46, cw * 0.17), y0 + 60 + rr + 4, rr * 1.7, Math.min(1, (t - 0.4) / 0.3));
     }
     const extra = comDisco ? rr * 2 + 12 : 0;
     const areaW = cw * 0.84, top = y0 + 60 + extra, areaH = ch - 60 - 56 - extra;

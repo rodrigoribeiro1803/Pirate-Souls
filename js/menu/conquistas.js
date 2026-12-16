@@ -36,7 +36,7 @@ const CONQ_CHEFES = [
   {
     id: 'caranguejo', nome: 'Caranguejo Guardião', img: 'caranguejo/caranguejo-parado.png', cx: 0.5, cy: 0.33, r: 0.22,
     fundo: 'fundo-caranguejo-base.jpg',
-    historia: 'Numa caverna escondida sob as ondas, um caranguejo colossal guarda o ouro de séculos de naufrágios. Cada moeda perdida no fundo do mar acaba presa à sua carapaça. Ele não enfrenta ninguém: foge, se esconde e se fecha como um cofre. Poucos o encontraram, e menos ainda conseguiram arrancar dele uma única moeda.'
+    historia: 'Numa praia escondida entre os recifes, um caranguejo colossal guarda o ouro de séculos de naufrágios. Cada moeda perdida no fundo do mar acaba presa à sua carapaça. Ele não enfrenta ninguém: foge, se esconde e se fecha como um cofre. Poucos o encontraram, e menos ainda conseguiram arrancar dele uma única moeda.'
   },
   {
     id: 'tubarao', nome: 'Tubarão Acorrentado', img: 'tubarao/tubarao-parado.png', cx: 0.36, cy: 0.42, r: 0.24,
@@ -79,7 +79,7 @@ const CONQ_ORDEM = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 
 CONQ_CHEFES.sort((a, b) => CONQ_ORDEM.indexOf(a.id) - CONQ_ORDEM.indexOf(b.id));
 
 const conqImgs = {};
-for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-perola-negra']) {
+for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-perola-negra', 'diario-fechado']) {
   conqImgs[n] = new Image(); conqImgs[n].src = 'assets/images/conquistas/' + n + '.png';
 }
 for (const c of CONQ_CHEFES) {
@@ -95,13 +95,59 @@ let conqFeitas = {};
 try { conqFeitas = JSON.parse(localStorage.getItem('pirateConquistas') || '{}') || {}; } catch (e) { conqFeitas = {}; }
 function conqSalvar() { try { localStorage.setItem('pirateConquistas', JSON.stringify(conqFeitas)); } catch (e) { } }
 function conqTem(id) { return !!conqFeitas[id]; }
-function conqTotal() { return CONQ_PONTOS.length + CONQ_CHEFES.length; }
+function conqTotal() { return CONQ_PONTOS.length + CONQ_CHEFES.length + CONQ_SELOS.length; }
 function conqQuantas() {
   let n = 0;
   for (const p of CONQ_PONTOS) if (conqTem('pts' + p)) n++;
   for (const c of CONQ_CHEFES) if (conqTem('chefe-' + c.id)) n++;
+  for (const s of CONQ_SELOS) if (conqTem('selo-' + s.id)) n++;
   return n;
 }
+
+// ---------- Selos da Jornada (Capítulo 1, 2ª edição) ----------
+// Selos de cera desenhados no código. 'conta' = progresso mostrado no balãozinho (ex.: 12/30).
+// Quem já tinha progresso ganha os selos em silêncio ao abrir o jogo (conqJornadaCheck(false)).
+const CONQ_GUARD_META = 30;
+const CONQ_SELOS = [
+  { id: 'terra', nome: 'Terra à Vista!', desc: 'Conquiste a primeira ilha.', cor: '#2d6a4a' },
+  { id: 'adaga', nome: 'A Adaga da Rosa', desc: 'Encontre a adaga perdida na Praia do Tesouro.', cor: '#8a1c2a' },
+  { id: 'sombra', nome: 'Sombra na Névoa', desc: 'Toque no Navegador quando ele aparecer no mapa.', cor: '#3a3448' },
+  { id: 'guardioes', nome: 'Caçador de Guardiões', desc: 'Derrote 30 Guardiões.', cor: '#2a4f8a',
+    conta: () => Math.min(CONQ_GUARD_META, conqGuardTotal()) + '/' + CONQ_GUARD_META },
+  { id: 'perfeita', nome: 'Ilha Perfeita', desc: 'Conquiste uma ilha com 3 estrelas.', cor: '#a8641a' },
+  { id: 'lobo', nome: 'Lobo do Mar', desc: 'Faça 500 pontos no modo Difícil.', cor: '#5a2a1a' },
+  { id: 'marsemfim', nome: 'Mar Sem Fim', desc: 'Derrote 3 chefes numa só partida do Infinito ou do Difícil.', cor: '#1d5a66' },
+  { id: 'imbativel', nome: 'Imbatível', desc: 'Vença o Kraken sem perder nenhuma vida.', cor: '#6a2a78' },
+  { id: 'mapa', nome: 'O Mapa dos Deuses', desc: 'Complete o Capítulo 1.', cor: '#9a3a12' },
+  { id: 'dourado', nome: 'Selo Dourado', desc: 'Junte as 30 estrelas do Capítulo 1.', cor: 'ouro',
+    conta: () => (typeof ILHAS_CAP1 !== 'undefined' ? ILHAS_CAP1.reduce((n, il) => n + (ilhasEstrelas()[il.chefe] || 0), 0) : 0) + '/30' },
+];
+function conqGuardTotal() { try { return +localStorage.getItem('pirateGuardioes') || 0; } catch (e) { return 0; } }
+function conqSelo(id, aviso) {
+  const s = CONQ_SELOS.find(x => x.id === id);
+  if (!s || conqTem('selo-' + id)) return;
+  if (aviso === false) { conqFeitas['selo-' + id] = Date.now(); conqSalvar(); return; }
+  conqGanhar('selo-' + id, s.nome, { tipo: 'selo', selo: s });
+}
+// confere os selos que dependem do progresso da história (estrelas, ilhas vencidas)
+function conqJornadaCheck(aviso) {
+  if (typeof ILHAS === 'undefined' || typeof ilhasVencidas !== 'function') return;
+  const v = ilhasVencidas(), est = ilhasEstrelas();
+  if (v.length >= 1) conqSelo('terra', aviso);
+  if (v.includes('caranguejo')) conqSelo('adaga', aviso);
+  if (ILHAS_CAP1.some(il => (est[il.chefe] || 0) >= 3)) conqSelo('perfeita', aviso);
+  if (v.includes('kraken')) conqSelo('mapa', aviso);
+  if ((est.kraken || 0) >= 3) conqSelo('imbativel', aviso);
+  if (ILHAS_CAP1.reduce((n, il) => n + (est[il.chefe] || 0), 0) >= ILHAS_CAP1.length * 3) conqSelo('dourado', aviso);
+  if (conqGuardTotal() >= CONQ_GUARD_META) conqSelo('guardioes', aviso);
+}
+// um Guardião derrotado (subchefes.js)
+function conqGuardiao() {
+  const n = conqGuardTotal() + 1;
+  try { localStorage.setItem('pirateGuardioes', String(n)); } catch (e) { }
+  if (n >= CONQ_GUARD_META) conqSelo('guardioes');
+}
+let conqPartidaChefes = 0, conqUltPts = 0;   // chefes vencidos na partida atual (Mar Sem Fim)
 
 // ---------- ganhar ----------
 let conqAvisos = [];   // fila de avisos "Conquista!" na tela
@@ -115,6 +161,9 @@ function conqGanhar(id, titulo, desenho) {
 
 // chamado todo quadro durante a partida (game.js)
 function conqCheckPontos() {
+  if (score < conqUltPts) conqPartidaChefes = 0;   // partida nova
+  conqUltPts = score;
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'dificil' && score >= 500) conqSelo('lobo');
   for (const p of CONQ_PONTOS) {
     if (score >= p && !conqTem('pts' + p)) conqGanhar('pts' + p, p + ' pontos', { tipo: 'pts', valor: p });
   }
@@ -123,6 +172,7 @@ function conqCheckPontos() {
 function conqChefe(kind) {
   const c = CONQ_CHEFES.find(x => x.id === kind);
   if (c) conqGanhar('chefe-' + c.id, c.nome + (c.fem ? ' derrotada' : ' derrotado'), { tipo: 'chefe', chefe: c });
+  if (typeof modoJogo !== 'undefined' && modoJogo !== 'historia' && ++conqPartidaChefes >= 3) conqSelo('marsemfim');
 }
 
 // ---------- desenhos ----------
@@ -200,31 +250,230 @@ function conqTocouBotao(x, y) {
 }
 
 // ---------- tela de conquistas (abre por cima do menu, no pergaminho) ----------
+// 2ª edição (16-12): três partes. Façanhas no Mar (as 5 medalhas de sempre, numa fila),
+// Selos da Jornada (10 selos de cera do Capítulo 1) e a estante com o Livro dos Chefes e o Diário do Jasper.
+// Tocar num selo mostra um balãozinho com o nome e como ganhar.
+let conqBalao = null;   // { i, t } selo tocado
+function conqTelaGeom(P) {
+  const cx = P.x + P.w / 2;
+  const ms = Math.min(P.w * 0.165, P.h * 0.105);           // medalha
+  const ss = Math.min(P.w * 0.145, P.h * 0.088);           // selo
+  const bh = P.h * 0.12, bw = bh * 0.78;                   // livros fechados
+  const sel = CONQ_SELOS.map((s, i) => {
+    const lin = Math.floor(i / 5), col = i % 5;
+    return { x: cx + (col - 2) * ss * 1.2, y: P.y + P.h * (0.462 + lin * 0.098), r: ss / 2 };
+  });
+  return {
+    cx: cx, ms: ms, ss: ss, sel: sel,
+    medY: P.y + P.h * 0.318,
+    livro: { x: cx - P.w * 0.2 - bw / 2, y: P.y + P.h * 0.66, w: bw, h: bh },
+    diario: { x: cx + P.w * 0.2 - bw / 2, y: P.y + P.h * 0.66, w: bw, h: bh },
+  };
+}
+function conqSecao(txt, x, y, P) {   // título de seção com dois risquinhos de tinta dos lados
+  const fs = P.w * 0.05;
+  uiTxt(txt, x, y, fs, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
+  ctx.font = fs + 'px ' + FONTE_TXT;
+  const w = ctx.measureText(typeof tr === 'function' ? tr(txt) : txt).width / 2 + 10;
+  ctx.save(); ctx.strokeStyle = 'rgba(90,55,20,0.55)'; ctx.lineWidth = 1.5;
+  for (const l of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + l * w, y); ctx.lineTo(x + l * (w + P.w * 0.09), y); ctx.stroke(); }
+  ctx.restore();
+}
 function conqDesenhaTela() {
   const P = drawPanel('Conquistas');
-  const cx = P.x + P.w / 2;
-  uiTxt(conqQuantas() + ' / ' + conqTotal(), cx, P.y + P.h * 0.215, P.w * 0.055, '#6a4220', '#F4E6BC', FONTE_NUM, 3);
+  const G = conqTelaGeom(P), cx = G.cx;
+  uiTxt(conqQuantas() + ' / ' + conqTotal(), cx, P.y + P.h * 0.207, P.w * 0.05, '#6a4220', '#F4E6BC', FONTE_NUM, 3);
 
-  // pontos: 3 em cima, 2 embaixo
-  uiTxt('Façanhas no Mar', cx, P.y + P.h * 0.275, P.w * 0.052, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
-  const ms = Math.min(P.w * 0.24, P.h * 0.15);
-  const lin = [CONQ_PONTOS.slice(0, 3), CONQ_PONTOS.slice(3)];
-  lin.forEach((linha, li) => {
-    const yy = P.y + P.h * (0.385 + li * 0.13);   // mais espaço entre o título e as medalhas
-    linha.forEach((p, i) => {
-      const xx = cx + (i - (linha.length - 1) / 2) * ms * 0.95;
-      conqDesenhaMedalha(xx, yy, ms, p, conqTem('pts' + p));
-    });
-  });
+  // Façanhas no Mar: as 5 medalhas numa fila só
+  conqSecao('Façanhas no Mar', cx, P.y + P.h * 0.252, P);
+  CONQ_PONTOS.forEach((p, i) => conqDesenhaMedalha(cx + (i - 2) * G.ms * 1.02, G.medY, G.ms, p, conqTem('pts' + p)));
 
-  // livro dos chefes (fechado): tocar abre o livro
-  uiTxt('Livro dos Chefes', cx, P.y + P.h * 0.625, P.w * 0.052, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
-  const L = conqLivroFechadoRect(P);
-  conqDesenhaLivroFechado(L);
+  // Selos da Jornada: 2 filas de 5
+  conqSecao('Selos da Jornada', cx, P.y + P.h * 0.397, P);
+  CONQ_SELOS.forEach((s, i) => { const q = G.sel[i]; conqDesenhaSelo(q.x, q.y, G.ss, s, conqTem('selo-' + s.id)); });
+
+  // estante: Livro dos Chefes e Diário do Jasper
+  conqSecao('Biblioteca de Bordo', cx, P.y + P.h * 0.618, P);
+  conqDesenhaLivroFechado(G.livro);
+  conqDesenhaDiarioFechado(G.diario);
   let derrotados = 0;
   for (const c of CONQ_CHEFES) if (conqTem('chefe-' + c.id)) derrotados++;
-  uiTxt(derrotados + ' / ' + CONQ_CHEFES.length + ' chefes', cx, L.y + L.h + 18, P.w * 0.045, '#6a4220', '#F4E6BC', FONTE_NUM, 3);
+  const ly = G.livro.y + G.livro.h + 16, fs = Math.min(P.w * 0.042, 16);
+  for (const [B, nome, n] of [[G.livro, 'Livro dos Chefes', derrotados], [G.diario, 'Diário do Jasper', typeof ilhasVencidas === 'function' ? ilhasVencidas().length : 0]]) {
+    let f = fs; ctx.font = f + 'px ' + FONTE_TXT;
+    const tw = ctx.measureText(typeof tr === 'function' ? tr(nome) : nome).width;
+    if (tw > P.w * 0.38) f *= P.w * 0.38 / tw;
+    uiTxt(nome, B.x + B.w / 2, ly, f, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
+    uiTxt(n + ' / 10', B.x + B.w / 2, ly + fs + 4, fs * 0.95, '#6a4220', '#F4E6BC', FONTE_NUM, 3);
+  }
+  conqDesenhaBalao(P, G);
+}
+// balãozinho do selo tocado
+function conqDesenhaBalao(P, G) {
+  if (!conqBalao) return;
+  const idade = clock - conqBalao.t;
+  if (idade > 3.2 || idade < 0) { conqBalao = null; return; }
+  const s = CONQ_SELOS[conqBalao.i], q = G.sel[conqBalao.i], feita = conqTem('selo-' + s.id);
+  const a = Math.min(1, idade / 0.15, (3.2 - idade) / 0.3);
+  const w = Math.min(P.w * 0.86, 300), x = Math.max(P.x + 10, Math.min(P.x + P.w - 10 - w, q.x - w / 2));
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.font = '14px ' + FONTE_LIVRO;
+  const linhas = livroLinhas(s.desc, w - 24), h = 38 + linhas.length * 17 + (s.conta ? 18 : 0);
+  const y = q.y + q.r + 10 + h > P.y + P.h * 0.9 ? q.y - q.r - 10 - h : q.y + q.r + 10;
+  ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(x + 2, y + 4, w, h, 10); ctx.fill();
+  ctx.fillStyle = '#FBF1D6'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+  const up = y > q.y;   // bico apontando para o selo
+  ctx.beginPath(); ctx.moveTo(q.x - 8, up ? y + 1 : y + h - 1); ctx.lineTo(q.x, up ? y - 8 : y + h + 8); ctx.lineTo(q.x + 8, up ? y + 1 : y + h - 1); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(q.x - 8, up ? y : y + h); ctx.lineTo(q.x, up ? y - 8 : y + h + 8); ctx.lineTo(q.x + 8, up ? y : y + h); ctx.stroke();
+  uiTxt(s.nome, x + w / 2, y + 17, 16, feita ? '#1E6A4A' : '#6a1a0e', '#FBF1D6', FONTE_TXT, 2);
+  ctx.font = '14px ' + FONTE_LIVRO; ctx.fillStyle = '#3a2410'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  linhas.forEach((l, n) => ctx.fillText(l, x + w / 2, y + 30 + n * 17));
+  if (s.conta) uiTxt(s.conta(), x + w / 2, y + 30 + linhas.length * 17 + 8, 14, '#6a4220', '#FBF1D6', FONTE_NUM, 2);
+  ctx.restore();
+}
+// toques na tela de conquistas (game.js). Devolve true se tratou.
+function conqTelaTap(x, y) {
+  const P = panelRect(), G = conqTelaGeom(P);
+  for (let i = 0; i < G.sel.length; i++) {
+    const q = G.sel[i];
+    if (Math.hypot(x - q.x, y - q.y) < q.r + 6) { conqBalao = { i: i, t: clock }; sfx('toque'); return true; }
+  }
+  const perto = (B) => x > B.x - 16 && x < B.x + B.w + 16 && y > B.y - 20 && y < B.y + B.h + 44;
+  if (perto(G.livro)) { conqBalao = null; trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); return true; }
+  if (perto(G.diario) && typeof diarioAbre === 'function') { conqBalao = null; trocaTela('diario', 'fade', diarioAbre, { dur: 0.35, mudo: true }); sfx('livroAbre'); return true; }
+  conqBalao = null;
+  return false;
+}
 
+// ---------- selo de cera ----------
+function conqDesenhaSelo(x, y, s, selo, feita) {
+  const r = s / 2, ouro = selo.cor === 'ouro';
+  ctx.save(); ctx.translate(x, y);
+  if (feita && ouro) {   // o Selo Dourado brilha
+    const f = 0.85 + 0.15 * Math.sin(clock * 3);
+    const g = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.7 * f);
+    g.addColorStop(0, 'rgba(255,220,120,0.65)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 1.7 * f, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.rotate(((selo.id.length * 37) % 10 - 5) * 0.025);   // cada selo um pouquinho torto
+  if (!selo.im) { selo.im = new Image(); selo.im.src = 'assets/images/conquistas/selos/selo-' + selo.id + '.png'; }
+  if (okc(selo.im)) {   // arte do selo (assets/images/conquistas/selos/selo-<id>.png); trancado = cinza e apagado
+    const t = s * 1.1;
+    if (feita) ctx.drawImage(selo.im, -t / 2, -t / 2, t, t);
+    else { ctx.globalAlpha = 0.55; desenhaFiltrada(selo.im, 'grayscale(1) brightness(1.05)', -t / 2, -t / 2, t, t); }
+    ctx.restore(); return;
+  }
+  ctx.fillStyle = 'rgba(30,10,5,0.3)'; ctx.beginPath(); ctx.arc(1.5, 3, r, 0, Math.PI * 2); ctx.fill();
+  // borda derretida
+  ctx.beginPath();
+  for (let n = 0; n <= 28; n++) { const a = n / 28 * Math.PI * 2, rr = r * (n % 2 ? 0.9 : 1) * (1 + 0.04 * Math.sin(n * 2.3 + selo.id.length)); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath();
+  let base = feita ? (ouro ? '#E0A82E' : selo.cor) : '#9a9284';
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, feita ? (ouro ? '#FFF0A8' : 'rgba(255,255,255,0.28)') : '#bdb5a5'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = base; ctx.fill();
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = feita ? (ouro ? '#6a4208' : 'rgba(20,8,4,0.85)') : '#5a5248'; ctx.lineWidth = Math.max(1.5, r * 0.08); ctx.lineJoin = 'round'; ctx.stroke();
+  // anel do carimbo
+  ctx.strokeStyle = feita ? (ouro ? 'rgba(120,70,10,0.6)' : 'rgba(255,235,200,0.45)') : 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2); ctx.stroke();
+  // desenho do selo
+  ctx.globalAlpha = feita ? 1 : 0.45;
+  conqSeloIcone(selo.id, r * 0.58, feita ? (ouro ? '#5a3406' : '#FFE9C4') : '#4a443c', feita);
+  ctx.restore();
+}
+function conqSeloIcone(id, s, cor, feita) {   // desenha centrado em (0,0); s = meia altura
+  ctx.save();
+  ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = Math.max(1.5, s * 0.16); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const L = (pts) => { ctx.beginPath(); pts.forEach((q, n) => n ? ctx.lineTo(q[0] * s, q[1] * s) : ctx.moveTo(q[0] * s, q[1] * s)); ctx.stroke(); };
+  if (id === 'terra') {          // ilha com palmeira
+    ctx.beginPath(); ctx.ellipse(0, s * 0.62, s * 0.85, s * 0.28, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-s * 0.05, s * 0.4); ctx.quadraticCurveTo(s * 0.05, -s * 0.2, -s * 0.2, -s * 0.55); ctx.stroke();
+    for (const a of [-2.6, -1.9, -0.9, -0.2]) { ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.55); ctx.quadraticCurveTo(-s * 0.2 + Math.cos(a) * s * 0.4, -s * 0.75 + Math.sin(a) * s * 0.2, -s * 0.2 + Math.cos(a) * s * 0.65, -s * 0.5 + Math.sin(a) * s * 0.15 + s * 0.25); ctx.stroke(); }
+  } else if (id === 'adaga') {   // adaga com a rosa
+    ctx.rotate(-0.6);
+    ctx.beginPath(); ctx.moveTo(-s * 0.12, -s * 0.05); ctx.lineTo(0, -s * 0.95); ctx.lineTo(s * 0.12, -s * 0.05); ctx.closePath(); ctx.fill();
+    L([[-0.32, 0], [0.32, 0]]); L([[0, 0], [0, 0.55]]);
+    ctx.beginPath(); ctx.arc(0, s * 0.72, s * 0.17, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'sombra') {  // o Navegador: chapéu de três pontas e casaco de gola alta, sem rosto
+    ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.02); ctx.lineTo(s * 0.2, s * 0.02); ctx.lineTo(s * 0.7, s * 0.95); ctx.lineTo(-s * 0.7, s * 0.95); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -s * 0.12, s * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-s * 0.85, -s * 0.28); ctx.quadraticCurveTo(0, -s * 0.12, s * 0.85, -s * 0.28); ctx.quadraticCurveTo(s * 0.4, -s * 0.42, s * 0.32, -s * 0.62);
+    ctx.quadraticCurveTo(0, -s * 0.9, -s * 0.32, -s * 0.62); ctx.quadraticCurveTo(-s * 0.4, -s * 0.42, -s * 0.85, -s * 0.28); ctx.fill();
+  } else if (id === 'guardioes') {   // escudo
+    ctx.beginPath(); ctx.moveTo(0, -s * 0.9); ctx.lineTo(s * 0.75, -s * 0.55); ctx.lineTo(s * 0.65, s * 0.2); ctx.quadraticCurveTo(s * 0.4, s * 0.7, 0, s * 0.95);
+    ctx.quadraticCurveTo(-s * 0.4, s * 0.7, -s * 0.65, s * 0.2); ctx.lineTo(-s * 0.75, -s * 0.55); ctx.closePath(); ctx.stroke();
+    L([[0, -0.55], [0, 0.6]]); L([[-0.42, -0.1], [0.42, -0.1]]);
+  } else if (id === 'perfeita' || id === 'dourado') {   // estrelas
+    const est = (cx, cy, rr) => { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? rr * 0.45 : rr; ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
+    if (id === 'perfeita') { est(-s * 0.58, s * 0.18, s * 0.34); est(s * 0.58, s * 0.18, s * 0.34); est(0, -s * 0.22, s * 0.46); }
+    else { est(0, -s * 0.1, s * 0.85); ctx.font = (s * 0.62) + 'px ' + FONTE_NUM; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = feita ? '#FFF4C8' : '#bdb5a5'; ctx.fillText('30', 0, s * 0.02); }
+  } else if (id === 'lobo') {    // caveira com ossos cruzados
+    L([[-0.75, 0.25], [0.75, 0.9]]); L([[0.75, 0.25], [-0.75, 0.9]]);
+    ctx.beginPath(); ctx.arc(0, -s * 0.2, s * 0.52, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-s * 0.3, s * 0.15, s * 0.6, s * 0.32);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(-s * 0.2, -s * 0.2, s * 0.14, 0, Math.PI * 2); ctx.arc(s * 0.2, -s * 0.2, s * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  } else if (id === 'marsemfim') {   // redemoinho
+    ctx.beginPath();
+    for (let k = 0; k <= 40; k++) { const t = k / 40, a = t * Math.PI * 4.2, rr = s * (0.08 + 0.85 * t); k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.8) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.8); }
+    ctx.stroke();
+  } else if (id === 'imbativel') {   // tentáculo enrolado
+    ctx.lineWidth = s * 0.34;
+    ctx.beginPath(); ctx.moveTo(-s * 0.55, s * 0.9); ctx.quadraticCurveTo(-s * 0.7, -s * 0.2, 0, -s * 0.55); ctx.quadraticCurveTo(s * 0.7, -s * 0.75, s * 0.55, -s * 0.05);
+    ctx.quadraticCurveTo(s * 0.4, s * 0.3, s * 0.1, s * 0.1); ctx.stroke();
+  } else if (id === 'mapa') {    // disco com o tridente
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.88, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = Math.max(1, s * 0.08); ctx.setLineDash([s * 0.12, s * 0.1]);
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.62, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = Math.max(1.5, s * 0.16);
+    L([[0, 0.62], [0, -0.55]]);
+    ctx.beginPath(); ctx.moveTo(-s * 0.36, -s * 0.5); ctx.quadraticCurveTo(-s * 0.36, -s * 0.08, 0, -s * 0.08); ctx.quadraticCurveTo(s * 0.36, -s * 0.08, s * 0.36, -s * 0.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---------- Diário do Jasper fechado (caderno de couro com tira e uma rosa dos ventos) ----------
+function conqDesenhaDiarioFechado(L) {
+  const x = L.x, y = L.y, w = L.w, h = L.h * 1.02;
+  if (okc(conqImgs['diario-fechado'])) {   // arte do diário (assets/images/conquistas/diario-fechado.png)
+    const im = conqImgs['diario-fechado'], ih = L.h * 1.08, iw = ih * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.fillStyle = 'rgba(30,15,5,0.3)';
+    ctx.beginPath(); ctx.ellipse(x + w / 2, y + L.h * 1.02, iw * 0.42, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.drawImage(im, x + w / 2 - iw / 2, y + L.h / 2 - ih / 2, iw, ih);
+    const a = Math.max(0, Math.sin(clock * 2.4 + 1.7)) ** 6;
+    if (a > 0.05) { ctx.globalAlpha = a; ctx.fillStyle = '#FFF6D0'; ctx.beginPath(); ctx.arc(x + w / 2 - iw * 0.05, y + L.h * 0.22, 3 + a * 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    return;
+  }
+  ctx.save();
+  ctx.fillStyle = 'rgba(30,15,5,0.3)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 1.0, w * 0.55, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#EFE2C0'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
+  rrect(x + 5, y + 4, w - 4, h - 6, 4); ctx.fill(); ctx.stroke();                         // folhas
+  for (let k = 1; k < 4; k++) { ctx.strokeStyle = 'rgba(120,90,50,0.4)'; ctx.beginPath(); ctx.moveTo(x + w - 2, y + 4 + k * (h - 10) / 4); ctx.lineTo(x + w + 1, y + 4 + k * (h - 10) / 4); ctx.stroke(); }
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#2c2016'); g.addColorStop(0.15, '#5a4028'); g.addColorStop(1, '#3e2c1a');
+  ctx.fillStyle = g; ctx.strokeStyle = '#1a100a'; ctx.lineWidth = 3;
+  rrect(x, y, w - 4, h, 6); ctx.fill(); ctx.stroke();                                        // capa de couro escuro
+  ctx.strokeStyle = 'rgba(232,201,138,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+  rrect(x + 6, y + 6, w - 16, h - 12, 4); ctx.stroke(); ctx.setLineDash([]);                 // costura
+  // rosa dos ventos gravada
+  const cx = x + (w - 4) / 2, cy = y + h * 0.42, r = w * 0.27;
+  ctx.fillStyle = '#C8962E'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.5;
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    ctx.lineTo(cx + Math.cos(a + Math.PI / 4) * r * 0.25, cy + Math.sin(a + Math.PI / 4) * r * 0.25); ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a - Math.PI / 4) * r * 0.25, cy + Math.sin(a - Math.PI / 4) * r * 0.25); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(200,150,46,0.8)'; ctx.stroke();
+  // inicial J
+  uiTxt('J', cx, y + h * 0.78, h * 0.2, '#E0B341', '#1a100a', FONTE_TXT, 3);
+  // tira de couro com fivela
+  ctx.fillStyle = '#7a4a24'; ctx.strokeStyle = '#1a100a'; ctx.lineWidth = 2;
+  ctx.fillRect(x + w * 0.72, y - 1, w * 0.14, h + 2); ctx.strokeRect(x + w * 0.72, y - 1, w * 0.14, h + 2);
+  ctx.fillStyle = '#C8962E'; rrect(x + w * 0.68, y + h * 0.58, w * 0.22, h * 0.1, 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  const a = Math.max(0, Math.sin(clock * 2.4 + 1.7)) ** 6;
+  if (a > 0.05) { ctx.globalAlpha = a; ctx.fillStyle = '#FFF6D0'; ctx.beginPath(); ctx.arc(x + w * 0.2, y + h * 0.15, 3 + a * 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
 }
 
 // ---------- aviso "Conquista desbloqueada!" (no topo, durante o jogo) ----------
@@ -256,6 +505,7 @@ function conqDesenhaAviso() {
   ctx.restore();
   const is = h * 1.05, ix = x + 12 + is / 2, iy = y + h / 2;
   if (a.desenho.tipo === 'pts') conqDesenhaMedalha(ix, iy - 2, is, a.desenho.valor, true);
+  else if (a.desenho.tipo === 'selo') conqDesenhaSelo(ix, iy, is * 0.82, a.desenho.selo, true);
   else conqDesenhaChefe(ix, iy, is, a.desenho.chefe, true);
   const tx = x + 24 + is + (w - 36 - is) / 2;
   uiTxt('Conquista desbloqueada!', tx, y + 22, 15, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
@@ -308,10 +558,7 @@ function conqDesenhaLivroFechado(L) {
   const a = Math.max(0, Math.sin(clock * 2.4)) ** 6;
   if (a > 0.05) { ctx.globalAlpha = a; ctx.fillStyle = '#FFF6D0'; ctx.beginPath(); ctx.arc(x + w * 0.78, y + h * 0.18, 3 + a * 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
 }
-function conqTocouLivroFechado(x, y) {
-  const L = conqLivroFechadoRect(panelRect());
-  return x > L.x - 20 && x < L.x + L.w + 20 && y > L.y - 30 && y < L.y + L.h + 30;
-}
+function conqTocouLivroFechado(x, y) { return false; }   // (antigo) os toques agora passam pelo conqTelaTap
 
 // ---------- geometria do livro aberto ----------
 function livroGeom() {
@@ -518,3 +765,6 @@ window.addEventListener('pointerup', e => {
   livroArrasto = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) livroVirar(dx < 0 ? 1 : -1);
 });
+
+// selos que o progresso já garante (quem jogou antes desta versão ganha sem aviso)
+conqJornadaCheck(false);
