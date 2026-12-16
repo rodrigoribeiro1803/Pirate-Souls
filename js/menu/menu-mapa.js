@@ -44,7 +44,7 @@ const mapaOk = im => im && im.complete && im.naturalWidth > 0;
 // leva um ponto da imagem do mapa para a tela (igual ao desenho do fundo, com o zoom que respira)
 function mapaTx(px, py) {
     const sc = Math.max(W / MAPA_W, H / MAPA_H);
-    const z = 1 + Math.sin(clock * 0.5) * 0.006 + 0.01;
+    const z = 1.01;   // (o mapa 'respirava' bem devagar: andava menos de 1 pixel por quadro e as letras dos botões trepidavam; 15-12 parado)
     return { x: W / 2 + (px - MAPA_W / 2) * sc * z, y: H / 2 + (py - MAPA_H / 2) * sc * z, k: sc * z };
 }
 

@@ -4,7 +4,7 @@ let W = 0, H = 0;
 
 // Nitidez máxima do desenho. 2 = tela "retina" cheia; 1.5 desenha quase metade dos pixels de 2 e
 // quase não se nota no celular (esse é o maior alívio para o celular não esquentar).
-const NITIDEZ_MAX = 1.5;
+const NITIDEZ_MAX = 2;   // (1.5 deixava as animações lentas andando aos pulinhos; voltou para 2 em 15-12)
 function telaDpr() { return Math.min(NITIDEZ_MAX, window.devicePixelRatio || 1); }
 function resize() {
     const dpr = telaDpr();
@@ -1663,7 +1663,7 @@ function telaCalma(now) {
     if (state === 'play') return paused || over;
     if (state === 'ilhas' && (ilhasVel || (ilhasNova >= 0 && ilhasNovaT < 3))) return false;   // mapa rolando no embalo ou barquinho navegando
     // menu e taverna têm mar, navio e vendedores mexendo: a 30 quadros eles trepidam (ele reparou), ficam a 60
-    return state === 'ilhas' || state === 'modos' || state === 'settings' || state === 'livro' || state === 'conquistas' || state === 'historia';
+    return false;   // telas de menu sempre a 60 (a 30 ele achou que o jogo parecia travado); só pausa e fim de partida economizam
 }
 function loop(now) {
     if (now - last < (telaCalma(now) ? QUADRO_CALMO : QUADRO_MIN) - 2) { requestAnimationFrame(loop); return; }
