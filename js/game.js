@@ -274,6 +274,7 @@ canvas.addEventListener('pointerdown', e => {
     if (typeof Som !== 'undefined') Som.destravar();
     if (transOcupada()) return;                   // durante a transição de tela os toques não valem (transicao.js)
     if (state === 'ilhas') { ilhasAperta(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }   // mapa das ilhas: arrasta para rolar (ilhas.js)
+    if (state === 'conquistas') { conqAperta(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }   // Sala de Troféus: arrasta para rolar (conquistas.js)
     if (state !== 'play') {
         menuTap(e.clientX, e.clientY);
         if (ajArraste) canvas.setPointerCapture(e.pointerId);   // segue o dedo mesmo se sair do controle
@@ -299,6 +300,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
     if (state === 'ilhas') { ilhasArrasta(e.clientX, e.clientY); return; }   // rolando o mapa das ilhas (ilhas.js)
+    if (state === 'conquistas') { conqArrasta(e.clientX, e.clientY); return; }   // rolando a Sala de Troféus (conquistas.js)
     if (ajArraste) { ajArrasta(e.clientX); return; }   // controle de volume dos Ajustes
     if (drawing) current.push({ x: e.clientX, y: e.clientY });
 });
@@ -310,8 +312,8 @@ function endStroke() {
     ghosts.push({ pts: current, a: 1 });
     current = [];
 }
-canvas.addEventListener('pointerup', e => { if (state === 'ilhas' && !transOcupada()) ilhasSolta(e.clientX, e.clientY); ajSolta(); endStroke(); });
-canvas.addEventListener('pointercancel', () => { ilhasToque = null; ajSolta(); endStroke(); });
+canvas.addEventListener('pointerup', e => { if (state === 'ilhas' && !transOcupada()) ilhasSolta(e.clientX, e.clientY); if (state === 'conquistas' && !transOcupada()) conqSolta(e.clientX, e.clientY); ajSolta(); endStroke(); });
+canvas.addEventListener('pointercancel', () => { ilhasToque = null; salaToque = null; ajSolta(); endStroke(); });
 
 // ---------- Kit de interface pirata (botões redondos de madeira, textos com contorno) ----------
 const FONTE_TXT = '"New Rocker", Georgia, serif';
@@ -1051,6 +1053,7 @@ function drawMenu() {
     if (state === 'ilhas') { ilhasDesenha(); return; }   // mapa das ilhas do modo história (ilhas.js)
     if (state === 'modos') { modosDesenha(); return; }   // escolha de modo (ilhas.js)
     if (state === 'historia') { histDesenha(); return; }   // livro da abertura / do final (historia.js)
+    if (state === 'conquistas') { conqDesenhaTela(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }   // Sala de Troféus em tela cheia (conquistas.js)
     mapMenuDraw();   // menu em forma de mapa do tesouro (menu-mapa.js)
 
     if (state === 'conquistas') {
