@@ -108,17 +108,18 @@ function ilhaBarris() { return ILHAS[ilhaAtual].barris; }
 // Mostra quanto falta para o Guardião (no meio) e para a Lenda do Oceano (no fim).
 // Some enquanto o Guardião ou o chefe estão em cena (eles têm a barra de vida deles).
 let ilhaProgVis = 0, ilhaProgShown = 0, ilhaProgUlt = null;
-function ilhaProgresso() {
-    const B = ilhaBarris(), temSub = typeof subAt !== 'undefined' && subAt !== Infinity;
+function ilhaProgresso() {   // 0..1: 4 trechos de barris (antes de cada um dos 3 confrontos com Guardiões e antes do chefe)
+    const temSub = typeof subAt !== 'undefined' && subAt !== Infinity;
     if (!temSub) return Math.min(1, gold / Math.max(1, nextBossAt));
-    if (!subFeito) return 0.5 * Math.min(1, gold / Math.max(1, subAt));
-    const ini = nextBossAt - Math.max(5, B - subAt);
-    return 0.5 + 0.5 * Math.max(0, Math.min(1, (gold - ini) / Math.max(1, nextBossAt - ini)));
+    const feitos = subFeito ? SUB_ONDAS.length : subOnda, n = SUB_ONDAS.length + 1;
+    if (subAtivo) return feitos / n;
+    const fim = subFeito ? nextBossAt : subAt;
+    return (feitos + Math.max(0, Math.min(1, (gold - subSegIni) / Math.max(1, fim - subSegIni)))) / n;
 }
 function ilhaProgressoDesenha() {
     const dt = ilhaProgUlt === null ? 0 : Math.min(0.05, Math.max(0, clock - ilhaProgUlt)); ilhaProgUlt = clock;
     if (modoJogo !== 'historia' || !ILHAS[ilhaAtual]) return;
-    const some = over || boss || bossPending || sub || (subAviso >= 0 && !subFeito);
+    const some = over || boss || bossPending || subAtivo || (subAviso >= 0 && !subFeito);
     ilhaProgVis = Math.max(0, Math.min(1, ilhaProgVis + (some ? -dt * 4 : dt * 3)));
     const alvo = ilhaProgresso();
     ilhaProgShown += (alvo - ilhaProgShown) * Math.min(1, dt * 6);
@@ -137,8 +138,8 @@ function ilhaProgressoDesenha() {
     ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(bx, by + 2, bw * ilhaProgShown, 3);
     ctx.restore();
     ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2; rrect(bx, by, bw, bh, 6); ctx.stroke();
-    // marco do Guardião no meio: escudinho (dourado depois de vencido)
-    if (temSub) ilhaProgEscudo(bx + bw * 0.5, by + bh / 2, 11, subFeito);
+    // marcos dos 3 confrontos com Guardiões: escudinhos (dourados depois de vencidos)
+    if (temSub) { const n = SUB_ONDAS.length, feitos = subFeito ? n : subOnda; for (let i = 0; i < n; i++) ilhaProgEscudo(bx + bw * (i + 1) / (n + 1), by + bh / 2, 10, i < feitos); }
     // fim: retrato da Lenda do Oceano da ilha
     const c = typeof CONQ_CHEFES !== 'undefined' && CONQ_CHEFES.find(x => x.id === ILHAS[ilhaAtual].chefe);
     const ex = bx + bw + 4, ey = by + bh / 2;

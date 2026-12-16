@@ -46,18 +46,21 @@ const SUB_BARRIS_MAIS_DEVAGAR = 1.3;  // durante a luta, o intervalo dos barris 
 const SUB_DESCE = 0.38;               // velocidade de descida (x a dos barris)
 const SUB_TOPO = 150;                 // altura onde ele fica / volta (px)
 const SUB_OURO = 5;                   // ouro de presente ao vencer a última onda
-// Ondas (2026-12-15, pedido dele para não chegar tão rápido no chefe): primeiro 1 Guardião, vencido ele vêm 2 juntos,
-// depois 3 juntos (no máximo 3 ao mesmo tempo). Cada um tem um tempo: se não for vencido a tempo, tira 1 vida e vai embora.
+// Ondas (2026-12-15, pedido dele para não chegar tão rápido no chefe): a ilha fica
+//   barris → 1 Guardião → barris → 2 Guardiões juntos → barris → 3 juntos → barris → chefe
+// (cada trecho de barris é 1/4 da ilha; os 3 escudos aparecem na barra de progresso).
+// Cada Guardião tem um tempo: se não for vencido a tempo, tira 1 vida e vai embora.
 const SUB_ONDAS = [1, 2, 3];
 const SUB_HP_ONDA_MIN = 2, SUB_HP_ONDA_MAX = 4;   // vida de cada Guardião das ondas (1ª e última ilha)
 const SUB_TEMPO_BASE = 7, SUB_TEMPO_POR_VIDA = 3; // segundos para vencer cada um (+ por vida; a sequência do tambor ganha 50% a mais)
-const SUB_PAUSA_ONDA = 1.4;                       // respiro entre uma onda e a outra
+const SUB_TRECHO = 0.25;                          // fração dos barris da ilha entre um confronto e o próximo
+const SUB_OURO_ONDA = 2;                          // ouro de presente ao vencer cada onda (a última dá SUB_OURO)
 const SUB_TESTE = /[?&]sub\b/.test(location.search);
 
 let subs = [];           // Guardiões em cena (até 3)
 let subAtivo = false;    // a luta das ondas está acontecendo
 let subOnda = 0;         // onda atual (índice em SUB_ONDAS)
-let subPausa = 0;        // tempo de respiro antes da próxima onda
+let subSegIni = 0;       // ouro no começo do trecho de barris atual (barra de progresso, ilhas.js)
 let subFeito = false;    // já foi vencido nesta partida
 let subAt = Infinity;    // ouro em que ele chega
 let subAviso = -1;       // hora em que começou o aviso
@@ -73,11 +76,12 @@ function subDados() { return modoJogo === 'historia' && ILHAS[ilhaAtual] ? SUBCH
 
 // chamado no restart()
 function subReset() {
-    subs = []; subAtivo = false; subOnda = 0; subPausa = 0; subFeito = false; subAviso = -1; subSpawnIn = 1;
-    subAt = subDados() ? (SUB_TESTE ? 2 : Math.floor(ilhaBarris() * SUB_METADE)) : Infinity;
+    subs = []; subAtivo = false; subOnda = 0; subSegIni = 0; subFeito = false; subAviso = -1; subSpawnIn = 1;
+    subAt = subDados() ? (SUB_TESTE ? 2 : subTrecho()) : Infinity;
 }
-// enquanto o subchefe não for vencido, o chefe não vem (chefes.js)
-function subOcupado() { return subAtivo || (!subFeito && subAt !== Infinity && gold >= subAt); }
+function subTrecho() { return Math.max(3, Math.round(ilhaBarris() * SUB_TRECHO)); }
+// enquanto as 3 ondas não forem vencidas, o chefe não vem (chefes.js)
+function subOcupado() { return subAtivo || (!subFeito && subAt !== Infinity); }
 
 function subSimbolo(fora) {   // símbolo diferente do 'fora' e dos que os outros Guardiões em cena estão pedindo
     const usados = subs.map(o => o.jeito === 'sequencia' ? o.seq[o.idx] : o.sym);
@@ -116,23 +120,21 @@ function subUpdate(dt) {
     if (!subAtivo) {
         if (subFeito || subAt === Infinity || gold < subAt || boss || bossPending) return false;
         if (subAviso < 0) subAviso = clock;
-        if (enemies.length === 0 && clock - subAviso > 1.2) { subAtivo = true; subOnda = 0; subLancaOnda(); }   // espera a tela limpar
+        if (enemies.length === 0 && clock - subAviso > 1.2) { subAtivo = true; subLancaOnda(); }   // espera a tela limpar
         return true;
     }
-    // onda vencida: respiro e a próxima (ou acabou: o chefe vem depois da outra metade dos barris)
+    // onda vencida: volta para os barris até o próximo confronto (ou, depois da 3ª, até o chefe)
     if (subs.length === 0) {
-        if (subOnda + 1 < SUB_ONDAS.length) {
-            subPausa += dt;
-            if (subPausa > SUB_PAUSA_ONDA && enemies.length === 0) { subPausa = 0; subOnda++; subLancaOnda(); }
-            return true;
-        }
-        subAtivo = false; subFeito = true; subAviso = -1;
-        for (let i = 0; i < SUB_OURO; i++) { gold++; wallet++; coins.push({ sx: W / 2 + (i - 2) * 16, sy: H * 0.3 - i * 6, t: -i * 0.08 }); }
+        subAtivo = false; subAviso = -1; subSegIni = gold;
+        const ultima = subOnda + 1 >= SUB_ONDAS.length, premio = ultima ? SUB_OURO : SUB_OURO_ONDA;
+        for (let i = 0; i < premio; i++) { gold++; wallet++; coins.push({ sx: W / 2 + (i - 2) * 16, sy: H * 0.3 - i * 6, t: -i * 0.08 }); }
         save('pirateGold', wallet);
         sfx('guardiaoVence');
-        nextBossAt = gold + Math.max(5, ilhaBarris() - subAt);   // a outra metade dos barris antes do chefe
+        subSegIni = gold;
+        if (ultima) { subFeito = true; nextBossAt = gold + subTrecho(); }
+        else { subOnda++; subAt = gold + subTrecho(); }
         spawnIn = 1;
-        return true;
+        return false;
     }
     let lutando = null;
     for (const s of subs) {
@@ -342,7 +344,7 @@ function subSimboloY(s) {   // plaquinha do símbolo logo abaixo do corpo
 }
 // letreiro de chegada (chamado junto do drawBossUI)
 function subDesenhaUI() {
-    if (!subAtivo && subAviso >= 0 && !subFeito) letreiro('Primeiro confronto!', 'Guardião', Math.min((clock - subAviso) / 3, 0.8), 'aviso', true);
+    if (!subAtivo && subAviso >= 0 && !subFeito) letreiro(['Primeiro confronto!', 'Segundo confronto!', 'Terceiro confronto!'][subOnda] || 'Primeiro confronto!', subOnda > 0 ? 'Guardiões' : 'Guardião', Math.min((clock - subAviso) / 3, 0.8), 'aviso', true);
     const s = subs[0];
     if (s && s.fase === 'entra' && s.t >= 0) letreiro(s.d.nome, s.n > 1 ? 'Guardiões x' + s.n : 'Guardião', Math.min(s.t / 1.6, 0.99), 'chefe');
 }
@@ -461,19 +463,19 @@ function subErmitao(s, w, h, im) {   // baú do jogo como concha, com olhos e pa
 // TRADUÇÕES
 // ============================================================
 const SUB_TR = {
-    en: { 'Guardiões x2': 'Guardians x2', 'Guardiões x3': 'Guardians x3', 'Tempo!': 'Time\'s up!', 'Primeiro confronto!': 'First clash!', 'Guardião': 'Guardian', 'Confronto principal!': 'Main clash!', 'Lenda do Oceano': 'Legend of the Ocean', 'Subchefe': 'Mini-boss', 'Subchefe à vista!': 'Mini-boss ahead!', 'Apagada!': 'Dark!', 'Bloqueado!': 'Blocked!', 'Desafinou!': 'Off-beat!',
+    en: { 'Segundo confronto!': 'Second clash!', 'Terceiro confronto!': 'Third clash!', 'Guardiões': 'Guardians', 'Guardiões x2': 'Guardians x2', 'Guardiões x3': 'Guardians x3', 'Tempo!': 'Time\'s up!', 'Primeiro confronto!': 'First clash!', 'Guardião': 'Guardian', 'Confronto principal!': 'Main clash!', 'Lenda do Oceano': 'Legend of the Ocean', 'Subchefe': 'Mini-boss', 'Subchefe à vista!': 'Mini-boss ahead!', 'Apagada!': 'Dark!', 'Bloqueado!': 'Blocked!', 'Desafinou!': 'Off-beat!',
           'Baiacu Inflado': 'Puffed Pufferfish', 'Contramestre Caveira': 'Skull Bosun', 'Macaco dos Cocos': 'Coconut Monkey', 'Rêmora Dentuça': 'Bucktooth Remora', 'Ermitão do Baú': 'Chest Hermit',
           'Arraia Elétrica': 'Electric Ray', 'Tambor Fantasma': 'Ghost Drum', 'Narval': 'Narwhal', 'Espantalho de Palha': 'Straw Scarecrow', 'Tentáculo Guardião': 'Guardian Tentacle' },
-    es: { 'Guardiões x2': 'Guardianes x2', 'Guardiões x3': 'Guardianes x3', 'Tempo!': '¡Tiempo!', 'Primeiro confronto!': '¡Primer enfrentamiento!', 'Guardião': 'Guardián', 'Confronto principal!': '¡Enfrentamiento principal!', 'Lenda do Oceano': 'Leyenda del Océano', 'Subchefe': 'Subjefe', 'Subchefe à vista!': '¡Subjefe a la vista!', 'Apagada!': '¡Apagada!', 'Bloqueado!': '¡Bloqueado!', 'Desafinou!': '¡Desafinó!',
+    es: { 'Segundo confronto!': '¡Segundo enfrentamiento!', 'Terceiro confronto!': '¡Tercer enfrentamiento!', 'Guardiões': 'Guardianes', 'Guardiões x2': 'Guardianes x2', 'Guardiões x3': 'Guardianes x3', 'Tempo!': '¡Tiempo!', 'Primeiro confronto!': '¡Primer enfrentamiento!', 'Guardião': 'Guardián', 'Confronto principal!': '¡Enfrentamiento principal!', 'Lenda do Oceano': 'Leyenda del Océano', 'Subchefe': 'Subjefe', 'Subchefe à vista!': '¡Subjefe a la vista!', 'Apagada!': '¡Apagada!', 'Bloqueado!': '¡Bloqueado!', 'Desafinou!': '¡Desafinó!',
           'Baiacu Inflado': 'Pez Globo Inflado', 'Contramestre Caveira': 'Contramaestre Calavera', 'Macaco dos Cocos': 'Mono de los Cocos', 'Rêmora Dentuça': 'Rémora Dientona', 'Ermitão do Baú': 'Ermitaño del Cofre',
           'Arraia Elétrica': 'Raya Eléctrica', 'Tambor Fantasma': 'Tambor Fantasma', 'Narval': 'Narval', 'Espantalho de Palha': 'Espantapájaros de Paja', 'Tentáculo Guardião': 'Tentáculo Guardián' },
-    it: { 'Guardiões x2': 'Guardiani x2', 'Guardiões x3': 'Guardiani x3', 'Tempo!': 'Tempo!', 'Primeiro confronto!': 'Primo scontro!', 'Guardião': 'Guardiano', 'Confronto principal!': 'Scontro principale!', 'Lenda do Oceano': 'Leggenda dell\'Oceano', 'Subchefe': 'Sottocapo', 'Subchefe à vista!': 'Sottocapo in vista!', 'Apagada!': 'Spenta!', 'Bloqueado!': 'Bloccato!', 'Desafinou!': 'Stonato!',
+    it: { 'Segundo confronto!': 'Secondo scontro!', 'Terceiro confronto!': 'Terzo scontro!', 'Guardiões': 'Guardiani', 'Guardiões x2': 'Guardiani x2', 'Guardiões x3': 'Guardiani x3', 'Tempo!': 'Tempo!', 'Primeiro confronto!': 'Primo scontro!', 'Guardião': 'Guardiano', 'Confronto principal!': 'Scontro principale!', 'Lenda do Oceano': 'Leggenda dell\'Oceano', 'Subchefe': 'Sottocapo', 'Subchefe à vista!': 'Sottocapo in vista!', 'Apagada!': 'Spenta!', 'Bloqueado!': 'Bloccato!', 'Desafinou!': 'Stonato!',
           'Baiacu Inflado': 'Pesce Palla Gonfio', 'Contramestre Caveira': 'Nostromo Teschio', 'Macaco dos Cocos': 'Scimmia dei Cocchi', 'Rêmora Dentuça': 'Remora Dentona', 'Ermitão do Baú': 'Paguro del Forziere',
           'Arraia Elétrica': 'Razza Elettrica', 'Tambor Fantasma': 'Tamburo Fantasma', 'Narval': 'Narvalo', 'Espantalho de Palha': 'Spaventapasseri di Paglia', 'Tentáculo Guardião': 'Tentacolo Guardiano' },
-    fr: { 'Guardiões x2': 'Gardiens x2', 'Guardiões x3': 'Gardiens x3', 'Tempo!': 'Temps écoulé !', 'Primeiro confronto!': 'Premier affrontement !', 'Guardião': 'Gardien', 'Confronto principal!': 'Affrontement principal !', 'Lenda do Oceano': 'Légende de l\'Océan', 'Subchefe': 'Sous-boss', 'Subchefe à vista!': 'Sous-boss en vue !', 'Apagada!': 'Éteinte !', 'Bloqueado!': 'Bloqué !', 'Desafinou!': 'Fausse note !',
+    fr: { 'Segundo confronto!': 'Deuxième affrontement !', 'Terceiro confronto!': 'Troisième affrontement !', 'Guardiões': 'Gardiens', 'Guardiões x2': 'Gardiens x2', 'Guardiões x3': 'Gardiens x3', 'Tempo!': 'Temps écoulé !', 'Primeiro confronto!': 'Premier affrontement !', 'Guardião': 'Gardien', 'Confronto principal!': 'Affrontement principal !', 'Lenda do Oceano': 'Légende de l\'Océan', 'Subchefe': 'Sous-boss', 'Subchefe à vista!': 'Sous-boss en vue !', 'Apagada!': 'Éteinte !', 'Bloqueado!': 'Bloqué !', 'Desafinou!': 'Fausse note !',
           'Baiacu Inflado': 'Poisson-Globe Gonflé', 'Contramestre Caveira': 'Maître d\'Équipage Crâne', 'Macaco dos Cocos': 'Singe aux Noix de Coco', 'Rêmora Dentuça': 'Rémora Dentue', 'Ermitão do Baú': 'Bernard du Coffre',
           'Arraia Elétrica': 'Raie Électrique', 'Tambor Fantasma': 'Tambour Fantôme', 'Narval': 'Narval', 'Espantalho de Palha': 'Épouvantail de Paille', 'Tentáculo Guardião': 'Tentacule Gardien' },
-    ja: { 'Guardiões x2': 'ガーディアン x2', 'Guardiões x3': 'ガーディアン x3', 'Tempo!': '時間切れ！', 'Primeiro confronto!': '最初の対決！', 'Guardião': '番人', 'Confronto principal!': '決戦！', 'Lenda do Oceano': '海の伝説', 'Subchefe': '中ボス', 'Subchefe à vista!': '中ボスあらわる！', 'Apagada!': '光ってない！', 'Bloqueado!': 'ふせいだ！', 'Desafinou!': 'リズムがずれた！',
+    ja: { 'Segundo confronto!': '2回目の対決！', 'Terceiro confronto!': '3回目の対決！', 'Guardiões': 'ガーディアンたち', 'Guardiões x2': 'ガーディアン x2', 'Guardiões x3': 'ガーディアン x3', 'Tempo!': '時間切れ！', 'Primeiro confronto!': '最初の対決！', 'Guardião': '番人', 'Confronto principal!': '決戦！', 'Lenda do Oceano': '海の伝説', 'Subchefe': '中ボス', 'Subchefe à vista!': '中ボスあらわる！', 'Apagada!': '光ってない！', 'Bloqueado!': 'ふせいだ！', 'Desafinou!': 'リズムがずれた！',
           'Baiacu Inflado': 'ふくれフグ', 'Contramestre Caveira': 'ドクロ甲板長', 'Macaco dos Cocos': 'ヤシの実ザル', 'Rêmora Dentuça': '出っ歯コバンザメ', 'Ermitão do Baú': '宝箱ヤドカリ',
           'Arraia Elétrica': 'デンキエイ', 'Tambor Fantasma': 'おばけ太鼓', 'Narval': 'イッカク', 'Espantalho de Palha': 'わらのかかし', 'Tentáculo Guardião': '番人の触手' }
 };
