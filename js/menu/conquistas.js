@@ -164,6 +164,7 @@ function conqCheckPontos() {
   if (score < conqUltPts) conqPartidaChefes = 0;   // partida nova
   conqUltPts = score;
   if (typeof modoJogo !== 'undefined' && modoJogo === 'dificil' && score >= 500) conqSelo('lobo');
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return;   // medalhas de pontos: só Infinito/Difícil
   for (const p of CONQ_PONTOS) {
     if (score >= p && !conqTem('pts' + p)) conqGanhar('pts' + p, p + ' pontos', { tipo: 'pts', valor: p });
   }
@@ -480,6 +481,52 @@ function conqDesenhaAviso() {
 //  O fundo das páginas é o cenário do chefe. Chefe não derrotado: página escura com "?".
 // ======================================================
 let livroPag = 0;              // página (chefe) aberta
+// ---------- Bestiário dos Mares: os chefes de todos os capítulos abertos, 10 por capítulo ----------
+const LIVRO_CAPS = 5;                                  // capítulos da saga (fichinhas em cima do livro)
+const LIVRO_FEM = ['medusa', 'hidra', 'afrodite'];
+const livroChefesNovos = {};
+function livroChefeDe(il) {   // chefe de capítulo novo, montado a partir da ilha (arte: quando existir, pôr img/fundo aqui)
+  if (livroChefesNovos[il.chefe]) return livroChefesNovos[il.chefe];
+  const Hd = typeof HIST_ILHAS !== 'undefined' ? HIST_ILHAS[il.chefe] || {} : {};
+  return livroChefesNovos[il.chefe] = { id: il.chefe, nome: il.nome || il.chefe, fem: LIVRO_FEM.includes(il.chefe), im: null, bg: null, historia: Hd.antes || '' };
+}
+function livroEntradas() {
+  const out = CONQ_CHEFES.map(c => ({ cap: 0, c: c, feita: conqTem('chefe-' + c.id) }));
+  if (typeof CAPITULOS !== 'undefined') {
+    const venc = typeof ilhasVencidas === 'function' ? ilhasVencidas() : [];
+    for (let k = 1; k < CAPITULOS.length; k++) {
+      if (!salaCapAberto(k)) continue;
+      for (const il of CAPITULOS[k].ilhas) out.push({ cap: k, c: livroChefeDe(il), feita: venc.includes(il.chefe) });
+    }
+  }
+  return out;
+}
+function livroAbreCap() { livroVira = null; livroPag = Math.max(0, Math.min(livroPag, livroEntradas().length - 1)); }
+// fichinhas dos capítulos em cima do livro (I, II, III...): tocar pula para o capítulo; fechado = cadeado
+function livroCapChips(G) {
+  const n = LIVRO_CAPS, w = Math.min(56, (Math.min(W, 520) - 130) / n), h = 30, y = G.B.y - h - 18;
+  const out = [];
+  for (let c = 0; c < n; c++) out.push({ c: c, x: W / 2 - (n * w) / 2 + c * w + 3, y: y, w: w - 6, h: h, aberto: salaCapAberto(c) });
+  return out;
+}
+function livroCapChipsDesenha(G, atual) {
+  for (const b of livroCapChips(G)) {
+    const on = b.c === atual;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(b.x + 2, b.y + 4, b.w, b.h, 8); ctx.fill();
+    ctx.fillStyle = on ? '#E0B341' : b.aberto ? '#7a4a22' : '#4a3828'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
+    rrect(b.x, b.y - (on ? 3 : 0), b.w, b.h, 8); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (b.aberto) uiTxt(romano(b.c + 1), b.x + b.w / 2, b.y + b.h / 2 - (on ? 2 : 0), 17, on ? '#3a1a08' : '#F6EBC8', on ? '#FFF1C0' : '#2a1a10', FONTE_LIVRO, 3);
+    else if (typeof ilhasCadeado === 'function') ilhasCadeado(b.x + b.w / 2, b.y + b.h / 2 + 2, 0.2);
+  }
+  const t = 'Capítulo ' + (atual + 1);
+  uiTxt(t, W / 2, G.B.y - 62 > 8 ? G.B.y - 62 : G.B.y - 56, 16, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+}
+function livroCapTap(G, x, y, pula) {   // devolve true se tocou numa fichinha
+  for (const b of livroCapChips(G)) if (x >= b.x - 2 && x <= b.x + b.w + 2 && y >= b.y - 6 && y <= b.y + b.h + 4) { if (b.aberto) pula(b.c); else sfx('toque'); return true; }
+  return false;
+}
 let livroVira = null;          // animação de virar: { de, para, t }
 const LIVRO_VIRA_T = 0.75;
 
@@ -538,7 +585,7 @@ function livroGeom() {
 // números da página em algarismos romanos (I, II, III...): nessa fonte antiga
 // os números comuns têm alturas diferentes; as letras romanas ficam todas do mesmo tamanho
 function romano(n) {
-  const t = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  const t = [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
   let out = '';
   for (const [v, l] of t) while (n >= v) { out += l; n -= v; }
   return out;
@@ -582,7 +629,7 @@ function livroFundo(c, feita, G, R) {
 
 // página esquerda: a conquista (moldura com o rosto) e o nome
 function livroPaginaEsq(i, G) {
-  const c = CONQ_CHEFES[i], feita = conqTem('chefe-' + c.id), R = G.esq;
+  const E = livroEntradas()[i] || livroEntradas()[0], c = E.c, feita = E.feita, R = G.esq;
   livroFundo(c, feita, G, R);
   const s = Math.min(R.w * 0.88, R.h * 0.5);
   conqDesenhaChefe(R.x + R.w / 2, R.y + R.h * 0.4, s, c, feita);
@@ -598,7 +645,7 @@ function livroPaginaEsq(i, G) {
 
 // página direita: a história, escrita a tinta num pedaço de papel antigo sobre o cenário
 function livroPaginaDir(i, G) {
-  const c = CONQ_CHEFES[i], feita = conqTem('chefe-' + c.id), R = G.dir;
+  const E = livroEntradas()[i] || livroEntradas()[0], c = E.c, feita = E.feita, R = G.dir;
   livroFundo(c, feita, G, R);
   // papel envelhecido para o texto (meio transparente, deixa ver o cenário nas bordas)
   const px = R.x + R.w * 0.07, py = R.y + R.h * 0.06, pw = R.w * 0.86, ph = R.h * 0.88;
@@ -682,8 +729,10 @@ function conqDesenhaLivro() {
   if (!livroVira) { ctx.fillStyle = 'rgba(20,10,4,0.6)'; ctx.fillRect(G.gx - 1.5, G.S.y, 3, G.S.h); }
 
   // setas e fechar
-  const alvo = livroVira ? livroVira.para : livroPag;
-  for (const [b, dir, ativo] of [[G.prev, -1, alvo > 0], [G.next, 1, alvo < CONQ_CHEFES.length - 1]]) {
+  const alvo = livroVira ? livroVira.para : livroPag, ents = livroEntradas(), Ea = ents[alvo] || ents[0];
+  const doCap = ents.filter(e => e.cap === Ea.cap);
+  livroCapChipsDesenha(G, Ea.cap);
+  for (const [b, dir, ativo] of [[G.prev, -1, alvo > 0], [G.next, 1, alvo < ents.length - 1]]) {
     ctx.save(); if (!ativo) ctx.globalAlpha = 0.35;
     uiRedondo(b.x, b.y, b.r);
     ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
@@ -691,14 +740,14 @@ function conqDesenhaLivro() {
     ctx.stroke(); ctx.fill();
     ctx.restore();
   }
-  uiTxt((alvo + 1) + ' / ' + CONQ_CHEFES.length, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
+  uiTxt((doCap.indexOf(Ea) + 1) + ' / ' + doCap.length, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
   uiBotaoFechar(G.close.x, G.close.y, G.close.r);
 }
 
 function livroVirar(dir) {
   if (livroVira) return;
   const para = livroPag + dir;
-  if (para < 0 || para >= CONQ_CHEFES.length) return;
+  if (para < 0 || para >= livroEntradas().length) return;
   livroVira = { de: livroPag, para: para, t: 0 };
   sfx('folha');
 }
@@ -709,6 +758,7 @@ function livroTap(x, y) {
   if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { trocaTela('conquistas', 'fade'); sfx('toque'); return true; }
   if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { livroVirar(-1); return true; }
   if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { livroVirar(1); return true; }
+  if (livroCapTap(G, x, y, c => { const i = livroEntradas().findIndex(e => e.cap === c); if (i >= 0 && i !== livroPag && !livroVira) { livroVira = { de: livroPag, para: i, t: 0 }; sfx('folha'); } })) return true;
   const B = G.B;
   if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { trocaTela('conquistas', 'fade'); sfx('toque'); }
   return true;
@@ -735,24 +785,38 @@ conqJornadaCheck(false);
 //    sala-placa.png (placa do título), sala-carimbo.png ("Conquistado").
 // ======================================================
 const SALA_IMGS = {};
-for (const n of ['sala-fundo.jpg', 'sala-faixa.png', 'sala-aba.png', 'sala-placa.png', 'sala-carimbo.png', 'sala-estante.png']) {
+for (const n of ['sala-fundo.jpg', 'sala-faixa.png', 'sala-aba.png', 'sala-placa.png', 'sala-carimbo.png', 'sala-estante.png', 'sala-detalhe.png']) {
   SALA_IMGS[n.split('.')[0]] = new Image(); SALA_IMGS[n.split('.')[0]].src = 'assets/images/conquistas/' + n;
 }
 // medalhas de pontos: nome e descrição de cada uma
 const SALA_MEDALHAS = {
-  100: { nome: 'Grumete', desc: 'Faça 100 pontos numa partida.' },
-  250: { nome: 'Marujo', desc: 'Faça 250 pontos numa partida.' },
-  500: { nome: 'Contramestre', desc: 'Faça 500 pontos numa partida.' },
-  750: { nome: 'Imediato', desc: 'Faça 750 pontos numa partida.' },
-  1000: { nome: 'Senhor dos Mares', desc: 'Faça 1000 pontos numa partida.' },
+  100: { nome: 'Grumete', desc: 'Faça 100 pontos numa partida do Infinito ou do Difícil.' },
+  250: { nome: 'Marujo', desc: 'Faça 250 pontos numa partida do Infinito ou do Difícil.' },
+  500: { nome: 'Contramestre', desc: 'Faça 500 pontos numa partida do Infinito ou do Difícil.' },
+  750: { nome: 'Imediato', desc: 'Faça 750 pontos numa partida do Infinito ou do Difícil.' },
+  1000: { nome: 'Senhor dos Mares', desc: 'Faça 1000 pontos numa partida do Infinito ou do Difícil.' },
 };
 // selos secretos: só mostram uma dica até serem conquistados
 const SALA_SECRETOS = {
   adaga: 'Algo brilha na areia de uma das praias.',
   sombra: 'Alguém observa o mar de longe. Fique atento.',
 };
-const SALA_ABAS = [{ id: 'facanhas', nome: 'Façanhas' }, { id: 'cap1', nome: 'Capítulo 1' }, { id: 'cap2', nome: 'Capítulo 2' }];
+// abas: Desafios (Infinito e Difícil) e uma por capítulo; deslizam para o lado, então cabem quantos capítulos vierem.
+// cap = índice em CAPITULOS (ilhas.js); capítulo que ainda não existe ou não abriu = cadeado.
+const SALA_ABAS = [
+  { id: 'facanhas', nome: 'Desafios' },
+  { id: 'cap1', nome: 'Capítulo 1', cap: 0, titulo: 'As Ilhas Amaldiçoadas' },
+  { id: 'cap2', nome: 'Capítulo 2', cap: 1, titulo: 'O Mar dos Deuses' },
+  { id: 'cap3', nome: 'Capítulo 3', cap: 2 },
+  { id: 'cap4', nome: 'Capítulo 4', cap: 3 },
+  { id: 'cap5', nome: 'Capítulo 5', cap: 4 },
+  { id: 'futuros', nome: 'Futuros capítulos', cap: 5 },
+];
 let salaAba = 'cap1', salaRola = 0, salaVel = 0, salaToque = null, salaUltT = 0, salaMax = 0;
+let salaAbaRola = 0, salaAbaMax = 0, salaAbaAlvo = null, salaAbaCentra = true;
+function salaCapExiste(c) { return typeof CAPITULOS !== 'undefined' && !!CAPITULOS[c]; }
+function salaCapAberto(c) { return c === 0 || (salaCapExiste(c) && typeof capAberto === 'function' && capAberto(c)); }
+function salaAbaTrancada(a) { return a.cap !== undefined && !salaCapAberto(a.cap); }
 
 function salaRecorde() {
   const a = typeof best !== 'undefined' ? +best || 0 : 0, b = typeof bestDificil !== 'undefined' ? +bestDificil || 0 : 0;
@@ -763,39 +827,59 @@ function salaGeom() {
   const topo = Math.max(12, Math.min(H * 0.03, 26));
   const pim = SALA_IMGS['sala-placa'];
   const ph = okc(pim) ? Math.min(H * 0.17, rw * pim.naturalHeight / pim.naturalWidth) : Math.min(H * 0.15, 130);   // placa do título (arte: na proporção dela)
-  const abaY = topo + ph + 8, abaH = Math.min(46, H * 0.06);
-  const bibH = Math.max(96, Math.min(H * 0.16, 140));   // estante fixa dos dois livros, embaixo
+  const abaY = topo + ph + 8, abaH = Math.min(46, Math.max(38, H * 0.055));
+  const bibH = Math.max(124, Math.min(H * 0.2, 172));   // estante dos dois livros, embaixo (maior: são peças importantes)
   const lista = { x: cx - rw / 2, y: abaY + abaH + 10, w: rw, h: H - (abaY + abaH + 10) - bibH - 14 };
   const est = { x: cx - rw / 2, y: H - bibH - 8, w: rw, h: bibH };
   const rh = Math.max(96, Math.min(118, W * 0.28));
-  const aw = rw / 3;
-  const abas = SALA_ABAS.map((a, i) => ({ id: a.id, nome: a.nome, x: cx - rw / 2 + i * aw, y: abaY, w: aw, h: abaH }));
-  return { cx: cx, rw: rw, topo: topo, ph: ph, abas: abas, lista: lista, est: est, rh: rh, fechar: { x: W - 34, y: topo + 22, r: 20 } };
+  // abas: largura mínima ~ 2,7 abas por tela; nome comprido ganha aba mais larga
+  const fs = Math.min(abaH * 0.42, 18); ctx.font = fs + 'px ' + FONTE_TXT;
+  let ax = 0; const abas = [];
+  for (const a of SALA_ABAS) {
+    const tranc = salaAbaTrancada(a), tw = ctx.measureText(tr(a.nome)).width;
+    const w = Math.max(rw / 2.7, tw / 0.72 + (tranc ? 26 : 0));
+    abas.push({ id: a.id, nome: a.nome, cap: a.cap, tranc: tranc, x0: ax, x: cx - rw / 2 + ax - salaAbaRola, y: abaY, w: w, h: abaH });
+    ax += w;
+  }
+  salaAbaMax = Math.max(0, ax - rw);
+  return { cx: cx, rw: rw, topo: topo, ph: ph, abas: abas, faixaAbas: { x: cx - rw / 2, y: abaY, w: rw, h: abaH }, lista: lista, est: est, rh: rh, fechar: { x: W - 34, y: topo + 22, r: 20 } };
 }
-// itens da aba atual: { tipo, ... }
-function salaItens() {
-  if (salaAba === 'facanhas') {
+function salaItens(aba) {
+  aba = aba || salaAba;
+  const SELOS_MODOS = ['lobo', 'marsemfim'];   // selos do Infinito/Difícil (ficam fora dos capítulos)
+  const selo = s => {
+    const feita = conqTem('selo-' + s.id), secreto = !feita && SALA_SECRETOS[s.id];
+    let prog = null;
+    if (s.conta) { const m = String(s.conta()).split('/'); prog = [+m[0] || 0, +m[1] || 1]; }
+    return { tipo: 'selo', cid: 'selo-' + s.id, s: s, feita: feita, nome: secreto ? '???' : s.nome, desc: secreto ? SALA_SECRETOS[s.id] : s.desc, prog: prog, secreto: !!secreto,
+      grupo: SELOS_MODOS.includes(s.id) ? 'Desafios' : 'Capítulo 1' };
+  };
+  if (aba === 'facanhas') {
     const rec = salaRecorde();
-    return CONQ_PONTOS.map(p => ({ tipo: 'medalha', p: p, feita: conqTem('pts' + p), nome: SALA_MEDALHAS[p].nome, desc: SALA_MEDALHAS[p].desc,
-      prog: [conqTem('pts' + p) ? p : Math.min(rec, p), p] }));
+    return [{ tipo: 'titulo', nome: 'Modos Infinito e Difícil' }]
+      .concat(CONQ_PONTOS.map(p => ({ tipo: 'medalha', cid: 'pts' + p, p: p, feita: conqTem('pts' + p), nome: SALA_MEDALHAS[p].nome, desc: SALA_MEDALHAS[p].desc, grupo: 'Desafios',
+        prog: [conqTem('pts' + p) ? p : Math.min(rec, p), p] })))
+      .concat(CONQ_SELOS.filter(s => SELOS_MODOS.includes(s.id)).map(selo));
   }
-  if (salaAba === 'cap1') {
-    const it = CONQ_SELOS.map(s => {
-      const feita = conqTem('selo-' + s.id), secreto = !feita && SALA_SECRETOS[s.id];
-      let prog = null;
-      if (s.conta) { const m = String(s.conta()).split('/'); prog = [+m[0] || 0, +m[1] || 1]; }
-      return { tipo: 'selo', s: s, feita: feita, nome: secreto ? '???' : s.nome, desc: secreto ? SALA_SECRETOS[s.id] : s.desc, prog: prog, secreto: !!secreto };
-    });
-    return it;
+  if (aba === 'cap1') {
+    return [{ tipo: 'titulo', nome: 'As Ilhas Amaldiçoadas' }].concat(CONQ_SELOS.filter(s => !SELOS_MODOS.includes(s.id)).map(selo));
   }
-  return [{ tipo: 'aviso', nome: 'O Mar dos Deuses', desc: 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.' }];
+  if (aba === 'cap2') return [{ tipo: 'titulo', nome: 'O Mar dos Deuses' }, { tipo: 'aviso', disco: true, nome: 'O Mar dos Deuses', desc: 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.' }];
+  if (aba === 'futuros') return [{ tipo: 'titulo', nome: 'Futuros capítulos' }, { tipo: 'aviso', tranca: true, nome: '???', desc: 'Outras lendas aguardam além do horizonte.' }];
+  const a = SALA_ABAS.find(x => x.id === aba);
+  return [{ tipo: 'titulo', nome: a ? a.nome : '???' }, { tipo: 'aviso', tranca: true, nome: '???', desc: 'Esta parte da lenda ainda não foi revelada.' }];
 }
-// os dois livros da estante fixa (sempre à vista, em todas as abas)
 function salaLivros() {
     const bib = [];
-    let derrotados = 0; for (const c of CONQ_CHEFES) if (conqTem('chefe-' + c.id)) derrotados++;
-    bib.push({ tipo: 'livro', qual: 'livro', nome: 'Livro dos Chefes', desc: 'A lenda de cada chefe que você derrotou.', prog: [derrotados, 10] });
-    bib.push({ tipo: 'livro', qual: 'diario', nome: 'Diário do Jasper', desc: 'As anotações do Jasper sobre cada ilha.', prog: [typeof ilhasVencidas === 'function' && typeof ILHAS_CAP1 !== 'undefined' ? ILHAS_CAP1.filter(il => ilhasVencidas().includes(il.chefe)).length : 0, 10] });
+    const caps = typeof CAPITULOS !== 'undefined' ? CAPITULOS.length : 1;
+    let abertos = 0; for (let c = 0; c < caps; c++) if (salaCapAberto(c)) abertos++;
+    const venc = typeof ilhasVencidas === 'function' ? ilhasVencidas() : [];
+    let derrotados = 0;
+    for (const e of livroEntradas()) if (e.feita) derrotados++;
+    let paginas = 0;
+    for (let c = 0; c < caps; c++) if (salaCapAberto(c) && CAPITULOS[c]) paginas += CAPITULOS[c].ilhas.filter(il => venc.includes(il.chefe)).length;
+    bib.push({ tipo: 'livro', qual: 'livro', nome: 'Bestiário dos Mares', sub: 'Chefes derrotados', prog: [derrotados, 10 * Math.max(1, abertos)] });
+    bib.push({ tipo: 'livro', qual: 'diario', nome: 'Diário de Bordo', sub: 'Páginas escritas', prog: [paginas, 10 * Math.max(1, abertos)] });
     return bib;
 }
 function salaAltura(it, G) { return it.tipo === 'titulo' ? 46 : it.tipo === 'livro' ? G.rh * 1.25 : it.tipo === 'aviso' ? G.rh * 1.6 : G.rh; }
@@ -842,20 +926,43 @@ function salaPlaca(G) {
   uiTxt(q + ' / ' + t, G.cx, by + bh + Math.min(h * 0.17, 20), Math.min(h * 0.17, 20), '#FFE9A8', '#2a1a10', FONTE_NUM, 4);
 }
 function salaAbas(G) {
-  const im = SALA_IMGS['sala-aba'];
+  const im = SALA_IMGS['sala-aba'], F = G.faixaAbas;
+  if (salaAbaCentra) {   // ao abrir: a aba escolhida à vista
+    salaAbaCentra = false;
+    const a = G.abas.find(b => b.id === salaAba);
+    if (a) { salaAbaRola = Math.max(0, Math.min(salaAbaMax, a.x0 + a.w / 2 - F.w / 2)); for (const b of G.abas) b.x = F.x + b.x0 - salaAbaRola; }
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(F.x - 2, F.y - 6, F.w + 4, F.h + 12); ctx.clip();
   for (const a of G.abas) {
+    if (a.x + a.w < F.x - 4 || a.x > F.x + F.w + 4) continue;
     const on = a.id === salaAba, x = a.x + 3, w = a.w - 6, y = a.y + (on ? 0 : 4), h = a.h - (on ? 0 : 4);
-    ctx.save(); if (!on) ctx.globalAlpha = 0.78;
-    if (okc(im)) { if (on) ctx.drawImage(im, x, y, w, h); else desenhaFiltrada(im, 'brightness(0.7) saturate(0.7)', x, y, w, h); }
+    ctx.save(); if (!on) ctx.globalAlpha = a.tranc ? 0.6 : 0.8;
+    if (okc(im)) { if (on) ctx.drawImage(im, x, y, w, h); else desenhaFiltrada(im, a.tranc ? 'brightness(0.55) saturate(0.3)' : 'brightness(0.7) saturate(0.7)', x, y, w, h); }
     else {
       ctx.fillStyle = on ? '#EFDDB0' : '#B89A6A'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
       rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
     }
     ctx.restore();
+    const lk = a.tranc ? 22 : 0;
     let fs = Math.min(a.h * 0.42, 18); ctx.font = fs + 'px ' + FONTE_TXT;
-    const lim = okc(im) ? 0.74 : 0.88, tw = ctx.measureText(tr(a.nome)).width; if (tw > w * lim) fs *= w * lim / tw;   // (arte: rebites nas pontas)
-    uiTxt(a.nome, a.x + a.w / 2, y + h / 2 + 1, fs, on ? '#FFE9A8' : '#E8D3A8', '#2a1a10', FONTE_TXT, 4);
+    const lim = okc(im) ? 0.74 : 0.88, tw = ctx.measureText(tr(a.nome)).width; if (tw > w * lim - lk) fs *= (w * lim - lk) / tw;   // (arte: rebites nas pontas)
+    const tx = a.x + a.w / 2 + lk / 2;
+    uiTxt(a.nome, tx, y + h / 2 + 1, fs, on ? '#FFE9A8' : a.tranc ? '#BDAE92' : '#E8D3A8', '#2a1a10', FONTE_TXT, 4);
+    if (a.tranc && typeof ilhasCadeado === 'function') {
+      ctx.font = fs + 'px ' + FONTE_TXT;
+      ilhasCadeado(tx - ctx.measureText(tr(a.nome)).width / 2 - 13, y + h / 2 + 2, 0.22);
+    }
+    if (salaAbaTemNovo(a.id)) {   // bolinha: conquista nova nesta aba
+      const px = a.x + a.w - 16, py = y + 9, pu = 1 + Math.sin(clock * 5) * 0.12;
+      ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(px, py, 7.5 * pu, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#D23A22'; ctx.beginPath(); ctx.arc(px, py, 5.5 * pu, 0, Math.PI * 2); ctx.fill();
+    }
   }
+  ctx.restore();
+  // setinhas nas pontas: há mais abas para o lado
+  const pul = Math.sin(clock * 4) * 2;
+  if (salaAbaRola > 4) uiTxt('‹', F.x - 9 - pul, F.y + F.h / 2, 26, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+  if (salaAbaRola < salaAbaMax - 4) uiTxt('›', F.x + F.w + 9 + pul, F.y + F.h / 2, 26, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
 }
 function salaTxtEsq(txt, x, y, size, col, cont, fonte, gross) {
   ctx.font = size + 'px ' + fonte; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -875,10 +982,20 @@ function salaFaixa(x, y, w, h, feita) {
   ctx.strokeStyle = feita ? 'rgba(160,110,40,0.7)' : 'rgba(90,70,40,0.45)'; ctx.lineWidth = 1.5;
   rrect(x + 5, y + 5, w - 10, h - 10, 7); ctx.stroke();
 }
-function salaCarimbo(x, y, s) {
+function salaCarimbo(x, y, s, nk) {
   const im = SALA_IMGS['sala-carimbo'];
   ctx.save(); ctx.translate(x, y); ctx.rotate(-0.18);
-  if (okc(im)) { ctx.globalAlpha = 0.72; ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore(); return; }   // arte redonda, s = diâmetro
+  if (nk !== undefined && nk < 0.9) {   // conquista nova: o carimbo desce e bate
+    const d = 0.25, u = Math.max(0, Math.min(1, (nk - d) / 0.28));
+    if (nk < d) { ctx.restore(); return; }
+    const sc = 1 + 1.4 * Math.pow(1 - u, 2); ctx.scale(sc, sc); ctx.globalAlpha = u;
+    if (u >= 1 && nk < 0.9) {   // poeirinha da batida
+      const q = (nk - d - 0.28) / 0.37;
+      ctx.save(); ctx.globalAlpha = Math.max(0, 0.5 * (1 - q)); ctx.strokeStyle = '#9a1c14'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, s * (0.5 + q * 0.3), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+  if (okc(im)) { ctx.globalAlpha *= 0.72; ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore(); return; }   // arte redonda, s = diâmetro
   ctx.globalAlpha = 0.8; ctx.strokeStyle = '#9a1c14'; ctx.lineWidth = 2.5;
   const fs = s * 0.36; ctx.font = fs + 'px ' + FONTE_TXT;
   const w = ctx.measureText(tr('Conquistado')).width + 14;
@@ -896,7 +1013,10 @@ function salaDesenhaItem(it, x, y, w, h, G) {
     uiTxt(it.nome, x + w / 2, y + h / 2 + 2, Math.min(W * 0.055, 22), '#FFE9A8', '#2a1a10', FONTE_TXT, 5);
     return;
   }
-  const feita = it.tipo === 'livro' || it.tipo === 'aviso' ? true : it.feita;
+  const feita = it.tipo === 'aviso' ? !it.tranca : it.tipo === 'livro' ? true : it.feita;
+  const novo = it.cid && salaNovo(it.cid);
+  if (novo && !salaNovoT[it.cid]) salaNovoT[it.cid] = clock;
+  const nk = novo ? clock - salaNovoT[it.cid] : 9;   // segundos desde que a conquista nova apareceu na tela
   salaFaixa(x, y, w, h, feita);
   const pad = okc(SALA_IMGS['sala-faixa']) ? w * 0.06 : 0;   // pontas enroladas da faixa
   x += pad; w -= pad * 2;
@@ -910,8 +1030,10 @@ function salaDesenhaItem(it, x, y, w, h, G) {
     const L = { x: ix - s * 0.4, y: iy - s * 0.52, w: s * 0.8, h: s * 1.02 };
     if (it.qual === 'livro') conqDesenhaLivroFechado(L); else conqDesenhaDiarioFechado(L);
   } else if (it.tipo === 'aviso') {
-    if (typeof histDiscoComArte === 'function' && typeof histDiscoArte === 'function' && okc(histDiscoArte())) { ctx.save(); ctx.globalAlpha = 0.85; histDiscoComArte(histDiscoArte(), ix, iy, s * 0.48, () => true, false); ctx.restore(); }
+    if (it.tranca) { if (typeof ilhasCadeado === 'function') ilhasCadeado(ix, iy + s * 0.08, s / 85); }
+    else if (typeof histDiscoComArte === 'function' && typeof histDiscoArte === 'function' && okc(histDiscoArte())) { ctx.save(); ctx.globalAlpha = 0.85; histDiscoComArte(histDiscoArte(), ix, iy, s * 0.48, () => true, false); ctx.restore(); }
   }
+  if (feita && (it.tipo === 'medalha' || it.tipo === 'selo')) salaBrilho(ix, iy, s, it.cid, novo ? nk : 9);
   // textos
   const carimbo = feita && (it.tipo === 'medalha' || it.tipo === 'selo'), carArte = okc(SALA_IMGS['sala-carimbo']);
   const cd = Math.min(h * 0.64, 74);   // diâmetro do carimbo redondo (arte)
@@ -940,10 +1062,51 @@ function salaDesenhaItem(it, x, y, w, h, G) {
   if (it.tipo === 'livro') {   // setinha de "abrir"
     uiTxt('›', x + w - 20, iy, h * 0.4, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
   }
-  if (carimbo) { if (carArte) salaCarimbo(x + w - cd * 0.5 - 2, y + h * 0.5, cd); else salaCarimbo(x + w - 8 - cw / 2, y + h * 0.24, cw * 0.44); }
+  if (carimbo) { if (carArte) salaCarimbo(x + w - cd * 0.5 - 2, y + h * 0.5, cd, nk); else salaCarimbo(x + w - 8 - cw / 2, y + h * 0.24, cw * 0.44, nk); }
+  if (novo) salaFitaNovo(x - pad + w * 0.0 + 6, y + 4, nk);
+}
+// brilhinho que passa de vez em quando sobre a medalha/selo conquistado; na conquista nova, um anel de luz
+function salaBrilho(x, y, s, cid, nk) {
+  ctx.save();
+  if (nk < 2.5) {
+    const u = Math.min(1, nk / 0.9), a = (1 - Math.min(1, Math.max(0, nk - 1.2) / 1.3));
+    const g = ctx.createRadialGradient(x, y, s * 0.2, x, y, s * (0.75 + u * 0.25));
+    g.addColorStop(0, 'rgba(255,226,140,' + (0.55 * a) + ')'); g.addColorStop(1, 'rgba(255,226,140,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    for (let n = 0; n < 6; n++) {   // faíscas que se abrem
+      const ang = n / 6 * Math.PI * 2 + nk * 1.5, r = s * (0.35 + u * 0.4);
+      salaEstrelinha(x + Math.cos(ang) * r, y + Math.sin(ang) * r, 3 + 4 * a, a);
+    }
+  }
+  let hsh = 0; for (const ch of String(cid)) hsh = (hsh * 31 + ch.charCodeAt(0)) % 997;
+  const b = Math.max(0, Math.sin(clock * 1.3 + hsh)) ** 14;
+  if (b > 0.04) salaEstrelinha(x + s * 0.3, y - s * 0.3, 2 + b * 6, b);
+  ctx.restore();
+}
+function salaEstrelinha(x, y, r, a) {
+  ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.fillStyle = '#FFF6D0';
+  ctx.beginPath();
+  for (let n = 0; n < 8; n++) { const ang = n / 8 * Math.PI * 2, rr = n % 2 ? r * 0.28 : r; ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// fitinha vermelha "Novo!" no canto da faixa (entra balançando)
+function salaFitaNovo(x, y, nk) {
+  const u = Math.min(1, nk / 0.35), e = 1 - Math.pow(1 - u, 3);
+  ctx.save(); ctx.translate(x + 30, y + 10); ctx.rotate(-0.12 + Math.sin(clock * 3) * 0.03); ctx.scale(e, e);
+  ctx.font = '15px ' + FONTE_TXT;
+  const w = ctx.measureText(tr('Novo!')).width + 18;
+  ctx.fillStyle = 'rgba(20,8,4,0.35)'; rrect(-w / 2 + 2, -11 + 3, w, 22, 4); ctx.fill();
+  ctx.fillStyle = '#B3261A'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; rrect(-w / 2, -11, w, 22, 4); ctx.fill(); ctx.stroke();
+  uiTxt('Novo!', 0, 1, 15, '#FFE9A8', '#2a1a10', FONTE_TXT, 3);
+  ctx.restore();
 }
 function conqDesenhaTela() {
   const agora = typeof clock !== 'undefined' ? clock : 0, dt = Math.min(0.05, Math.max(0, agora - salaUltT)); salaUltT = agora;
+  if (salaAbaAlvo !== null) {   // aba tocada desliza para o meio
+    salaAbaRola += (salaAbaAlvo - salaAbaRola) * Math.min(1, dt * 10);
+    if (Math.abs(salaAbaAlvo - salaAbaRola) < 0.5) { salaAbaRola = salaAbaAlvo; salaAbaAlvo = null; }
+  }
   const G = salaGeom(), L = G.lista;
   salaFundo();
   salaPlaca(G);
@@ -976,6 +1139,7 @@ function conqDesenhaTela() {
   }
   salaEstante(G);
   uiBotaoFechar(G.fechar.x, G.fechar.y, G.fechar.r);
+  salaDetDesenha(dt);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 // estante fixa embaixo: Livro dos Chefes e Diário do Jasper, cada um na sua metade
@@ -990,29 +1154,158 @@ function salaEstante(G) {
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.35)');
   ctx.fillStyle = g; ctx.fillRect(0, E.y - 14, W, 24);
   ctx.restore();
-  const ei = SALA_IMGS['sala-estante'];   // arte da estante (se existir): ocupa a faixa de baixo, livros em cima dela
-  if (okc(ei)) { const w = E.w * 1.04, h = Math.min(E.h, w * ei.naturalHeight / ei.naturalWidth); ctx.drawImage(ei, G.cx - w / 2, E.y + E.h - h + 4, w, h); }
+  const ei = SALA_IMGS['sala-estante'];   // arte da estante (se existir): prateleira embaixo, livros em pé em cima dela
+  let base = null;
+  if (okc(ei)) {
+    const w = E.w * 1.04, h = w * ei.naturalHeight / ei.naturalWidth, y = E.y + E.h - h * 0.86;
+    ctx.drawImage(ei, G.cx - w / 2, y, w, h);
+    base = y + h * 0.33;   // tampo da prateleira
+  }
   for (const l of salaEstanteRects(G)) {
-    const bh = l.h * 0.82, bw = bh * 0.78, bx = l.x + l.w * 0.06, by = l.y + (l.h - bh) / 2;
+    const bw = Math.min(l.w * 0.46, (base ? base - l.y : l.h) * 0.9 * 0.78), bh = bw / 0.78;
+    const bx = l.x + l.w * 0.04, by = base ? base - bh : l.y + (l.h - bh) / 2;
+    // luz quente atrás do livro (são peças de destaque da sala)
+    const gx = bx + bw / 2, gy = by + bh * 0.5, gl = ctx.createRadialGradient(gx, gy, bw * 0.2, gx, gy, bh * 0.75);
+    gl.addColorStop(0, 'rgba(255,210,120,' + (0.22 + Math.sin(clock * 1.7 + l.x) * 0.05) + ')'); gl.addColorStop(1, 'rgba(255,210,120,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, bh * 0.75, 0, Math.PI * 2); ctx.fill();
     const L = { x: bx, y: by, w: bw, h: bh };
     if (l.qual === 'livro') conqDesenhaLivroFechado(L); else conqDesenhaDiarioFechado(L);
-    const tx = bx + bw + 10, tmax = l.x + l.w - tx - 4;
-    let fs = Math.min(l.h * 0.17, 18); ctx.font = fs + 'px ' + FONTE_TXT;
-    const pal = tr(l.nome).split(' '), meio = Math.ceil(pal.length / 2);
-    const linhas = ctx.measureText(tr(l.nome)).width > tmax ? [pal.slice(0, meio).join(' '), pal.slice(meio).join(' ')] : [tr(l.nome)];
-    for (const t of linhas) { const w = ctx.measureText(t).width; if (w > tmax) fs = Math.min(fs, fs * tmax / w); }
-    const y0 = l.y + l.h * 0.5 - (linhas.length * fs * 1.1) / 2 - fs * 0.3;
-    linhas.forEach((t, n) => salaTxtEsq(t, tx, y0 + n * fs * 1.1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4));
-    const cy = y0 + linhas.length * fs * 1.1 + 6, bwid = Math.min(tmax * 0.55, 80);
-    salaBarra(tx, cy - 3, bwid, 7, l.prog[0], l.prog[1]);
-    salaTxtEsq(l.prog[0] + '/10', tx + bwid + 7, cy + 1, Math.min(fs * 0.85, 14), '#FFE9A8', '#2a1a10', FONTE_NUM, 3);
+    // nome (até 3 linhas), legenda, barra e contagem à direita do livro
+    const tx = bx + bw + 8, tmax = l.x + l.w - tx - 2;
+    let fs = Math.min(l.h * 0.13, 19), linhas = [tr(l.nome)];
+    for (let n = 0; n < 8; n++) {
+      ctx.font = fs + 'px ' + FONTE_TXT; linhas = livroLinhas(l.nome, tmax);
+      if (linhas.length <= 2 && linhas.every(t => ctx.measureText(t).width <= tmax)) break;
+      if (linhas.length === 3 && fs <= 15) break;
+      fs *= 0.92;
+    }
+    const sub = Math.max(11.5, Math.min(13, fs * 0.72));
+    const bloco = linhas.length * fs * 1.05 + 6 + sub * 1.1 + 10 + 18;
+    const top = by + Math.max(2, (bh - bloco) / 2);
+    linhas.forEach((t, n) => salaTxtEsq(t, tx, top + fs * 0.55 + n * fs * 1.05, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4));
+    let sy = top + linhas.length * fs * 1.05 + 6 + sub * 0.5;
+    ctx.font = sub + 'px ' + FONTE_LIVRO; let ss = sub; const sw = ctx.measureText(tr(l.sub)).width; if (sw > tmax) ss *= tmax / sw;
+    salaTxtEsq(l.sub, tx, sy, ss, '#F1DDB0', '#2a1a10', FONTE_LIVRO, 3);
+    sy += sub * 0.6 + 14;
+    const bwid = Math.min(tmax, 110);
+    salaBarra(tx, sy - 4, bwid, 9, l.prog[0], l.prog[1]);
+    uiTxt(l.prog[0] + ' / ' + l.prog[1], tx + bwid / 2, sy + 17, 15, '#FFE9A8', '#2a1a10', FONTE_NUM, 3);
   }
 }
 let salaItensVistos = [];
+// ---------- conquistas novas: ganhas desde a última visita à Sala ganham carimbo animado, brilho e fitinha "Novo!" ----------
+let salaVistas = null;
+const salaNovoT = {};   // cid -> quando apareceu na tela
+function salaVistasGet() {
+  if (salaVistas) return salaVistas;
+  try {
+    const v = localStorage.getItem('pirateConqVistas');
+    if (v === null) { salaVistas = Object.keys(conqFeitas); salaVistasSalva(); }   // 1ª vez: o que já tinha não conta como novo
+    else { salaVistas = JSON.parse(v); if (!Array.isArray(salaVistas)) salaVistas = []; }
+  } catch (e) { salaVistas = []; }
+  return salaVistas;
+}
+function salaVistasSalva() { try { localStorage.setItem('pirateConqVistas', JSON.stringify(salaVistas || [])); } catch (e) { } }
+function salaNovo(cid) { return conqTem(cid) && !salaVistasGet().includes(cid); }
+function salaAbaTemNovo(id) {
+  if (id === salaAba) return false;
+  try { return salaItens(id).some(it => it.cid && salaNovo(it.cid)); } catch (e) { return false; }
+}
+function salaMarcaVistas(tudo) {   // as que já apareceram (ou todas da aba) passam a "vistas"
+  const v = salaVistasGet(); let mudou = false;
+  for (const cid in salaNovoT) if ((tudo || clock - salaNovoT[cid] > 0.8) && !v.includes(cid) && conqTem(cid)) { v.push(cid); mudou = true; delete salaNovoT[cid]; }
+  if (mudou) salaVistasSalva();
+}
+// ---------- janela de detalhes (tocar numa conquista) ----------
+let salaDet = null;   // { it, t }
+function salaDetGeom() {
+  const w = Math.min(W * 0.88, 400), h = Math.min(H * 0.64, 440, w * (salaDet && salaDet.it.prog ? 1.25 : 1.08));
+  const x = (W - w) / 2, y = (H - h) / 2;
+  return { x: x, y: y, w: w, h: h, fechar: { x: x + w - 10, y: y + 10, r: 20 } };
+}
+function salaDetAbre(it) { salaDet = { it: it, t: 0 }; sfx('folha'); }
+function salaDetData(cid) {
+  const v = conqFeitas[cid];
+  if (typeof v !== 'number' || v < 1e12) return null;
+  try { return new Date(v).toLocaleDateString(typeof idioma !== 'undefined' ? idioma : 'pt', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return new Date(v).toLocaleDateString(); }
+}
+function salaDetDesenha(dt) {
+  const D = salaDet; if (!D) return;
+  D.t += dt;
+  const u = Math.min(1, D.t / 0.22), e = 1 - Math.pow(1 - u, 3), it = D.it, feita = !!it.feita;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,4,2,' + (0.62 * e) + ')'; ctx.fillRect(0, 0, W, H);
+  const G = salaDetGeom(), sc = 0.86 + 0.14 * e;
+  ctx.globalAlpha = e;
+  ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
+  // pergaminho (arte sala-detalhe.png, se existir)
+  const im = SALA_IMGS['sala-detalhe'];
+  if (okc(im)) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; ctx.drawImage(im, G.x, G.y, G.w, G.h); ctx.restore(); }
+  else {
+    ctx.fillStyle = 'rgba(10,5,2,0.5)'; rrect(G.x + 4, G.y + 8, G.w, G.h, 16); ctx.fill();
+    const g = ctx.createRadialGradient(G.x + G.w / 2, G.y + G.h * 0.4, G.w * 0.1, G.x + G.w / 2, G.y + G.h / 2, G.h * 0.75);
+    g.addColorStop(0, '#F6E8C2'); g.addColorStop(1, '#D8BC84');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(G.x, G.y, G.w, G.h, 16); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,100,35,0.75)'; ctx.lineWidth = 2; rrect(G.x + 9, G.y + 9, G.w - 18, G.h - 18, 11); ctx.stroke();
+  }
+  const cx = G.x + G.w / 2, mx = G.w * 0.1;
+  // medalha / selo grande
+  const s = Math.min(G.h * 0.25, 112), iy = G.y + G.h * 0.06 + s / 2;
+  if (feita) { const gl = ctx.createRadialGradient(cx, iy, s * 0.2, cx, iy, s * 0.85); gl.addColorStop(0, 'rgba(255,226,140,0.55)'); gl.addColorStop(1, 'rgba(255,226,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, iy, s * 0.85, 0, Math.PI * 2); ctx.fill(); }
+  if (it.tipo === 'medalha') conqDesenhaMedalha(cx, iy, s * 1.1, it.p, feita);
+  else if (it.secreto) { ctx.save(); ctx.globalAlpha *= 0.5; ctx.fillStyle = '#6a5a44'; ctx.beginPath(); ctx.arc(cx, iy, s * 0.46, 0, Math.PI * 2); ctx.fill(); ctx.restore(); uiTxt('?', cx, iy + 2, s * 0.5, '#E8DCC0', '#2a1a10', FONTE_NUM, 4); }
+  else if (it.s) conqDesenhaSelo(cx, iy, s * 0.92, it.s, feita);
+  if (feita) salaBrilho(cx, iy, s, it.cid, 9);
+  let y = iy + s / 2 + 22;
+  // nome
+  let fs = Math.min(G.w * 0.075, 26); ctx.font = fs + 'px ' + FONTE_TXT;
+  const nw = ctx.measureText(tr(it.nome)).width; if (nw > G.w - mx * 2) fs *= (G.w - mx * 2) / nw;
+  uiTxt(it.nome, cx, y, fs, '#4a2208', '#F4E6BC', FONTE_TXT, 3);
+  y += fs * 0.6 + 12;
+  // grupo (Desafios / Capítulo 1)
+  if (it.grupo) { uiTxt(it.grupo, cx, y, 14, '#7a5a30', '#F4E6BC', FONTE_TXT, 2); y += 16; }
+  // situação: conquistada em / ainda não
+  const data = feita ? salaDetData(it.cid) : null;
+  const sit = feita ? (data ? tr('Conquistada em') + ' ' + data : tr('Conquistada')) : tr('Ainda não conquistada');
+  ctx.font = 'italic 15px ' + FONTE_LIVRO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = feita ? '#8a1c14' : '#6a5440'; ctx.fillText(sit, cx, y + 4);
+  y += 22;
+  ctx.strokeStyle = 'rgba(90,55,20,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(G.x + G.w * 0.22, y); ctx.lineTo(G.x + G.w * 0.78, y); ctx.stroke();
+  y += 18;
+  // requisito
+  uiTxt(it.secreto ? 'Pista' : 'Como conseguir', cx, y, 16, '#6a1a0e', '#F4E6BC', FONTE_TXT, 2);
+  y += 16;
+  const progH = it.prog ? 44 : 0, areaH = G.y + G.h - 22 - progH - y;
+  let df = 17, linhas, lh;
+  for (let n = 0; n < 8; n++) {
+    ctx.font = (it.secreto ? 'italic ' : '') + df + 'px ' + FONTE_LIVRO; linhas = livroLinhas(it.desc, G.w - mx * 2); lh = df * 1.25;
+    if (linhas.length * lh <= areaH) break; df *= 0.92;
+  }
+  ctx.fillStyle = '#3a2410'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  linhas.forEach((l, n) => ctx.fillText(l, cx, y + n * lh));
+  // progresso
+  if (it.prog) {
+    const by = G.y + G.h - 22 - progH + 10, bw = G.w * 0.62, bh = 14;
+    salaBarra(cx - bw / 2, by, bw, bh, it.prog[0], it.prog[1]);
+    uiTxt(it.prog[0] + ' / ' + it.prog[1], cx, by + bh + 14, 16, '#4a2a10', '#F4E6BC', FONTE_NUM, 3);
+  }
+  if (feita && okc(SALA_IMGS['sala-carimbo'])) salaCarimbo(G.x + G.w - 52, iy + 6, Math.min(84, s * 0.8));
+  uiBotaoFechar(G.fechar.x, G.fechar.y, G.fechar.r);
+  ctx.restore();
+}
 // controles (game.js): aperta, arrasta e solta. Toque sem arrastar = tocar.
-function conqAperta(x, y) { salaToque = { x0: x, y0: y, r0: salaRola, ult: y, t: performance.now(), moveu: false }; salaVel = 0; }
+function conqAperta(x, y) {
+  const G = salaGeom(), F = G.faixaAbas;
+  const abas = !salaDet && y >= F.y - 4 && y <= F.y + F.h + 4;
+  salaToque = { x0: x, y0: y, r0: salaRola, a0: salaAbaRola, abas: abas, ult: y, t: performance.now(), moveu: false }; salaVel = 0;
+}
 function conqArrasta(x, y) {
-  if (!salaToque) return;
+  if (!salaToque || salaDet) return;
+  if (salaToque.abas) {   // desliza a fileira de abas
+    if (Math.abs(x - salaToque.x0) > 8) salaToque.moveu = true;
+    if (salaToque.moveu) { salaAbaAlvo = null; salaAbaRola = Math.max(0, Math.min(salaAbaMax, salaToque.a0 - (x - salaToque.x0))); }
+    return;
+  }
   if (Math.abs(y - salaToque.y0) > 8) salaToque.moveu = true;
   if (!salaToque.moveu) return;
   let r = salaToque.r0 - (y - salaToque.y0);
@@ -1030,43 +1323,60 @@ function conqSolta(x, y) {
   conqTelaTap(T.x0, T.y0);
 }
 function conqTelaTap(x, y) {
+  if (salaDet) {   // janela aberta: fechar (X ou fora dela)
+    const D = salaDetGeom();
+    if (Math.hypot(x - D.fechar.x, y - D.fechar.y) < D.fechar.r + 14 || !inRect(x, y, D)) { if (salaDet.it.cid) salaNovoT[salaDet.it.cid] = -9; salaMarcaVistas(); salaDet = null; sfx('toque'); }
+    return true;
+  }
   const G = salaGeom(), L = G.lista;
-  if (Math.hypot(x - G.fechar.x, y - G.fechar.y) < G.fechar.r + 14) { trocaTela('menu', 'fade'); sfx('toque'); return true; }
-  for (const a of G.abas) if (inRect(x, y, a)) { if (salaAba !== a.id) { salaAba = a.id; salaRola = 0; salaVel = 0; sfx('folha'); } return true; }
+  if (Math.hypot(x - G.fechar.x, y - G.fechar.y) < G.fechar.r + 14) { salaMarcaVistas(); salaAbaCentra = true; trocaTela('menu', 'fade'); sfx('toque'); return true; }
+  const F = G.faixaAbas;
+  if (y >= F.y - 4 && y <= F.y + F.h + 4) {
+    for (const a of G.abas) if (x >= Math.max(a.x, F.x) && x <= Math.min(a.x + a.w, F.x + F.w) && x >= a.x && x <= a.x + a.w) {
+      if (salaAba !== a.id) { salaMarcaVistas(); salaAba = a.id; salaRola = 0; salaVel = 0; sfx('folha'); }
+      salaAbaAlvo = Math.max(0, Math.min(salaAbaMax, a.x0 + a.w / 2 - F.w / 2));
+      return true;
+    }
+    return true;
+  }
   for (const it of salaEstanteRects(G)) {
     if (!inRect(x, y, it)) continue;
-    if (it.qual === 'livro') { trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); }
+    salaMarcaVistas();
+    if (it.qual === 'livro') { if (typeof livroAbreCap === 'function') livroAbreCap(); trocaTela('livro', 'fade', null, { dur: 0.35, mudo: true }); sfx('livroAbre'); }
     else if (typeof diarioAbre === 'function') { trocaTela('diario', 'fade', diarioAbre, { dur: 0.35, mudo: true }); sfx('livroAbre'); }
     return true;
   }
+  if (y >= L.y && y <= L.y + L.h) {   // tocar numa conquista: janela de detalhes
+    for (const it of salaItensVistos) if ((it.tipo === 'medalha' || it.tipo === 'selo') && it.y !== undefined && y >= it.y && y <= it.y + it.h && x >= L.x && x <= L.x + L.w) { salaDetAbre(it); return true; }
+  }
   return false;
 }
-window.addEventListener('wheel', e => { if (typeof state !== 'undefined' && state === 'conquistas' && !transOcupada()) { salaRola = Math.max(0, Math.min(salaMax, salaRola + e.deltaY)); salaVel = 0; } }, { passive: true });
+window.addEventListener('wheel', e => { if (typeof state !== 'undefined' && state === 'conquistas' && !transOcupada() && !salaDet) { salaRola = Math.max(0, Math.min(salaMax, salaRola + e.deltaY)); salaVel = 0; } }, { passive: true });
 
 // traduções da Sala de Troféus
 const SALA_TR = {
-  en: { 'Façanhas': 'Feats', 'Capítulo 2': 'Chapter 2', 'Conquistado': 'Achieved', 'Grumete': 'Cabin Boy', 'Marujo': 'Sailor', 'Contramestre': 'Boatswain', 'Imediato': 'First Mate', 'Senhor dos Mares': 'Lord of the Seas',
-    'Faça 100 pontos numa partida.': 'Score 100 points in one game.', 'Faça 250 pontos numa partida.': 'Score 250 points in one game.', 'Faça 500 pontos numa partida.': 'Score 500 points in one game.', 'Faça 750 pontos numa partida.': 'Score 750 points in one game.', 'Faça 1000 pontos numa partida.': 'Score 1000 points in one game.',
+  en: { 'Desafios': 'Challenges', 'Capítulo 1': 'Chapter 1', 'Capítulo 3': 'Chapter 3', 'Capítulo 4': 'Chapter 4', 'Capítulo 5': 'Chapter 5', 'Futuros capítulos': 'Future chapters', 'Outras lendas aguardam além do horizonte.': 'Other legends await beyond the horizon.', 'Esta parte da lenda ainda não foi revelada.': 'This part of the legend has not yet been revealed.', 'Bestiário dos Mares': 'Bestiary of the Seas', 'Diário de Bordo': 'Logbook', 'Chefes derrotados': 'Bosses defeated', 'Páginas escritas': 'Pages written', 'Conquistada em': 'Achieved on', 'Conquistada': 'Achieved', 'Ainda não conquistada': 'Not achieved yet', 'Como conseguir': 'How to earn it', 'Pista': 'Clue', 'Novo!': 'New!', 'Infinito': 'Endless', 'Modos Infinito e Difícil': 'Endless and Hard Modes', 'As Ilhas Amaldiçoadas': 'The Cursed Islands', 'O Mar dos Deuses': 'The Sea of the Gods', 'Façanhas': 'Feats', 'Capítulo 2': 'Chapter 2', 'Conquistado': 'Achieved', 'Grumete': 'Cabin Boy', 'Marujo': 'Sailor', 'Contramestre': 'Boatswain', 'Imediato': 'First Mate', 'Senhor dos Mares': 'Lord of the Seas',
+    'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Score 100 points in one Endless or Hard game.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Score 250 points in one Endless or Hard game.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Score 500 points in one Endless or Hard game.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Score 750 points in one Endless or Hard game.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Score 1000 points in one Endless or Hard game.',
     'Algo brilha na areia de uma das praias.': 'Something glints in the sand of one of the beaches.', 'Alguém observa o mar de longe. Fique atento.': 'Someone watches the sea from afar. Stay alert.',
     'A lenda de cada chefe que você derrotou.': 'The legend of every boss you have defeated.', 'As anotações do Jasper sobre cada ilha.': 'Jasper\'s notes on every island.',
     'O Mar dos Deuses': 'The Sea of the Gods', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'The seals of this journey are yet to come. A new legend awaits beyond the horizon.' },
-  es: { 'Façanhas': 'Hazañas', 'Capítulo 2': 'Capítulo 2', 'Conquistado': 'Conseguido', 'Grumete': 'Grumete', 'Marujo': 'Marinero', 'Contramestre': 'Contramaestre', 'Imediato': 'Primer Oficial', 'Senhor dos Mares': 'Señor de los Mares',
-    'Faça 100 pontos numa partida.': 'Consigue 100 puntos en una partida.', 'Faça 250 pontos numa partida.': 'Consigue 250 puntos en una partida.', 'Faça 500 pontos numa partida.': 'Consigue 500 puntos en una partida.', 'Faça 750 pontos numa partida.': 'Consigue 750 puntos en una partida.', 'Faça 1000 pontos numa partida.': 'Consigue 1000 puntos en una partida.',
+  es: { 'Desafios': 'Desafíos', 'Capítulo 1': 'Capítulo 1', 'Capítulo 3': 'Capítulo 3', 'Capítulo 4': 'Capítulo 4', 'Capítulo 5': 'Capítulo 5', 'Futuros capítulos': 'Futuros capítulos', 'Outras lendas aguardam além do horizonte.': 'Otras leyendas aguardan más allá del horizonte.', 'Esta parte da lenda ainda não foi revelada.': 'Esta parte de la leyenda aún no ha sido revelada.', 'Bestiário dos Mares': 'Bestiario de los Mares', 'Diário de Bordo': 'Diario de a Bordo', 'Chefes derrotados': 'Jefes derrotados', 'Páginas escritas': 'Páginas escritas', 'Conquistada em': 'Conseguida el', 'Conquistada': 'Conseguida', 'Ainda não conquistada': 'Aún no conseguida', 'Como conseguir': 'Cómo conseguirla', 'Pista': 'Pista', 'Novo!': '¡Nuevo!', 'Infinito': 'Infinito', 'Modos Infinito e Difícil': 'Modos Infinito y Difícil', 'As Ilhas Amaldiçoadas': 'Las Islas Malditas', 'O Mar dos Deuses': 'El Mar de los Dioses', 'Façanhas': 'Hazañas', 'Capítulo 2': 'Capítulo 2', 'Conquistado': 'Conseguido', 'Grumete': 'Grumete', 'Marujo': 'Marinero', 'Contramestre': 'Contramaestre', 'Imediato': 'Primer Oficial', 'Senhor dos Mares': 'Señor de los Mares',
+    'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Consigue 100 puntos en una partida del Infinito o del Difícil.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Consigue 250 puntos en una partida del Infinito o del Difícil.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Consigue 500 puntos en una partida del Infinito o del Difícil.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Consigue 750 puntos en una partida del Infinito o del Difícil.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Consigue 1000 puntos en una partida del Infinito o del Difícil.',
     'Algo brilha na areia de uma das praias.': 'Algo brilla en la arena de una de las playas.', 'Alguém observa o mar de longe. Fique atento.': 'Alguien observa el mar desde lejos. Mantente atento.',
     'A lenda de cada chefe que você derrotou.': 'La leyenda de cada jefe que has derrotado.', 'As anotações do Jasper sobre cada ilha.': 'Las notas de Jasper sobre cada isla.',
     'O Mar dos Deuses': 'El Mar de los Dioses', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'Los sellos de esta travesía aún están por llegar. Una nueva leyenda aguarda más allá del horizonte.' },
-  it: { 'Façanhas': 'Imprese', 'Capítulo 2': 'Capitolo 2', 'Conquistado': 'Ottenuto', 'Grumete': 'Mozzo', 'Marujo': 'Marinaio', 'Contramestre': 'Nostromo', 'Imediato': 'Primo Ufficiale', 'Senhor dos Mares': 'Signore dei Mari',
-    'Faça 100 pontos numa partida.': 'Fai 100 punti in una partita.', 'Faça 250 pontos numa partida.': 'Fai 250 punti in una partita.', 'Faça 500 pontos numa partida.': 'Fai 500 punti in una partita.', 'Faça 750 pontos numa partida.': 'Fai 750 punti in una partita.', 'Faça 1000 pontos numa partida.': 'Fai 1000 punti in una partita.',
+  it: { 'Desafios': 'Sfide', 'Capítulo 1': 'Capitolo 1', 'Capítulo 3': 'Capitolo 3', 'Capítulo 4': 'Capitolo 4', 'Capítulo 5': 'Capitolo 5', 'Futuros capítulos': 'Capitoli futuri', 'Outras lendas aguardam além do horizonte.': 'Altre leggende attendono oltre l\'orizzonte.', 'Esta parte da lenda ainda não foi revelada.': 'Questa parte della leggenda non è ancora stata rivelata.', 'Bestiário dos Mares': 'Bestiario dei Mari', 'Diário de Bordo': 'Diario di Bordo', 'Chefes derrotados': 'Boss sconfitti', 'Páginas escritas': 'Pagine scritte', 'Conquistada em': 'Ottenuta il', 'Conquistada': 'Ottenuta', 'Ainda não conquistada': 'Non ancora ottenuta', 'Como conseguir': 'Come ottenerla', 'Pista': 'Indizio', 'Novo!': 'Nuovo!', 'Infinito': 'Infinito', 'Modos Infinito e Difícil': 'Modalità Infinito e Difficile', 'As Ilhas Amaldiçoadas': 'Le Isole Maledette', 'O Mar dos Deuses': 'Il Mare degli Dei', 'Façanhas': 'Imprese', 'Capítulo 2': 'Capitolo 2', 'Conquistado': 'Ottenuto', 'Grumete': 'Mozzo', 'Marujo': 'Marinaio', 'Contramestre': 'Nostromo', 'Imediato': 'Primo Ufficiale', 'Senhor dos Mares': 'Signore dei Mari',
+    'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Fai 100 punti in una partita dell\'Infinito o del Difficile.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Fai 250 punti in una partita dell\'Infinito o del Difficile.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Fai 500 punti in una partita dell\'Infinito o del Difficile.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Fai 750 punti in una partita dell\'Infinito o del Difficile.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Fai 1000 punti in una partita dell\'Infinito o del Difficile.',
     'Algo brilha na areia de uma das praias.': 'Qualcosa luccica nella sabbia di una delle spiagge.', 'Alguém observa o mar de longe. Fique atento.': 'Qualcuno osserva il mare da lontano. Resta all\'erta.',
     'A lenda de cada chefe que você derrotou.': 'La leggenda di ogni boss che hai sconfitto.', 'As anotações do Jasper sobre cada ilha.': 'Gli appunti di Jasper su ogni isola.',
     'O Mar dos Deuses': 'Il Mare degli Dei', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'I sigilli di questo viaggio devono ancora arrivare. Una nuova leggenda attende oltre l\'orizzonte.' },
-  fr: { 'Façanhas': 'Exploits', 'Capítulo 2': 'Chapitre 2', 'Conquistado': 'Obtenu', 'Grumete': 'Mousse', 'Marujo': 'Matelot', 'Contramestre': 'Maître d\'équipage', 'Imediato': 'Second', 'Senhor dos Mares': 'Seigneur des Mers',
-    'Faça 100 pontos numa partida.': 'Marquez 100 points en une partie.', 'Faça 250 pontos numa partida.': 'Marquez 250 points en une partie.', 'Faça 500 pontos numa partida.': 'Marquez 500 points en une partie.', 'Faça 750 pontos numa partida.': 'Marquez 750 points en une partie.', 'Faça 1000 pontos numa partida.': 'Marquez 1000 points en une partie.',
+  fr: { 'Desafios': 'Défis', 'Capítulo 1': 'Chapitre 1', 'Capítulo 3': 'Chapitre 3', 'Capítulo 4': 'Chapitre 4', 'Capítulo 5': 'Chapitre 5', 'Futuros capítulos': 'Chapitres à venir', 'Outras lendas aguardam além do horizonte.': 'D\'autres légendes attendent au-delà de l\'horizon.', 'Esta parte da lenda ainda não foi revelada.': 'Cette partie de la légende n\'a pas encore été révélée.', 'Bestiário dos Mares': 'Bestiaire des Mers', 'Diário de Bordo': 'Journal de Bord', 'Chefes derrotados': 'Boss vaincus', 'Páginas escritas': 'Pages écrites', 'Conquistada em': 'Obtenu le', 'Conquistada': 'Obtenu', 'Ainda não conquistada': 'Pas encore obtenu', 'Como conseguir': 'Comment l\'obtenir', 'Pista': 'Indice', 'Novo!': 'Nouveau !', 'Infinito': 'Infini', 'Modos Infinito e Difícil': 'Modes Infini et Difficile', 'As Ilhas Amaldiçoadas': 'Les Îles Maudites', 'O Mar dos Deuses': 'La Mer des Dieux', 'Façanhas': 'Exploits', 'Capítulo 2': 'Chapitre 2', 'Conquistado': 'Obtenu', 'Grumete': 'Mousse', 'Marujo': 'Matelot', 'Contramestre': 'Maître d\'équipage', 'Imediato': 'Second', 'Senhor dos Mares': 'Seigneur des Mers',
+    'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Marquez 100 points en une partie Infini ou Difficile.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Marquez 250 points en une partie Infini ou Difficile.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Marquez 500 points en une partie Infini ou Difficile.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Marquez 750 points en une partie Infini ou Difficile.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Marquez 1000 points en une partie Infini ou Difficile.',
     'Algo brilha na areia de uma das praias.': 'Quelque chose brille dans le sable d\'une des plages.', 'Alguém observa o mar de longe. Fique atento.': 'Quelqu\'un observe la mer de loin. Restez attentif.',
     'A lenda de cada chefe que você derrotou.': 'La légende de chaque boss que vous avez vaincu.', 'As anotações do Jasper sobre cada ilha.': 'Les notes de Jasper sur chaque île.',
     'O Mar dos Deuses': 'La Mer des Dieux', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'Les sceaux de ce voyage restent à venir. Une nouvelle légende attend au-delà de l\'horizon.' },
-  ja: { 'Façanhas': '偉業', 'Capítulo 2': '第2章', 'Conquistado': '達成', 'Grumete': '見習い水夫', 'Marujo': '水夫', 'Contramestre': '甲板長', 'Imediato': '一等航海士', 'Senhor dos Mares': '七つの海の覇者',
-    'Faça 100 pontos numa partida.': '1回のプレイで100点を取る。', 'Faça 250 pontos numa partida.': '1回のプレイで250点を取る。', 'Faça 500 pontos numa partida.': '1回のプレイで500点を取る。', 'Faça 750 pontos numa partida.': '1回のプレイで750点を取る。', 'Faça 1000 pontos numa partida.': '1回のプレイで1000点を取る。',
+  ja: { 'Desafios': 'チャレンジ', 'Capítulo 1': '第1章', 'Capítulo 3': '第3章', 'Capítulo 4': '第4章', 'Capítulo 5': '第5章', 'Futuros capítulos': 'これからの章', 'Outras lendas aguardam além do horizonte.': 'ほかの伝説が、水平線の彼方で待っている。', 'Esta parte da lenda ainda não foi revelada.': 'この伝説の続きは、まだ明かされていない。', 'Bestiário dos Mares': '海の怪物図鑑', 'Diário de Bordo': '航海日誌', 'Chefes derrotados': '倒したボス', 'Páginas escritas': '書かれたページ', 'Conquistada em': '達成日：', 'Conquistada': '達成', 'Ainda não conquistada': '未達成', 'Como conseguir': '達成条件', 'Pista': '手がかり', 'Novo!': 'NEW!', 'Infinito': 'エンドレス', 'Modos Infinito e Difícil': 'エンドレス・ハードモード', 'As Ilhas Amaldiçoadas': '呪われた島々', 'O Mar dos Deuses': '神々の海', 'Façanhas': '偉業', 'Capítulo 2': '第2章', 'Conquistado': '達成', 'Grumete': '見習い水夫', 'Marujo': '水夫', 'Contramestre': '甲板長', 'Imediato': '一等航海士', 'Senhor dos Mares': '七つの海の覇者',
+    'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで100点を取る。', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで250点を取る。', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで500点を取る。', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで750点を取る。', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで1000点を取る。',
     'Algo brilha na areia de uma das praias.': 'どこかの浜辺の砂の中で、何かが光っている。', 'Alguém observa o mar de longe. Fique atento.': '誰かが遠くから海を見ている。目をこらせ。',
     'A lenda de cada chefe que você derrotou.': '倒したボスたちの伝説。', 'As anotações do Jasper sobre cada ilha.': '島ごとのジャスパーの記録。',
     'O Mar dos Deuses': '神々の海', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'この旅の印章はまだ先にある。新たな伝説が、水平線の彼方で待っている。' },

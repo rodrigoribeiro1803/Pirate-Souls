@@ -33,12 +33,19 @@ const DIARIO_MAPA_NOTA = "Agora começa de verdade.";
 let diarioPag = 0, diarioVira = null, diarioUlt = 0, diarioArrasto = null;
 const DIARIO_VIRA_T = 0.75;
 const diarioFotos = {};
-function diarioPaginas() {   // páginas duplas: capa, 10 ilhas e (depois do Kraken) o Mapa dos Deuses
-    const p = [{ tipo: 'capa' }];
-    for (let k = 0; k < ILHAS_CAP1.length; k++) p.push({ tipo: 'ilha', k: k });
-    if (ilhaVencidaCap1(ILHAS_CAP1.length - 1)) p.push({ tipo: 'mapa' });
+function diarioPaginas() {   // páginas duplas por capítulo: capa (rota), 10 ilhas; no Cap. 1, depois do Kraken, o Mapa dos Deuses
+    const p = [{ tipo: 'capa', cap: 0 }];
+    for (let k = 0; k < ILHAS_CAP1.length; k++) p.push({ tipo: 'ilha', cap: 0, k: k });
+    if (ilhaVencidaCap1(ILHAS_CAP1.length - 1)) p.push({ tipo: 'mapa', cap: 0 });
+    if (typeof CAPITULOS !== 'undefined') for (let c = 1; c < CAPITULOS.length; c++) {
+        if (typeof salaCapAberto === 'function' && !salaCapAberto(c)) continue;
+        p.push({ tipo: 'capa', cap: c });
+        for (let k = 0; k < CAPITULOS[c].ilhas.length; k++) p.push({ tipo: 'ilha', cap: c, k: k });
+    }
     return p;
 }
+function diarioIlhas(cap) { return typeof CAPITULOS !== 'undefined' && CAPITULOS[cap] ? CAPITULOS[cap].ilhas : ILHAS_CAP1; }
+function diarioVenc(cap, k) { const l = diarioIlhas(cap); return !!l[k] && ilhasVencidas().includes(l[k].chefe); }
 function diarioAbre() {
     diarioVira = null; diarioUlt = 0;
     const v = ILHAS_CAP1.reduce((n, il, k) => n + (ilhaVencidaCap1(k) ? 1 : 0), 0);
@@ -123,8 +130,15 @@ function diarioPagEsq(i, G) {
     diarioPapel(R, G, false);
     if (!P) return;
     const cx = R.x + R.w / 2;
+    if (P.tipo === 'capa' && P.cap > 0) {   // abertura de um capítulo novo
+        diarioTitulo('Capítulo ' + (P.cap + 1), cx, R.y + R.h * 0.1, R.w * 0.86, Math.min(R.w * 0.1, 20));
+        diarioTitulo(CAPITULOS[P.cap].titulo, cx, R.y + R.h * 0.18, R.w * 0.86, Math.min(R.w * 0.12, 24));
+        const r = Math.min(R.w * 0.36, R.h * 0.2);
+        histDisco(cx, R.y + R.h * 0.55, r, () => true, -1);
+        return;
+    }
     if (P.tipo === 'capa') {
-        diarioTitulo('Diário do Jasper', cx, R.y + R.h * 0.1, R.w * 0.86, Math.min(R.w * 0.13, 26));
+        diarioTitulo('Diário de Bordo', cx, R.y + R.h * 0.1, R.w * 0.86, Math.min(R.w * 0.13, 26));
         const h = diarioTexto('Propriedade de Jasper. Se encontrar este diário, devolva.', R.x + R.w * 0.1, R.y + R.h * 0.17, R.w * 0.8, R.h * 0.2, 14, '#1f3a6a', 'italic ', 'center');
         diarioTexto('Recompensa: um aperto de mão.', R.x + R.w * 0.1, R.y + R.h * 0.19 + h, R.w * 0.8, R.h * 0.12, 13, '#1f3a6a', 'italic ', 'center');
         const r = Math.min(R.w * 0.36, R.h * 0.2);
@@ -136,7 +150,7 @@ function diarioPagEsq(i, G) {
         mapaDeusesDesenha(R.x + 8, R.y + R.h * 0.15, R.w - 16, R.h * 0.78, 0.5);
         return;
     }
-    const k = P.k, chefe = ILHAS_CAP1[k].chefe, venc = ilhaVencidaCap1(k), Hd = HIST_ILHAS[chefe] || {};
+    const k = P.k, chefe = diarioIlhas(P.cap)[k].chefe, venc = diarioVenc(P.cap, k), Hd = HIST_ILHAS[chefe] || {};
     // foto colada (arte de chegada da ilha)
     const fw = R.w * 0.82, fh = Math.min(R.h * 0.34, fw * 1.05), fy = R.y + R.h * 0.05;
     ctx.save(); ctx.translate(cx, fy + fh / 2); ctx.rotate(k % 2 ? 0.04 : -0.035);
@@ -159,7 +173,7 @@ function diarioPagEsq(i, G) {
     let y = fy + fh + 22;
     diarioTitulo(venc ? Hd.lugar : '???', cx, y, R.w * 0.88, Math.min(R.w * 0.1, 19));
     y += 22;
-    if (venc) estrelasFila(cx, y, 8, ilhasEstrelas()[ILHAS_CAP1[k].chefe] || 0);
+    if (venc) estrelasFila(cx, y, 8, ilhasEstrelas()[chefe] || 0);
     y += 18;
     // anotação do Jasper (tinta azul) com uma setinha apontando para a foto
     if (venc && DIARIO_NOTAS[chefe]) {
@@ -170,7 +184,8 @@ function diarioPagEsq(i, G) {
         ctx.restore();
         diarioTexto(DIARIO_NOTAS[chefe], R.x + R.w * 0.2, y, R.w * 0.74, R.h * 0.2, 14, '#1f3a6a', 'italic ', 'left');
     }
-    // o fragmento achado, desenhado a lápis
+    // o fragmento achado, desenhado a lápis (só o Cap. 1 tem fragmentos)
+    if (P.cap > 0) return;
     const gy = R.y + R.h * 0.84, gr = Math.min(R.w * 0.18, 34);
     ctx.save(); ctx.strokeStyle = 'rgba(90,55,20,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.arc(cx, gy, gr, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -184,13 +199,14 @@ function diarioPagDir(i, G) {
     diarioPapel(R, G, true);
     if (!P) return;
     const tx = R.x + 22, tw = R.w - 30;
-    if (P.tipo === 'capa') {   // o lema e a rota das 10 ilhas
+    if (P.tipo === 'capa') {   // o lema e a rota das 10 ilhas do capítulo
+        const IL = diarioIlhas(P.cap);
         diarioTexto('Grandes tesouros exigem grandes sacrifícios!', tx, R.y + R.h * 0.05, tw, R.h * 0.12, 15, '#1f3a6a', 'italic ', 'center');
         diarioTitulo('Rota', R.x + R.w / 2 + 4, R.y + R.h * 0.22, tw, 20);
         const y0 = R.y + R.h * 0.28, lh = Math.min(R.h * 0.066, 30);
-        for (let k = 0; k < ILHAS_CAP1.length; k++) {
-            const y = y0 + k * lh, venc = ilhaVencidaCap1(k), aberta = ILHAS_TESTE || k === 0 || ilhaVencidaCap1(k - 1);
-            const nome = aberta ? (HIST_ILHAS[ILHAS_CAP1[k].chefe] || {}).lugar || '' : '???';
+        for (let k = 0; k < IL.length; k++) {
+            const y = y0 + k * lh, venc = diarioVenc(P.cap, k), aberta = ILHAS_TESTE || k === 0 || diarioVenc(P.cap, k - 1);
+            const nome = aberta ? (HIST_ILHAS[IL[k].chefe] || {}).lugar || '' : '???';
             uiTxt(String(k + 1), tx + 6, y + lh / 2, 12, venc ? '#7a1c14' : 'rgba(90,55,20,0.6)', '#FAF0D4', FONTE_NUM, 2);
             ctx.save(); let fs = 12.5; ctx.font = fs + 'px ' + FONTE_LIVRO;
             const nt = typeof tr === 'function' ? tr(nome) : nome, mw = tw - 46, w0 = ctx.measureText(nt).width;
@@ -211,7 +227,7 @@ function diarioPagDir(i, G) {
         diarioBilhete(DIARIO_MAPA_NOTA, R.x + R.w * 0.12, R.y + Math.max(R.h * 0.68, 26 + h), R.w * 0.76, R.h * 0.16, -0.04);
         return;
     }
-    const k = P.k, chefe = ILHAS_CAP1[k].chefe, venc = ilhaVencidaCap1(k), Hd = HIST_ILHAS[chefe] || {};
+    const k = P.k, chefe = diarioIlhas(P.cap)[k].chefe, venc = diarioVenc(P.cap, k), Hd = HIST_ILHAS[chefe] || {};
     if (!venc) {
         diarioTexto('Esta página ainda está em branco.', tx, R.y + R.h * 0.42, tw, R.h * 0.2, 15, 'rgba(90,55,20,0.6)', 'italic ', 'center');
         return;
@@ -250,7 +266,9 @@ function diarioDesenha() {
     if (!diarioVira) { ctx.fillStyle = 'rgba(20,10,4,0.6)'; ctx.fillRect(G.gx - 1.5, G.S.y, 3, G.S.h); }
     // fitinha marcadora vermelha saindo de baixo
     ctx.fillStyle = '#9a1e12'; ctx.beginPath(); ctx.moveTo(G.gx + 18, B.y + B.h - 4); ctx.lineTo(G.gx + 30, B.y + B.h - 4); ctx.lineTo(G.gx + 30, B.y + B.h + 22); ctx.lineTo(G.gx + 24, B.y + B.h + 16); ctx.lineTo(G.gx + 18, B.y + B.h + 22); ctx.closePath(); ctx.fill();
-    const alvo = diarioVira ? diarioVira.para : diarioPag;
+    const alvo = diarioVira ? diarioVira.para : diarioPag, Pa = pags[alvo] || pags[0];
+    const doCap = pags.filter(q => q.cap === Pa.cap);
+    if (typeof livroCapChipsDesenha === 'function') livroCapChipsDesenha(G, Pa.cap);
     for (const [b, dir, ativo] of [[G.prev, -1, alvo > 0], [G.next, 1, alvo < pags.length - 1]]) {
         ctx.save(); if (!ativo) ctx.globalAlpha = 0.35;
         uiRedondo(b.x, b.y, b.r);
@@ -259,7 +277,7 @@ function diarioDesenha() {
         ctx.stroke(); ctx.fill();
         ctx.restore();
     }
-    uiTxt((alvo + 1) + ' / ' + pags.length, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
+    uiTxt((doCap.indexOf(Pa) + 1) + ' / ' + doCap.length, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
     uiBotaoFechar(G.close.x, G.close.y, G.close.r);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
@@ -275,6 +293,7 @@ function diarioTap(x, y) {
     if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { trocaTela('conquistas', 'fade'); sfx('toque'); return; }
     if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { diarioVirar(-1); return; }
     if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { diarioVirar(1); return; }
+    if (typeof livroCapTap === 'function' && livroCapTap(G, x, y, c => { const i = diarioPaginas().findIndex(q => q.cap === c); if (i >= 0 && i !== diarioPag && !diarioVira) { diarioVira = { de: diarioPag, para: i, t: 0 }; sfx('folha'); } })) return;
     if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { trocaTela('conquistas', 'fade'); sfx('toque'); }
 }
 window.addEventListener('pointerdown', e => { if (typeof state !== 'undefined' && state === 'diario') diarioArrasto = { x: e.clientX, y: e.clientY }; });
