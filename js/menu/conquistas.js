@@ -713,14 +713,15 @@ conqJornadaCheck(false);
 
 // ======================================================
 //  SALA DE TROFÉUS (v1.1.65, pedido dele: página melhor para as conquistas)
-//  Tela cheia: placa com o total e barra, abas (Façanhas / Capítulo 1 / Capítulo 2) e uma lista
-//  que rola com o dedo. Cada conquista é uma faixa com o selo/medalha, o nome, o que fazer e o progresso.
+//  Tela cheia: placa com o total, abas (Desafios / Capítulo 1 / ...) e UM quadro de pergaminho com os selos em grade
+//  (v1.1.89, pedido dele: a pilha de faixas estava bagunçada). No quadro só o selo e o nome; o que fazer, a data e o
+//  carimbo ficam na janela que abre ao tocar. Se não couber, a grade rola com o dedo.
 //  Artes próprias (se existirem; senão desenho provisório): assets/images/conquistas/
-//    sala-fundo.jpg (cabine), sala-faixa.png (faixa de pergaminho), sala-aba.png (aba),
-//    sala-placa.png (placa do título), sala-carimbo.png ("Conquistado"), sala-detalhe.png (janela de uma conquista).
+//    sala-fundo.jpg (cabine), sala-aba.png (aba),
+//    sala-placa.png (placa do título), sala-carimbo.png ("Conquistado"), sala-detalhe.png (quadro dos selos e janela de uma conquista).
 // ======================================================
 const SALA_IMGS = {};
-for (const n of ['sala-fundo.jpg', 'sala-faixa.png', 'sala-aba.png', 'sala-placa.png', 'sala-carimbo.png', 'sala-estante.png', 'sala-detalhe.png']) {
+for (const n of ['sala-fundo.jpg', 'sala-aba.png', 'sala-placa.png', 'sala-carimbo.png', 'sala-estante.png', 'sala-detalhe.png']) {
   SALA_IMGS[n.split('.')[0]] = new Image(); SALA_IMGS[n.split('.')[0]].src = 'assets/images/conquistas/' + n;
 }
 // medalhas de pontos: nome e descrição de cada uma
@@ -759,27 +760,37 @@ function salaRecorde() {
   return Math.max(a, b);
 }
 function salaGeom() {
-  const rw = Math.min(W * 0.92, 470), cx = W / 2;
+  const deitado = W > H * 1.2 && H < 560;   // celular deitado: placa e livros à esquerda, quadro à direita
   const topo = Math.max(12, Math.min(H * 0.03, 26));
-  const pim = SALA_IMGS['sala-placa'];
-  const ph = okc(pim) ? Math.min(H * 0.17, rw * pim.naturalHeight / pim.naturalWidth) : Math.min(H * 0.15, 130);   // placa do título (arte: na proporção dela)
-  const abaY = topo + ph + 8, abaH = Math.min(46, Math.max(38, H * 0.055));
-  const bibH = Math.max(124, Math.min(H * 0.2, 172));   // estante dos dois livros, embaixo (maior: são peças importantes)
-  const lista = { x: cx - rw / 2, y: abaY + abaH + 10, w: rw, h: H - (abaY + abaH + 10) - bibH - 14 };
-  const est = { x: cx - rw / 2, y: H - bibH - 8, w: rw, h: bibH };
-  const rh = Math.max(96, Math.min(118, W * 0.28));
-  // abas: largura mínima ~ 2,7 abas por tela; nome comprido ganha aba mais larga
-  const fs = Math.min(abaH * 0.42, 18); ctx.font = fs + 'px ' + FONTE_TXT;
-  let ax = 0; const abas = [];
-  for (const a of SALA_ABAS) {
-    const tranc = salaAbaTrancada(a), tw = ctx.measureText(tr(a.nome)).width;
-    const w = Math.max(rw / 2.7, tw / 0.72 + (tranc ? 26 : 0));
-    abas.push({ id: a.id, nome: a.nome, cap: a.cap, tranc: tranc, x0: ax, x: cx - rw / 2 + ax - salaAbaRola, y: abaY, w: w, h: abaH });
-    ax += w;
+  const pim = SALA_IMGS['sala-placa'], prop = okc(pim) ? pim.naturalHeight / pim.naturalWidth : 0.26;
+  let rw, cx, placa, abaY, est, base;
+  if (deitado) {
+    const tot = Math.min(W - 24, 900), x0 = (W - tot) / 2, ew = tot * 0.34;
+    rw = tot - ew - 16; cx = x0 + ew + 16 + rw / 2;
+    placa = { x: x0, y: topo, w: ew, h: ew * prop };
+    est = { x: x0, y: topo + placa.h + 12, w: ew, h: H - topo - placa.h - 24, empilha: true };
+    abaY = topo; base = H - 10;
+  } else {
+    rw = Math.min(W * 0.92, W > 900 ? 640 : 470); cx = W / 2;
+    const ph = Math.min(H * 0.17, Math.min(rw, 470) * prop), pw = ph / prop;
+    placa = { x: cx - pw / 2, y: topo, w: pw, h: ph };
+    const bibH = Math.max(112, Math.min(H * 0.17, 150)), ew = Math.min(rw, 470);
+    est = { x: cx - ew / 2, y: H - bibH - 8, w: ew, h: bibH };
+    abaY = topo + ph + 10; base = est.y - 14;
   }
-  salaAbaMax = Math.max(0, ax - rw);
-  return { cx: cx, rw: rw, topo: topo, ph: ph, abas: abas, faixaAbas: { x: cx - rw / 2, y: abaY, w: rw, h: abaH }, lista: lista, est: est, rh: rh, fechar: { x: W - 34, y: topo + 22, r: 20 } };
+  const abaH = Math.min(44, Math.max(36, H * 0.052));
+  const quadro = { x: cx - rw / 2, y: abaY + abaH + 8, w: rw, h: base - (abaY + abaH + 8) };
+  // dentro do quadro: título do capítulo em cima e a grade embaixo (por dentro da corda)
+  const borda = Math.min(rw, 400) * 0.075, titH = Math.min(46, Math.max(34, quadro.h * 0.11));
+  const lista = { x: quadro.x + borda, y: quadro.y + borda + titH, w: rw - borda * 2, h: quadro.h - borda * 2 - titH };
+  // abas: sempre 3 inteiras à vista, com um botão de seta de cada lado
+  const seta = 34, F = { x: cx - rw / 2 + seta, y: abaY, w: rw - seta * 2 - (deitado ? 34 : 0), h: abaH }, aw = F.w / 3;
+  const abas = SALA_ABAS.map((a, n) => ({ id: a.id, nome: a.nome, cap: a.cap, tranc: salaAbaTrancada(a), x0: n * aw, x: F.x + n * aw - salaAbaRola, y: abaY, w: aw, h: abaH }));
+  salaAbaMax = Math.max(0, abas.length * aw - F.w);
+  return { cx: cx, rw: rw, placa: placa, abas: abas, faixaAbas: F, setas: [{ x: F.x - 18, y: abaY + abaH / 2, r: 15, d: -1 }, { x: F.x + F.w + 18, y: abaY + abaH / 2, r: 15, d: 1 }], quadro: quadro, titH: titH, borda: borda, lista: lista, est: est, cols: lista.w > (deitado ? 400 : 470) ? 4 : 3,
+    fechar: { x: deitado ? W - 28 : Math.min(W - 30, placa.x + placa.w - 4), y: topo + 14, r: deitado ? 18 : 20 } };
 }
+function salaAbaPara(a, F) { const w = a.w; return Math.max(0, Math.min(salaAbaMax, Math.round((a.x0 - w) / w) * w)); }   // a aba escolhida no meio, sem cortar as vizinhas
 function salaItens(aba) {
   aba = aba || salaAba;
   const SELOS_MODOS = ['lobo', 'marsemfim'];   // selos do Infinito/Difícil (ficam fora dos capítulos)
@@ -817,14 +828,13 @@ function salaLivros() {
     bib.push({ tipo: 'livro', qual: 'diario', nome: 'Diário de Bordo', sub: 'Páginas escritas', prog: [paginas, 10 * Math.max(1, abertos)] });
     return bib;
 }
-function salaAltura(it, G) { return it.tipo === 'titulo' ? 46 : it.tipo === 'livro' ? G.rh * 1.25 : it.tipo === 'aviso' ? G.rh * 1.6 : G.rh; }
-
 // fundo provisório: tábuas de madeira escura (até chegar sala-fundo.jpg)
 function salaFundo() {
   const im = SALA_IMGS['sala-fundo'];
   if (okc(im)) {
     const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
     ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.fillStyle = 'rgba(18,9,4,0.58)'; ctx.fillRect(0, 0, W, H);   // cabine na penumbra: cordas, escotilha e barris não brigam com os selos
     return;
   }
   ctx.fillStyle = '#3a2414'; ctx.fillRect(0, 0, W, H);
@@ -841,7 +851,7 @@ function salaFundo() {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 function salaPlaca(G) {
-  const w = G.rw, h = G.ph, x = G.cx - w / 2, y = G.topo;
+  const P = G.placa, w = P.w, h = P.h, x = P.x, y = P.y, cx = x + w / 2;
   const im = SALA_IMGS['sala-placa'];
   if (okc(im)) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; ctx.drawImage(im, x, y, w, h); ctx.restore(); }
   else {
@@ -850,24 +860,26 @@ function salaPlaca(G) {
     ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(x, y, w, h, 14); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(x + 7, y + 7, w - 14, h - 14, 10); ctx.stroke();
   }
-  const fs = Math.min(h * 0.32, 40);
-  uiTxt('Conquistas', G.cx, y + h * 0.3, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, fs * 0.2);
+  let fs = Math.min(h * 0.34, 40); ctx.font = fs + 'px ' + FONTE_TXT;
+  const nw = ctx.measureText(tr('Conquistas')).width; if (nw > w * 0.7) fs *= w * 0.7 / nw;
+  uiTxt('Conquistas', cx, y + h * 0.34, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, fs * 0.2);
+  // barra com o total escrito dentro dela
   const q = conqQuantas(), t = conqTotal();
-  const bw = w * 0.62, bh = Math.max(12, h * 0.13), bx = G.cx - bw / 2, by = y + h * 0.58;
+  const bw = w * 0.6, bh = Math.max(15, h * 0.2), bx = cx - bw / 2, by = y + h * 0.6;
   ctx.fillStyle = '#2a1a10'; rrect(bx - 3, by - 3, bw + 6, bh + 6, (bh + 6) / 2); ctx.fill();
   ctx.fillStyle = '#5a3a20'; rrect(bx, by, bw, bh, bh / 2); ctx.fill();
   if (q > 0) { const gg = ctx.createLinearGradient(0, by, 0, by + bh); gg.addColorStop(0, '#FFE08A'); gg.addColorStop(1, '#C88A1E');
     ctx.fillStyle = gg; rrect(bx, by, Math.max(bh, bw * q / t), bh, bh / 2); ctx.fill(); }
-  uiTxt(q + ' / ' + t, G.cx, by + bh + Math.min(h * 0.17, 20), Math.min(h * 0.17, 20), '#FFE9A8', '#2a1a10', FONTE_NUM, 4);
+  uiTxt(q + ' / ' + t, cx, by + bh / 2 + 1, bh * 0.82, '#FFF3D0', '#2a1a10', FONTE_NUM, 4);
 }
 function salaAbas(G) {
   const im = SALA_IMGS['sala-aba'], F = G.faixaAbas;
   if (salaAbaCentra) {   // ao abrir: a aba escolhida à vista
     salaAbaCentra = false;
     const a = G.abas.find(b => b.id === salaAba);
-    if (a) { salaAbaRola = Math.max(0, Math.min(salaAbaMax, a.x0 + a.w / 2 - F.w / 2)); for (const b of G.abas) b.x = F.x + b.x0 - salaAbaRola; }
+    if (a) { salaAbaRola = salaAbaPara(a, F); for (const b of G.abas) b.x = F.x + b.x0 - salaAbaRola; }
   }
-  ctx.save(); ctx.beginPath(); ctx.rect(F.x - 2, F.y - 6, F.w + 4, F.h + 12); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y - 6, F.w, F.h + 12); ctx.clip();
   for (const a of G.abas) {
     if (a.x + a.w < F.x - 4 || a.x > F.x + F.w + 4) continue;
     const on = a.id === salaAba, x = a.x + 3, w = a.w - 6, y = a.y + (on ? 0 : 4), h = a.h - (on ? 0 : 4);
@@ -879,7 +891,7 @@ function salaAbas(G) {
     }
     ctx.restore();
     const lk = a.tranc ? 22 : 0;
-    let fs = Math.min(a.h * 0.42, 18); ctx.font = fs + 'px ' + FONTE_TXT;
+    let fs = Math.min(a.h * 0.42, 17); ctx.font = fs + 'px ' + FONTE_TXT;
     const lim = okc(im) ? 0.74 : 0.88, tw = ctx.measureText(tr(a.nome)).width; if (tw > w * lim - lk) fs *= (w * lim - lk) / tw;   // (arte: rebites nas pontas)
     const tx = a.x + a.w / 2 + lk / 2;
     uiTxt(a.nome, tx, y + h / 2 + 1, fs, on ? '#FFE9A8' : a.tranc ? '#BDAE92' : '#E8D3A8', '#2a1a10', FONTE_TXT, 4);
@@ -894,42 +906,29 @@ function salaAbas(G) {
     }
   }
   ctx.restore();
-  // setinhas nas pontas: há mais abas para o lado
-  const pul = Math.sin(clock * 4) * 2;
-  if (salaAbaRola > 4) uiTxt('‹', F.x - 9 - pul, F.y + F.h / 2, 26, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
-  if (salaAbaRola < salaAbaMax - 4) uiTxt('›', F.x + F.w + 9 + pul, F.y + F.h / 2, 26, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+  // setas: passam para a aba anterior / seguinte (apagadas quando não há mais)
+  const n = SALA_ABAS.findIndex(a => a.id === salaAba);
+  for (const b of G.setas) {
+    ctx.save(); if (!SALA_ABAS[n + b.d]) ctx.globalAlpha = 0.35;
+    uiRedondo(b.x, b.y, b.r);
+    ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(b.x + b.d * 6, b.y); ctx.lineTo(b.x - b.d * 4, b.y - 6.5); ctx.lineTo(b.x - b.d * 4, b.y + 6.5); ctx.closePath();
+    ctx.stroke(); ctx.fill();
+    ctx.restore();
+  }
+}
+function salaEscolheAba(id, G) {
+  if (salaAba !== id) { salaMarcaVistas(); salaAba = id; salaRola = 0; salaVel = 0; sfx('folha'); }
+  salaAbaAlvo = salaAbaPara(G.abas.find(a => a.id === id), G.faixaAbas);
 }
 function salaTxtEsq(txt, x, y, size, col, cont, fonte, gross) {
   ctx.font = size + 'px ' + fonte; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   if (gross) { ctx.lineWidth = gross; ctx.strokeStyle = cont; ctx.strokeText(txt, x, y); }
   ctx.fillStyle = col; ctx.fillText(txt, x, y);
 }
-function salaFaixa(x, y, w, h, feita) {
-  const im = SALA_IMGS['sala-faixa'];
-  if (okc(im)) {   // arte (pontas enroladas nas laterais); sombra pelo próprio contorno
-    ctx.save(); ctx.shadowColor = 'rgba(10,5,2,0.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
-    if (feita) ctx.drawImage(im, x, y, w, h); else desenhaFiltrada(im, 'brightness(0.8) saturate(0.55)', x, y, w, h);
-    ctx.restore(); return;
-  }
-  ctx.fillStyle = 'rgba(10,5,2,0.4)'; rrect(x + 2, y + 5, w, h, 10); ctx.fill();
-  ctx.fillStyle = feita ? '#F1E0B4' : '#D4C39C'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-  rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = feita ? 'rgba(160,110,40,0.7)' : 'rgba(90,70,40,0.45)'; ctx.lineWidth = 1.5;
-  rrect(x + 5, y + 5, w - 10, h - 10, 7); ctx.stroke();
-}
-function salaCarimbo(x, y, s, nk) {
+function salaCarimbo(x, y, s) {
   const im = SALA_IMGS['sala-carimbo'];
   ctx.save(); ctx.translate(x, y); ctx.rotate(-0.18);
-  if (nk !== undefined && nk < 0.9) {   // conquista nova: o carimbo desce e bate
-    const d = 0.25, u = Math.max(0, Math.min(1, (nk - d) / 0.28));
-    if (nk < d) { ctx.restore(); return; }
-    const sc = 1 + 1.4 * Math.pow(1 - u, 2); ctx.scale(sc, sc); ctx.globalAlpha = u;
-    if (u >= 1 && nk < 0.9) {   // poeirinha da batida
-      const q = (nk - d - 0.28) / 0.37;
-      ctx.save(); ctx.globalAlpha = Math.max(0, 0.5 * (1 - q)); ctx.strokeStyle = '#9a1c14'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, s * (0.5 + q * 0.3), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-  }
   if (okc(im)) { ctx.globalAlpha *= 0.72; ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore(); return; }   // arte redonda, s = diâmetro
   ctx.globalAlpha = 0.8; ctx.strokeStyle = '#9a1c14'; ctx.lineWidth = 2.5;
   const fs = s * 0.36; ctx.font = fs + 'px ' + FONTE_TXT;
@@ -943,66 +942,64 @@ function salaBarra(x, y, w, h, a, b) {
   ctx.fillStyle = '#8a7350'; rrect(x, y, w, h, h / 2); ctx.fill();
   if (a > 0) { ctx.fillStyle = a >= b ? '#3f8f4f' : '#D9A030'; rrect(x, y, Math.max(h, w * Math.min(1, a / b)), h, h / 2); ctx.fill(); }
 }
-function salaDesenhaItem(it, x, y, w, h, G) {
-  if (it.tipo === 'titulo') {
-    const tam = Math.min(W * 0.055, 22); ctx.font = tam + 'px ' + FONTE_TXT;
-    const meia = ctx.measureText(tr(it.nome)).width / 2;
-    const tx = W < 520 ? Math.min(Math.max(x + w / 2, W * 0.29 + meia), W - 10 - meia) : x + w / 2;   // celular: não passa por cima da escotilha do fundo
-    uiTxt(it.nome, tx, y + h / 2 + 2, tam, '#FFE9A8', '#2a1a10', FONTE_TXT, 5);
-    return;
-  }
-  const feita = it.tipo === 'aviso' ? !it.tranca : it.tipo === 'livro' ? true : it.feita;
-  const novo = it.cid && salaNovo(it.cid);
+// título do capítulo no alto do quadro, com quantos selos já foram conquistados
+function salaTitulo(G, itens) {
+  const Q = G.quadro, tit = itens.find(i => i.tipo === 'titulo'), selos = itens.filter(i => i.cid), y = Q.y + G.borda + G.titH * 0.4;
+  let fs = Math.min(23, G.titH * 0.52); ctx.font = fs + 'px ' + FONTE_TXT;
+  const conta = selos.length ? selos.filter(i => i.feita).length + ' / ' + selos.length : '';
+  ctx.font = '16px ' + FONTE_NUM; const cw = conta ? ctx.measureText(conta).width + 14 : 0;
+  ctx.font = fs + 'px ' + FONTE_TXT;
+  const lim = G.lista.w - cw - 12, tw0 = ctx.measureText(tr(tit.nome)).width; if (tw0 > lim) fs *= lim / tw0;
+  const x0 = G.lista.x + 6;
+  if (conta) {
+    salaTxtEsq(tit.nome, x0, y, fs, '#4a2208', '#F4E6BC', FONTE_TXT, 3);
+    salaTxtEsq(conta, G.lista.x + G.lista.w - cw + 8, y + 1, 16, '#7a4a1a', '#F4E6BC', FONTE_NUM, 3);
+  } else uiTxt(tit.nome, Q.x + Q.w / 2, y, fs, '#4a2208', '#F4E6BC', FONTE_TXT, 3);
+  const ly = Q.y + G.borda + G.titH * 0.86;
+  ctx.strokeStyle = 'rgba(106,66,32,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, ly); ctx.lineTo(G.lista.x + G.lista.w - 6, ly); ctx.stroke();
+}
+// um selo/medalha da grade: figura e nome embaixo (e a barrinha, se falta progresso)
+function salaDesenhaCelula(it, x, y, w, h) {
+  const novo = salaNovo(it.cid);
   if (novo && !salaNovoT[it.cid]) salaNovoT[it.cid] = clock;
   const nk = novo ? clock - salaNovoT[it.cid] : 9;   // segundos desde que a conquista nova apareceu na tela
-  salaFaixa(x, y, w, h, feita);
-  const pad = okc(SALA_IMGS['sala-faixa']) ? w * 0.06 : 0;   // pontas enroladas da faixa
-  x += pad; w -= pad * 2;
-  const s = Math.min(h * 0.74, 80), ix = x + h * 0.52, iy = y + h / 2;
-  if (it.tipo === 'medalha') conqDesenhaMedalha(ix, iy, s * 1.1, it.p, it.feita);
-  else if (it.tipo === 'selo') {
-    if (it.secreto) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#6a5a44'; ctx.beginPath(); ctx.arc(ix, iy, s * 0.46, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      uiTxt('?', ix, iy + 2, s * 0.5, '#E8DCC0', '#2a1a10', FONTE_NUM, 4); }
-    else conqDesenhaSelo(ix, iy, s * 0.92, it.s, it.feita);
-  } else if (it.tipo === 'livro') {
-    const L = { x: ix - s * 0.4, y: iy - s * 0.52, w: s * 0.8, h: s * 1.02 };
-    if (it.qual === 'livro') conqDesenhaLivroFechado(L); else conqDesenhaDiarioFechado(L);
-  } else if (it.tipo === 'aviso') {
-    if (it.tranca) { if (typeof ilhasCadeado === 'function') ilhasCadeado(ix, iy + s * 0.08, s / 85); }
-    else if (typeof histDiscoComArte === 'function' && typeof histDiscoArte === 'function' && okc(histDiscoArte())) { ctx.save(); ctx.globalAlpha = 0.85; histDiscoComArte(histDiscoArte(), ix, iy, s * 0.48, () => true, false); ctx.restore(); }
+  const falta = it.prog && !it.feita;
+  const fs0 = Math.min(15.5, w * 0.135), rodape = fs0 * 2.15 + 13;   // 2 linhas de nome + barrinha: tudo alinhado entre as células
+  const s = Math.min(w * 0.72, h - rodape - 8, 96), cx = x + w / 2, topo = y + Math.max(2, (h - rodape - s) / 2), iy = topo + s / 2;
+  ctx.save();
+  if (nk < 0.5) { const u = nk / 0.5, k = 1 + 0.5 * Math.pow(1 - u, 2); ctx.translate(cx, iy); ctx.scale(k, k); ctx.translate(-cx, -iy); ctx.globalAlpha = Math.min(1, u * 2); }   // conquista nova: o selo bate no quadro
+  if (it.tipo === 'medalha') conqDesenhaMedalha(cx, iy, s * 1.06, it.p, it.feita);
+  else if (it.secreto) {
+    ctx.save(); ctx.fillStyle = 'rgba(106,90,68,0.4)'; ctx.beginPath(); ctx.arc(cx, iy, s * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    uiTxt('?', cx, iy + 2, s * 0.46, '#F4E6BC', '#5a4a36', FONTE_NUM, 4);
+  } else conqDesenhaSelo(cx, iy, s * 0.92, it.s, it.feita);
+  ctx.restore();
+  if (it.feita) salaBrilho(cx, iy, s, it.cid, nk);
+  // nome em 1 ou 2 linhas
+  let fs = fs0, linhas;
+  for (let n = 0; n < 8; n++) {
+    ctx.font = fs + 'px ' + FONTE_TXT; linhas = livroLinhas(it.nome, w - 6);
+    if (linhas.length <= 2 && linhas.every(l => ctx.measureText(l).width <= w - 4)) break; fs *= 0.93;
   }
-  if (feita && (it.tipo === 'medalha' || it.tipo === 'selo')) salaBrilho(ix, iy, s, it.cid, novo ? nk : 9);
-  // textos
-  const carimbo = feita && (it.tipo === 'medalha' || it.tipo === 'selo'), carArte = okc(SALA_IMGS['sala-carimbo']);
-  const cd = Math.min(h * 0.64, 74);   // diâmetro do carimbo redondo (arte)
-  const cw = !carimbo || carArte ? 0 : Math.min(92, w * 0.24);   // espaço do carimbo à direita
-  const tx = x + h * 1.04, tmax = x + w - 14 - tx - (carimbo && carArte ? cd * 0.85 : 0) - (it.tipo === 'livro' ? 26 : 0);   // texto desvia do carimbo
-  let fs = Math.min(h * 0.22, 20); ctx.font = fs + 'px ' + FONTE_TXT;
-  const nw = ctx.measureText(tr(it.nome)).width; if (nw > tmax - cw) fs *= (tmax - cw) / nw;
-  const nomeY = y + h * (it.prog ? 0.24 : 0.28);
-  salaTxtEsq(it.nome, tx, nomeY, fs, feita ? '#4a2208' : '#5a4a36', '#F4E6BC', FONTE_TXT, 3);
-  const maxL = it.tipo === 'aviso' ? 4 : 3;
-  const altL = it.prog ? y + h - Math.max(14, h * 0.17) - 10 - (nomeY + fs * 0.75) : 999;   // espaço até a barra de progresso
-  let df = Math.min(h * 0.16, 15), linhas;
-  for (let n = 0; n < 6; n++) {   // não coube: letra um pouco menor
-    ctx.font = df + 'px ' + FONTE_LIVRO; linhas = livroLinhas(it.desc, tmax);
-    if (linhas.length <= maxL && linhas.length * df * 1.12 <= altL) break; df *= 0.92;
+  const ny = topo + s + 5;
+  ctx.fillStyle = it.feita ? '#4a2208' : '#75603e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  linhas.slice(0, 2).forEach((l, n) => ctx.fillText(l, cx, ny + fs * (0.55 + n * 1.05)));
+  if (falta) {
+    const bw = Math.min(w * 0.62, 84), by = ny + fs * 1.05 * Math.min(2, linhas.length) + 5;
+    ctx.fillStyle = 'rgba(90,60,25,0.28)'; rrect(cx - bw / 2, by, bw, 6, 3); ctx.fill();
+    if (it.prog[0] > 0) { ctx.fillStyle = '#C98A22'; rrect(cx - bw / 2, by, Math.max(6, bw * Math.min(1, it.prog[0] / it.prog[1])), 6, 3); ctx.fill(); }
   }
-  linhas = linhas.slice(0, maxL);
-  const lh = df * 1.12;
-  ctx.fillStyle = feita ? '#3a2410' : '#5a4a36'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  if (it.secreto) ctx.font = 'italic ' + ctx.font;
-  linhas.forEach((l, n) => ctx.fillText(l, tx, nomeY + fs * 0.75 + lh * (n + 0.5)));
-  if (it.prog) {
-    const by = y + h - Math.max(14, h * 0.17), bw = tmax * 0.66;
-    salaBarra(tx, by - 4, bw, 8, it.prog[0], it.prog[1]);
-    salaTxtEsq(it.prog[0] + '/' + it.prog[1], tx + bw + 10, by, Math.min(h * 0.15, 14), '#4a2a10', '#F4E6BC', FONTE_NUM, 3);
-  }
-  if (it.tipo === 'livro') {   // setinha de "abrir"
-    uiTxt('›', x + w - 20, iy, h * 0.4, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
-  }
-  if (carimbo) { if (carArte) salaCarimbo(x + w - cd * 0.5 - 2, y + h * 0.5, cd, nk); else salaCarimbo(x + w - 8 - cw / 2, y + h * 0.24, cw * 0.44, nk); }
-  if (novo) salaFitaNovo(x - pad + w * 0.0 + 6, y + 4, nk);
+  if (novo) salaFitaNovo(cx - s * 0.5 - 8, topo + 5, nk);
+}
+// capítulo que ainda não abriu: figura e frase no meio do quadro
+function salaDesenhaAviso(it, L) {
+  const s = Math.min(L.h * 0.42, 110), cx = L.x + L.w / 2, tam = Math.min(17, L.w * 0.055);
+  ctx.font = 'italic ' + tam + 'px ' + FONTE_LIVRO;
+  const linhas = livroLinhas(it.desc, L.w * 0.8), y0 = L.y + Math.max(0, (L.h - s - 16 - linhas.length * tam * 1.3) / 2);
+  if (it.tranca) { if (typeof ilhasCadeado === 'function') ilhasCadeado(cx, y0 + s * 0.55, s / 85); }
+  else if (typeof histDiscoComArte === 'function' && typeof histDiscoArte === 'function' && okc(histDiscoArte())) { ctx.save(); ctx.globalAlpha = 0.85; histDiscoComArte(histDiscoArte(), cx, y0 + s / 2, s * 0.48, () => true, false); ctx.restore(); }
+  ctx.font = 'italic ' + tam + 'px ' + FONTE_LIVRO; ctx.fillStyle = '#5a4022'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  linhas.forEach((l, n) => ctx.fillText(l, cx, y0 + s + 16 + n * tam * 1.3));
 }
 // brilhinho que passa de vez em quando sobre a medalha/selo conquistado; na conquista nova, um anel de luz
 function salaBrilho(x, y, s, cid, nk) {
@@ -1051,84 +1048,69 @@ function conqDesenhaTela() {
   salaPlaca(G);
   salaAbas(G);
   let itens = []; try { itens = salaItens(); } catch (e) { console.error(e); }
-  const gap = 10;
-  let total = 0; for (const it of itens) total += salaAltura(it, G) + gap;
-  salaMax = Math.max(0, total - L.h + 8);
+  const pim = SALA_IMGS['sala-detalhe'];
+  if (okc(pim)) salaPapel(pim, G.quadro);
+  else { ctx.fillStyle = '#EFDDB0'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(G.quadro.x, G.quadro.y, G.quadro.w, G.quadro.h, 12); ctx.fill(); ctx.stroke(); }
+  if (itens.length) salaTitulo(G, itens);
+  const selos = itens.filter(it => it.cid), aviso = itens.find(it => it.tipo === 'aviso');
+  const cw = L.w / G.cols, nl = Math.ceil(selos.length / G.cols), ch = nl ? Math.max(104, Math.min(158, L.h / nl)) : 0;
+  salaMax = Math.max(0, nl * ch - L.h); if (salaMax < 2) salaMax = 0;
   if (!salaToque) {   // inércia e volta elástica
     salaRola += salaVel * dt; salaVel *= Math.pow(0.04, dt);
     if (salaRola < 0) { salaRola += (0 - salaRola) * Math.min(1, dt * 12); salaVel = 0; }
     if (salaRola > salaMax) { salaRola += (salaMax - salaRola) * Math.min(1, dt * 12); salaVel = 0; }
   }
-  ctx.save(); ctx.beginPath(); ctx.rect(0, L.y, W, L.h); ctx.clip();
-  let y = L.y + 4 - salaRola;
-  for (const it of itens) {
-    const h = salaAltura(it, G);
-    it.y = y; it.h = h;
-    if (y + h > L.y - 10 && y < L.y + L.h + 10) { ctx.save(); try { salaDesenhaItem(it, L.x, y, L.w, h, G); } catch (e) { console.error(e); } ctx.restore(); }   // um item com erro não apaga a lista
-    y += h + gap;
-  }
+  ctx.save(); ctx.beginPath(); ctx.rect(L.x - 6, L.y, L.w + 12, L.h + 4); ctx.clip();
+  const sobra = salaMax ? 0 : Math.max(0, (L.h - nl * ch) / 2);   // poucas linhas: a grade fica no meio do quadro
+  selos.forEach((it, n) => {
+    const lin = Math.floor(n / G.cols), naLinha = Math.min(G.cols, selos.length - lin * G.cols);
+    it.x = L.x + (L.w - naLinha * cw) / 2 + (n % G.cols) * cw; it.y = L.y + sobra + lin * ch - salaRola; it.w = cw; it.h = ch;   // última linha centralizada
+    if (it.y + ch > L.y && it.y < L.y + L.h) { ctx.save(); try { salaDesenhaCelula(it, it.x, it.y, cw, ch); } catch (e) { console.error(e); } ctx.restore(); }   // um item com erro não apaga a grade
+  });
+  if (aviso) salaDesenhaAviso(aviso, L);
   ctx.restore();
   salaItensVistos = itens;
-  // sombra nas bordas da lista (indica que rola)
-  if (salaMax > 0) {
-    if (salaRola > 2) { const g = ctx.createLinearGradient(0, L.y, 0, L.y + 18); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(L.x, L.y, L.w, 18); }
-    if (salaRola < salaMax - 2) { const g = ctx.createLinearGradient(0, L.y + L.h - 18, 0, L.y + L.h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.45)'); ctx.fillStyle = g; ctx.fillRect(L.x, L.y + L.h - 18, L.w, 18); }
+  if (salaMax > 0) {   // barrinha que mostra que rola
     const th = Math.max(30, L.h * L.h / (L.h + salaMax)), ty = L.y + (L.h - th) * Math.max(0, Math.min(1, salaRola / salaMax));
-    ctx.fillStyle = 'rgba(244,230,188,0.45)'; rrect(L.x + L.w + Math.min(5, (W - L.x - L.w) / 2 - 2), ty, 4, th, 2); ctx.fill();
+    ctx.fillStyle = 'rgba(106,66,32,0.45)'; rrect(L.x + L.w + 1, ty, 4, th, 2); ctx.fill();
   }
   salaEstante(G);
   uiBotaoFechar(G.fechar.x, G.fechar.y, G.fechar.r);
   salaDetDesenha(dt);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
-// estante fixa embaixo: Livro dos Chefes e Diário do Jasper, cada um na sua metade
+// estante fixa: Bestiário e Diário lado a lado (celular deitado: um embaixo do outro)
 function salaEstanteRects(G) {
-  const E = G.est, hw = E.w / 2;
-  return salaLivros().map((l, i) => Object.assign(l, { x: E.x + i * hw, y: E.y, w: hw, h: E.h }));
+  const E = G.est;
+  return salaLivros().map((l, i) => Object.assign(l, E.empilha ? { x: E.x, y: E.y + i * E.h / 2, w: E.w, h: E.h / 2 } : { x: E.x + i * E.w / 2, y: E.y, w: E.w / 2, h: E.h }));
 }
 function salaEstante(G) {
-  const E = G.est;
-  ctx.save();
-  const g = ctx.createLinearGradient(0, E.y - 14, 0, E.y + 10);   // separa da lista
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.35)');
-  ctx.fillStyle = g; ctx.fillRect(0, E.y - 14, W, 24);
-  ctx.restore();
-  const ei = SALA_IMGS['sala-estante'];   // arte da estante (se existir): prateleira embaixo, livros em pé em cima dela
+  const E = G.est, ei = SALA_IMGS['sala-estante'];
   let base = null;
-  if (okc(ei)) {
+  if (okc(ei) && !E.empilha) {   // arte da prateleira; os livros ficam em pé em cima dela
     const w = E.w * 1.04, h = w * ei.naturalHeight / ei.naturalWidth, y = E.y + E.h - h * 0.86;
-    ctx.drawImage(ei, G.cx - w / 2, y, w, h);
-    base = y + h * 0.33;   // tampo da prateleira
+    ctx.drawImage(ei, E.x + E.w / 2 - w / 2, y, w, h);
+    base = y + h * 0.33;
   }
   for (const l of salaEstanteRects(G)) {
-    const bw = Math.min(l.w * 0.46, (base ? base - l.y : l.h) * 0.9 * 0.78), bh = bw / 0.78;
-    const bx = l.x + l.w * 0.04, by = base ? base - bh : l.y + (l.h - bh) / 2;
-    // luz quente atrás do livro (são peças de destaque da sala)
-    const gx = bx + bw / 2, gy = by + bh * 0.5, gl = ctx.createRadialGradient(gx, gy, bw * 0.2, gx, gy, bh * 0.75);
-    gl.addColorStop(0, 'rgba(255,210,120,' + (0.22 + Math.sin(clock * 1.7 + l.x) * 0.05) + ')'); gl.addColorStop(1, 'rgba(255,210,120,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, bh * 0.75, 0, Math.PI * 2); ctx.fill();
+    const bh = Math.min((base ? base - l.y : l.h * 0.92), l.w * 0.44 / 0.78), bw = bh * 0.78;
+    const bx = l.x + l.w * 0.05, by = base ? base - bh : l.y + (l.h - bh) / 2;
     const L = { x: bx, y: by, w: bw, h: bh };
     if (l.qual === 'livro') conqDesenhaLivroFechado(L); else conqDesenhaDiarioFechado(L);
-    // nome (até 3 linhas), legenda, barra e contagem à direita do livro
-    const tx = bx + bw + 8, tmax = l.x + l.w - tx - 2;
-    let fs = Math.min(l.h * 0.13, 19), linhas = [tr(l.nome)];
-    for (let n = 0; n < 8; n++) {
+    // à direita do livro: nome (até 2 linhas) e a contagem com a legenda
+    const tx = bx + bw + 10, tmax = l.x + l.w - tx - 4;
+    let fs = Math.min(bh * 0.2, 19), linhas = [];
+    for (let n = 0; n < 12; n++) {
       ctx.font = fs + 'px ' + FONTE_TXT; linhas = livroLinhas(l.nome, tmax);
       if (linhas.length <= 2 && linhas.every(t => ctx.measureText(t).width <= tmax)) break;
-      if (linhas.length === 3 && fs <= 15) break;
-      fs *= 0.92;
+      fs *= 0.94;
     }
-    const sub = Math.max(11.5, Math.min(13, fs * 0.72));
-    const bloco = linhas.length * fs * 1.05 + 6 + sub * 1.1 + 10 + 18;
-    const top = by + Math.max(2, (bh - bloco) / 2);
-    linhas.forEach((t, n) => salaTxtEsq(t, tx, top + fs * 0.55 + n * fs * 1.05, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4));
-    let sy = top + linhas.length * fs * 1.05 + 6 + sub * 0.5;
-    ctx.font = sub + 'px ' + FONTE_LIVRO; let ss = sub; const sw = ctx.measureText(tr(l.sub)).width; if (sw > tmax) ss *= tmax / sw;
-    salaTxtEsq(l.sub, tx, sy, ss, '#F1DDB0', '#2a1a10', FONTE_LIVRO, 3);
-    sy += sub * 0.6 + 14;
-    const bwid = Math.min(tmax, 110);
-    salaBarra(tx, sy - 4, bwid, 9, l.prog[0], l.prog[1]);
-    uiTxt(l.prog[0] + ' / ' + l.prog[1], tx + bwid / 2, sy + 17, 15, '#FFE9A8', '#2a1a10', FONTE_NUM, 3);
+    let sub = 13; ctx.font = sub + 'px ' + FONTE_LIVRO; const sw = ctx.measureText(tr(l.sub)).width; if (sw > tmax) sub *= tmax / sw;
+    const top = by + (bh - (linhas.length * fs * 1.08 + 40)) / 2;
+    linhas.forEach((t, n) => salaTxtEsq(t, tx, top + fs * 0.55 + n * fs * 1.08, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4));
+    const cy = top + linhas.length * fs * 1.08 + 15;
+    salaTxtEsq(l.prog[0] + ' / ' + l.prog[1], tx, cy, 17, '#F2C14E', '#2a1a10', FONTE_NUM, 4);
+    salaTxtEsq(l.sub, tx, cy + 17, sub, '#E8D3A8', '#2a1a10', FONTE_LIVRO, 3);
   }
 }
 let salaItensVistos = [];
@@ -1168,18 +1150,22 @@ function salaDetData(cid) {
   if (typeof v !== 'number' || v < 1e12) return null;
   try { return new Date(v).toLocaleDateString(typeof idioma !== 'undefined' ? idioma : 'pt', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return new Date(v).toLocaleDateString(); }
 }
-// a janela muda de altura: cantos de latão e corda de cima/baixo ficam na proporção da arte, só o meio estica
-let salaDetPapelC = null;   // guarda o papel pronto (a sombra é feita de uma vez só, sem emenda)
-function salaDetPapel(im, G) {
-  const iw = im.naturalWidth, ih = im.naturalHeight, c = Math.round(ih * 0.1), h = Math.round(iw * G.h / G.w);
-  if (!salaDetPapelC || salaDetPapelC.height !== h) {
-    salaDetPapelC = document.createElement('canvas'); salaDetPapelC.width = iw; salaDetPapelC.height = h;
-    const x = salaDetPapelC.getContext('2d');
-    x.drawImage(im, 0, 0, iw, c, 0, 0, iw, c);
-    x.drawImage(im, 0, c, iw, ih - c * 2, 0, c, iw, h - c * 2);
-    x.drawImage(im, 0, ih - c, iw, c, 0, h - c, iw, c);
+// pergaminho de qualquer tamanho (quadro dos selos e janela): cantos de latão e corda ficam na proporção da arte, só o meio
+// estica. O desenho pronto, já com a sombra, fica guardado por tamanho.
+const salaPapeis = {};
+function salaPapel(im, G) {
+  const iw = im.naturalWidth, ih = im.naturalHeight, c = Math.round(ih * 0.1), k = iw / Math.min(G.w, 400), m = 40;
+  const w = Math.round(G.w * k), h = Math.round(G.h * k), chave = w + 'x' + h;
+  if (!salaPapeis[chave]) {
+    if (Object.keys(salaPapeis).length > 5) for (const x in salaPapeis) delete salaPapeis[x];   // tela girou ou mudou de tamanho
+    const p = document.createElement('canvas'); p.width = w; p.height = h;
+    const a = p.getContext('2d'), sx = [0, c, iw - c, iw], sy = [0, c, ih - c, ih], dx = [0, c, w - c, w], dy = [0, c, h - c, h];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) a.drawImage(im, sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j], dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
+    const q = document.createElement('canvas'); q.width = w + m * 2; q.height = h + m * 2;
+    const b = q.getContext('2d'); b.shadowColor = 'rgba(0,0,0,0.5)'; b.shadowBlur = 26; b.shadowOffsetY = 11; b.drawImage(p, m, m);
+    salaPapeis[chave] = q;
   }
-  ctx.drawImage(salaDetPapelC, G.x, G.y, G.w, G.h);
+  ctx.drawImage(salaPapeis[chave], G.x - m / k, G.y - m / k, G.w + m * 2 / k, G.h + m * 2 / k);
 }
 function salaDetDesenha(dt) {
   const D = salaDet; if (!D) return;
@@ -1192,7 +1178,7 @@ function salaDetDesenha(dt) {
   ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
   // pergaminho (arte sala-detalhe.png, se existir)
   const im = SALA_IMGS['sala-detalhe'];
-  if (okc(im)) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; salaDetPapel(im, G); ctx.restore(); }
+  if (okc(im)) salaPapel(im, G);
   else {
     ctx.fillStyle = 'rgba(10,5,2,0.5)'; rrect(G.x + 4, G.y + 8, G.w, G.h, 16); ctx.fill();
     const g = ctx.createRadialGradient(G.x + G.w / 2, G.y + G.h * 0.4, G.w * 0.1, G.x + G.w / 2, G.y + G.h / 2, G.h * 0.75);
@@ -1270,7 +1256,10 @@ function conqArrasta(x, y) {
 function conqSolta(x, y) {
   const T = salaToque; salaToque = null;
   if (!T) return;
-  if (T.moveu) { if (performance.now() - T.t > 90) salaVel = 0; return; }
+  if (T.moveu) {
+    if (T.abas) { const a = salaGeom().abas[0]; salaAbaAlvo = Math.max(0, Math.min(salaAbaMax, Math.round(salaAbaRola / a.w) * a.w)); }   // para sempre com 3 abas inteiras
+    if (performance.now() - T.t > 90) salaVel = 0; return;
+  }
   salaVel = 0;
   conqTelaTap(T.x0, T.y0);
 }
@@ -1283,10 +1272,14 @@ function conqTelaTap(x, y) {
   const G = salaGeom(), L = G.lista;
   if (Math.hypot(x - G.fechar.x, y - G.fechar.y) < G.fechar.r + 14) { salaMarcaVistas(); salaAbaCentra = true; trocaTela('menu', 'fade'); sfx('toque'); return true; }
   const F = G.faixaAbas;
+  for (const b of G.setas) if (Math.hypot(x - b.x, y - b.y) < b.r + 7) {
+    const a = SALA_ABAS[SALA_ABAS.findIndex(q => q.id === salaAba) + b.d];
+    if (a) salaEscolheAba(a.id, G);
+    return true;
+  }
   if (y >= F.y - 4 && y <= F.y + F.h + 4) {
     for (const a of G.abas) if (x >= Math.max(a.x, F.x) && x <= Math.min(a.x + a.w, F.x + F.w) && x >= a.x && x <= a.x + a.w) {
-      if (salaAba !== a.id) { salaMarcaVistas(); salaAba = a.id; salaRola = 0; salaVel = 0; sfx('folha'); }
-      salaAbaAlvo = Math.max(0, Math.min(salaAbaMax, a.x0 + a.w / 2 - F.w / 2));
+      salaEscolheAba(a.id, G);
       return true;
     }
     return true;
@@ -1299,7 +1292,7 @@ function conqTelaTap(x, y) {
     return true;
   }
   if (y >= L.y && y <= L.y + L.h) {   // tocar numa conquista: janela de detalhes
-    for (const it of salaItensVistos) if ((it.tipo === 'medalha' || it.tipo === 'selo') && it.y !== undefined && y >= it.y && y <= it.y + it.h && x >= L.x && x <= L.x + L.w) { salaDetAbre(it); return true; }
+    for (const it of salaItensVistos) if ((it.tipo === 'medalha' || it.tipo === 'selo') && it.y !== undefined && y >= it.y && y <= it.y + it.h && x >= it.x && x <= it.x + it.w) { salaDetAbre(it); return true; }
   }
   return false;
 }

@@ -1358,29 +1358,63 @@ function desenhaSlider(P, s) {
 }
 
 // ---------- Créditos (botão nos Ajustes). Para mudar, é só editar esta lista ----------
-// t: 'titulo' (dourado, maior) | 'secao' (marrom) | 'nome' (texto normal) | 'espaco'
+// t: 'titulo' (dourado, maior) | 'secao' (marrom) | 'instagram' (texto normal) | 'espaco'
 const CREDITOS = [
     { t: 'titulo', s: 'Pirate Souls' },
     { t: 'espaco' },
     { t: 'secao', s: 'Criação e direção' },
-    { t: 'nome', s: 'Rodrigo' },
+    { t: 'instagram', s: 'rodrigoribeiro_18' },
     { t: 'espaco' },
     { t: 'secao', s: 'Obrigado por jogar!' },
 ];
+// símbolo do Instagram (x, y = centro; s = lado)
+function desenhaInstagram(x, y, s) {
+    ctx.save(); ctx.translate(x - s / 2, y - s / 2);
+    let g = ctx.createRadialGradient(s * 0.27, s * 1.08, 0, s * 0.27, s * 1.08, s);
+    g.addColorStop(0, '#FFDD55'); g.addColorStop(0.1, '#FFDD55'); g.addColorStop(0.5, '#FF543E'); g.addColorStop(1, '#C837AB');
+    ctx.fillStyle = g; rrect(0, 0, s, s, s * 0.24); ctx.fill();
+    g = ctx.createRadialGradient(-s * 0.17, s * 0.07, 0, -s * 0.17, s * 0.07, s * 0.9);
+    g.addColorStop(0, '#3771C8'); g.addColorStop(0.13, '#3771C8'); g.addColorStop(1, 'rgba(102,0,255,0)');
+    ctx.fillStyle = g; rrect(0, 0, s, s, s * 0.24); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = s * 0.075;
+    rrect(s * 0.18, s * 0.18, s * 0.64, s * 0.64, s * 0.18); ctx.stroke();
+    ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.155, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(s * 0.675, s * 0.325, s * 0.045, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
+// tocar no Instagram dos créditos abre o perfil. Usa o 'click' porque o navegador do celular só deixa abrir
+// outra página quando o dedo solta; o toque precisa começar E terminar em cima do nome.
+let credLink = null, credLinkToque = false;
+function credLinkEm(e) {
+    const aberto = ajTela === 'creditos' && (state === 'settings' || (state === 'play' && paused && pauseAjustes));
+    return aberto && credLink && e.target === canvas && !transOcupada() && inRect(e.clientX, e.clientY, credLink);
+}
+window.addEventListener('pointerdown', e => { credLinkToque = !!credLinkEm(e); }, true);   // antes do toque do jogo: o toque que abre os créditos não conta
+canvas.addEventListener('click', e => {
+    if (credLinkToque && credLinkEm(e)) { sfx('toque'); window.open(credLink.url, '_blank', 'noopener'); }
+    credLinkToque = false;
+});
 function desenhaCreditos(P) {
     const cx = P.x + P.w / 2, maxW = P.w * 0.66;
-    const alt = { titulo: P.w * 0.085, secao: P.w * 0.055, nome: P.w * 0.06, espaco: P.h * 0.025 };
-    const linha = l => l.t === 'espaco' ? alt.espaco : alt[l.t] * 1.55;
+    const alt = { titulo: P.w * 0.085, secao: P.w * 0.055, instagram: P.w * 0.06, espaco: P.h * 0.025 };
+    const linha = l => l.t === 'espaco' ? alt.espaco : alt[l.t] * (l.t === 'instagram' ? 3 : 1.55);
     const total = CREDITOS.reduce((a, l) => a + linha(l), 0);
     let y = P.y + P.h * 0.27 + Math.max(0, (P.h * 0.58 - total) / 2);   // centraliza no pergaminho
     for (const l of CREDITOS) {
         if (l.t !== 'espaco') {
             let fs = alt[l.t];
             ctx.font = fs + 'px ' + (l.t === 'titulo' ? FONTE_NUM : FONTE_TXT);
-            const tw = ctx.measureText(l.s).width;
-            if (tw > maxW) fs *= maxW / tw;
-            const cor = l.t === 'titulo' ? ['#F2C14E', '#4a2a10'] : l.t === 'secao' ? ['#7a3a12', '#F4E6BC'] : ['#2a1a10', '#F4E6BC'];
-            uiTxt(l.s, cx, y + linha(l) / 2, fs, cor[0], cor[1], l.t === 'titulo' ? FONTE_NUM : FONTE_TXT, l.t === 'titulo' ? 5 : 3);
+            const ig = l.t === 'instagram' ? 1.55 : 0;   // símbolo + espaço antes do nome (em alturas de letra)
+            let tw = ctx.measureText(l.s).width + fs * ig;
+            if (tw > maxW) { fs *= maxW / tw; tw = maxW; }
+            if (ig) {
+                const alto = fs * 2.2;   // botão de madeira, igual aos do jogo (historia.js)
+                credLink = { x: cx - tw / 2 - fs * 0.7, y: y + linha(l) / 2 - alto / 2, w: tw + fs * 1.4, h: alto, url: 'https://www.instagram.com/' + l.s + '/' };
+                histBotaoMadeira(credLink, '', true);
+                desenhaInstagram(cx - tw / 2 + fs * 0.6, y + linha(l) / 2, fs * 1.2);
+            }
+            const cor = l.t === 'titulo' ? ['#F2C14E', '#4a2a10'] : l.t === 'secao' ? ['#7a3a12', '#F4E6BC'] : ig ? ['#FFE9A8', '#2a1a10'] : ['#2a1a10', '#F4E6BC'];
+            uiTxt(l.s, cx + fs * ig / 2, y + linha(l) / 2, fs, cor[0], cor[1], l.t === 'titulo' ? FONTE_NUM : FONTE_TXT, l.t === 'titulo' ? 5 : ig ? 4 : 3);
         }
         y += linha(l);
     }
@@ -1456,6 +1490,9 @@ function render() {
     drawShip();
     drawFoam();
     drawSereia();
+    // Guardiões e letreiros ficam ATRÁS dos barris: o jogador precisa ver sempre o símbolo de quem está descendo
+    subDesenha();   // subchefe da ilha (subchefes.js)
+    if (!over) { drawBossLetreiros(); subLetreiros(); }
 
     for (const e of enemies) {
         if (e.kind === 'concha') drawShell(e);
@@ -1470,7 +1507,6 @@ function render() {
         else if (e.kind === 'vodu') drawVodu(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
-    subDesenha();   // subchefe da ilha (subchefes.js)
     drawGoldCoin();   // moeda do Modo Ouro caindo
     drawBalls();
     drawBossFX();
@@ -1617,7 +1653,6 @@ function render() {
     armaDesenha();   // arpão voando (arsenal.js)
     rumDesenhaConves();   // botões dos runs no casco (rum.js)
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
-    subDesenhaUI();   // aviso e nome do subchefe (subchefes.js)
     ilhaProgressoDesenha();   // quanto falta para o Guardião e o chefe (ilhas.js)
     drawGoldTimer();   // contador do Modo Ouro
     conqDesenhaAviso();   // "Conquista desbloqueada!"

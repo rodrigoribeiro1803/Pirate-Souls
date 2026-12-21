@@ -175,9 +175,26 @@ function subUpdate(dt) {
             subSpawnIn = dificIntervalo() * SUB_BARRIS_MAIS_DEVAGAR * (1 + 0.25 * (subs.length - 1));   // com mais Guardiões, um pouco menos barris
         }
     }
+    if (lutando) subAfastaBarris(dt);
     for (const s of subs) if (s.joga) s.joga = Math.max(0, s.joga - dt);
     return true;
 }
+
+// os barris desviam de leve para o lado da plaquinha do Guardião: assim nenhum dos dois símbolos fica tampado
+function subAfastaBarris(dt) {
+    for (const e of enemies) {
+        if (e.kind || e.doomed) continue;   // só barris comuns; os que já têm bala a caminho seguem reto
+        let f = 0;
+        for (const s of subs) {
+            if (s.fase !== 'luta') continue;
+            const dx = e.x - subSimboloX(s), dy = subSimboloY(s) + 10 - e.y, livre = s.jeito === 'sequencia' ? 92 : 64;
+            if (dy < -75 || dy > 150 || Math.abs(dx) >= livre) continue;
+            f += (dx >= 0 ? 1 : -1) * (livre - Math.abs(dx));
+        }
+        if (f) e.x = Math.max(40, Math.min(W - 40, e.x + Math.max(-150, Math.min(150, f * 6)) * dt));
+    }
+}
+function subSimboloX(s) { return s.x + (s.jeito === 'investida' ? (s.x > W / 2 ? -74 : 74) : 0); }   // narval: ao lado do corpo
 
 function subChega(s) {   // chegou ao navio: perde 1 vida e volta lá para cima
     lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida');
@@ -314,7 +331,7 @@ function subDesenha1(s) {
     ctx.restore();
     if (s.fase !== 'luta') return;
     // símbolo(s) e vida
-    const tile = 46, ty = subSimboloY(s), tx = s.x + (s.jeito === 'investida' ? (s.x > W / 2 ? -74 : 74) : 0);   // narval: ao lado do corpo
+    const tile = 46, ty = subSimboloY(s), tx = subSimboloX(s);
     if (s.jeito === 'sequencia') {
         for (let n = 0; n < 2; n++) {
             ctx.save(); if (n < s.idx) ctx.globalAlpha = 0.35;
@@ -348,8 +365,8 @@ function subSimboloY(s) {   // plaquinha do símbolo logo abaixo do corpo
     if (s.jeito === 'investida') return s.y - 10;
     return s.y + 62;
 }
-// letreiro de chegada (chamado junto do drawBossUI)
-function subDesenhaUI() {
+// letreiro de chegada (atrás dos barris, junto do drawBossLetreiros)
+function subLetreiros() {
     if (!subAtivo && subAviso >= 0 && !subFeito) letreiro(['Primeiro confronto!', 'Segundo confronto!', 'Terceiro confronto!'][subOnda] || 'Primeiro confronto!', subOnda > 0 ? 'Guardiões' : 'Guardião', Math.min((clock - subAviso) / 3, 0.8), 'aviso', true);
     const s = subs[0];
     if (s && s.fase === 'entra' && s.t >= 0) letreiro(s.d.nome, s.n > 1 ? 'Guardiões x' + s.n : 'Guardião', Math.min(s.t / 1.6, 0.99), 'chefe');

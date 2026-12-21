@@ -1135,15 +1135,35 @@ function letreiro(title, sub, u, tema, wobble) {
   ctx.restore();
 }
 
-// barra de vida e avisos (por cima de tudo, menos o "fim de jogo")
-function drawBossUI() {
+// letreiros do chefe (chegada, nome, vitória): desenhados ANTES dos barris e dos bichos, que passam na frente (game.js)
+function drawBossLetreiros() {
   if (bossPending && !boss) {
     if (warnStart < 0) warnStart = clock;
     const wt = clock - warnStart;
     if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') letreiro('Confronto principal!', 'Lenda do Oceano', Math.min(wt / 3.4, 0.8), 'aviso', true);
     else letreiro('Algo se aproxima...', 'o mar está agitado', Math.min(wt / 3.4, 0.8), 'aviso', true);   // fica aberto até a Sereia chegar
   } else warnStart = -1;
+  const b = boss;
+  if (!b) return;
+  if (b.phase === 'entry' || b.t < 3.4) {
+    if (b.kind === 'fantasma') letreiro(chefeNomeTela('Capitão Fantasma'), 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
+    else if (b.kind === 'caranguejo') letreiro(chefeNomeTela('Caranguejo Guardião'), 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
+    else if (b.kind === 'tubarao') letreiro(chefeNomeTela('Tubarão Acorrentado'), 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
+    else if (b.kind === 'kraken') letreiro(chefeNomeTela('Kraken'), 'Não deixe as luzes se apagarem!', (b.t - 0.9) / 2.5, 'abismo');
+    else if (b.kind === 'tartaruga') letreiro(chefeNomeTela('Tartaruga Anciã'), 'Cada coco tem 2 símbolos!', (b.t - 0.9) / 2.5, 'tropical');
+    else if (b.kind === 'musico') letreiro(chefeNomeTela('Músico Fantasma'), 'Repita a melodia!', (b.t - 0.9) / 2.5, 'musica');
+    else if (b.kind === 'bruxa') letreiro(chefeNomeTela('Bruxa Vodu'), 'Arranque os alfinetes do boneco!', (b.t - 0.9) / 2.5, 'vodu');
+    else if (b.kind === 'enguia') letreiro(chefeNomeTela('Enguia Elétrica'), 'Só leva dano quando acende!', (b.t - 0.9) / 2.5, 'eletrico');
+    else if (b.kind === 'baleia') letreiro(chefeNomeTela('Baleia Branca'), 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');
+    else letreiro(chefeNomeTela('Sereia Traiçoeira'), 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
+  }
+  if (b.phase === 'dying') letreiro(chefeNomeTela(null) ? 'Lenda vencida!' : b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  if (b.phase === 'flee') letreiro('Ele fugiu!', 'e levou o resto do tesouro', (b.fleeT - 0.1) / 2.3, 'fim');
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
 
+// barra de vida e avisos (por cima de tudo, menos o "fim de jogo")
+function drawBossUI() {
   if (curseFlash > 0) { ctx.fillStyle = 'rgba(120,255,150,' + (0.3 * curseFlash / 0.4) + ')'; ctx.fillRect(0, 0, W, H); }
 
   // névoa roxa enquanto está embaçado
@@ -1193,22 +1213,6 @@ function drawBossUI() {
   if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + 42, alpha);
   ctx.restore();
   if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + 44, alpha);
-
-  // letreiros
-  if (b.phase === 'entry' || b.t < 3.4) {
-    if (b.kind === 'fantasma') letreiro(chefeNomeTela('Capitão Fantasma'), 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
-    else if (b.kind === 'caranguejo') letreiro(chefeNomeTela('Caranguejo Guardião'), 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
-    else if (b.kind === 'tubarao') letreiro(chefeNomeTela('Tubarão Acorrentado'), 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
-    else if (b.kind === 'kraken') letreiro(chefeNomeTela('Kraken'), 'Não deixe as luzes se apagarem!', (b.t - 0.9) / 2.5, 'abismo');
-    else if (b.kind === 'tartaruga') letreiro(chefeNomeTela('Tartaruga Anciã'), 'Cada coco tem 2 símbolos!', (b.t - 0.9) / 2.5, 'tropical');
-    else if (b.kind === 'musico') letreiro(chefeNomeTela('Músico Fantasma'), 'Repita a melodia!', (b.t - 0.9) / 2.5, 'musica');
-    else if (b.kind === 'bruxa') letreiro(chefeNomeTela('Bruxa Vodu'), 'Arranque os alfinetes do boneco!', (b.t - 0.9) / 2.5, 'vodu');
-    else if (b.kind === 'enguia') letreiro(chefeNomeTela('Enguia Elétrica'), 'Só leva dano quando acende!', (b.t - 0.9) / 2.5, 'eletrico');
-    else if (b.kind === 'baleia') letreiro(chefeNomeTela('Baleia Branca'), 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');
-    else letreiro(chefeNomeTela('Sereia Traiçoeira'), 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
-  }
-  if (b.phase === 'dying') letreiro(chefeNomeTela(null) ? 'Lenda vencida!' : b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
-  if (b.phase === 'flee') letreiro('Ele fugiu!', 'e levou o resto do tesouro', (b.fleeT - 0.1) / 2.3, 'fim');
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }

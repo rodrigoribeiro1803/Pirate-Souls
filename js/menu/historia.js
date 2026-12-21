@@ -504,8 +504,8 @@ function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da
     }
     return pags;
 }
-function histRelerAbertura() { trocaTela('historia', 'fade', () => histLivroAbre(histLivroCompleto(), () => trocaTela('ilhas', 'fade'))); }
-function histLivroAbre(pags, fim) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim }; histUltimo = 0; }
+function histRelerAbertura() { trocaTela('historia', 'fade', () => histLivroAbre(histLivroCompleto(), () => trocaTela('ilhas', 'fade'), true)); }
+function histLivroAbre(pags, fim, relendo) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim, relendo: !!relendo }; histUltimo = 0; }
 
 // chamado pelo ilhasDesenha: coisas que esperam o mapa terminar de aparecer
 function histNoMapa() {
@@ -673,11 +673,21 @@ function histGeom() {
     G.prev = Object.assign({}, G.prev, { x: W / 2 - d }); G.next = Object.assign({}, G.next, { x: W / 2 + d });
     return G;
 }
+// botão "Pular": fecha o livro que abriu sozinho (as páginas continuam no livrinho do mapa). Na última página e na releitura não aparece
+function histBotaoPular(G) {
+    const L = histLivro;
+    if (!L || L.relendo || (L.vira ? L.vira.para : L.pag) >= L.pags.length - 1) return null;
+    const w = 128, h = 42, y = G.prev.y + G.prev.r + 18;
+    if (y + h <= H - 10) return { x: W / 2 - w / 2, y: y, w: w, h: h };
+    return { x: Math.min(W - w - 12, G.next.x + G.next.r + 24), y: G.next.y - h / 2, w: w, h: h };   // tela deitada: ao lado da seta
+}
 function histLivroFim() { const L = histLivro; if (!L) return; const f = L.fim; histLivro = null; sfx('toque'); if (f) f(); }
 function histTap(x, y) {
     const L = histLivro; if (!L) return;
     const G = histGeom();
     if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { histLivroFim(); return; }   // pular
+    const P = histBotaoPular(G);
+    if (P && x > P.x - 6 && x < P.x + P.w + 6 && y > P.y - 4 && y < P.y + P.h + 8) { histLivroFim(); return; }
     if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { histVirar(-1); return; }
     if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { histVirar(1); return; }
 }
@@ -739,6 +749,8 @@ function histDesenha() {
         ctx.beginPath(); ctx.arc(W / 2 + (n - (L.pags.length - 1) / 2) * histPasso(), G.prev.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     uiBotaoFechar(G.close.x, G.close.y, G.close.r);
+    const P = histBotaoPular(G);
+    if (P) histBotaoMadeira(P, 'Pular', true);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 // papel das páginas e sombra da lombada (próprios do livro da história; antes vinham do livro de modos, que virou cartões)
@@ -953,6 +965,7 @@ function tutDesenha() {
 
 const HIST_TR = {
  en: {
+  "Pular": "Skip",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Days later, he came upon the remains of an ancient shipwreck. In the hold, dry as if the sea respected it, lay a map with ten islands marked in red ink. Beside each one, a short note in a hurried, crooked hand. It seemed to be waiting for him.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "When the ship set course for the islands, the sky went dark all at once. The waves rose without wind, and the compass spun without finding north. This was no ordinary storm.",
   "Então a névoa se abriu. Sobre um rochedo, uma silhueta de chapéu observava o navio em silêncio. Jasper piscou, e não havia mais ninguém. À frente, a primeira ilha esperava.": "Then the mist parted. On a rock, a silhouette in a hat watched the ship in silence. Jasper blinked, and there was no one there. Ahead, the first island was waiting.",
@@ -1029,6 +1042,7 @@ const HIST_TR = {
   "Fechou!": "Shut!"
  },
  es: {
+  "Pular": "Saltar",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Días después, encontró los restos de un antiguo naufragio. En la bodega, seco como si el mar lo respetara, había un mapa con diez islas marcadas en tinta roja. Junto a cada una, una nota breve, con letra apresurada y torcida. Parecía estar esperándolo.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "Cuando el barco puso rumbo a las islas, el cielo se oscureció de golpe. Las olas se alzaron sin viento y la brújula giró sin encontrar el norte. No era una tormenta común.",
   "Então a névoa se abriu. Sobre um rochedo, uma silhueta de chapéu observava o navio em silêncio. Jasper piscou, e não havia mais ninguém. À frente, a primeira ilha esperava.": "Entonces la niebla se abrió. Sobre un peñasco, una silueta con sombrero observaba el barco en silencio. Jasper parpadeó, y ya no había nadie. Al frente, la primera isla esperaba.",
@@ -1105,6 +1119,7 @@ const HIST_TR = {
   "Fechou!": "¡Se cerró!"
  },
  it: {
+  "Pular": "Salta",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Giorni dopo trovò i resti di un antico naufragio. Nella stiva, asciutta come se il mare la rispettasse, c'era una mappa con dieci isole segnate in inchiostro rosso. Accanto a ciascuna, una breve nota, in una grafia frettolosa e storta. Sembrava che lo stesse aspettando.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "Quando la nave fece rotta verso le isole, il cielo si oscurò di colpo. Le onde si alzarono senza vento e la bussola girò senza trovare il nord. Non era una tempesta qualunque.",
   "Então a névoa se abriu. Sobre um rochedo, uma silhueta de chapéu observava o navio em silêncio. Jasper piscou, e não havia mais ninguém. À frente, a primeira ilha esperava.": "Poi la nebbia si aprì. Su uno scoglio, una sagoma col cappello osservava la nave in silenzio. Jasper batté le palpebre, e non c'era più nessuno. Davanti a lui, la prima isola aspettava.",
@@ -1181,6 +1196,7 @@ const HIST_TR = {
   "Fechou!": "Chiusa!"
  },
  fr: {
+  "Pular": "Passer",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Quelques jours plus tard, il trouva les restes d'un ancien naufrage. Dans la cale, sèche comme si la mer la respectait, reposait une carte où dix îles étaient marquées à l'encre rouge. À côté de chacune, une courte note, d'une écriture pressée et tordue. Elle semblait l'attendre.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "Quand le navire mit le cap sur les îles, le ciel s'assombrit d'un seul coup. Les vagues se dressèrent sans vent et la boussole tourna sans trouver le nord. Ce n'était pas une tempête ordinaire.",
   "Então a névoa se abriu. Sobre um rochedo, uma silhueta de chapéu observava o navio em silêncio. Jasper piscou, e não havia mais ninguém. À frente, a primeira ilha esperava.": "Alors la brume s'ouvrit. Sur un rocher, une silhouette coiffée d'un chapeau observait le navire en silence. Jasper cligna des yeux, et il n'y avait plus personne. Devant lui, la première île attendait.",
@@ -1257,6 +1273,7 @@ const HIST_TR = {
   "Fechou!": "Fermée !"
  },
  ja: {
+  "Pular": "スキップ",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "数日後、彼は古い難破船の残骸を見つけた。海が遠慮したかのように乾いた船倉に、一枚の地図があった。赤いインクで十の島がしるされ、そのひとつひとつに、急いだようなゆがんだ字で短い書きこみがある。まるで、彼を待っていたかのようだった。",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "船が島々へ針路をとると、空がいっぺんに暗くなった。風もないのに波が立ちあがり、羅針盤は北を見失って回りつづけた。ただの嵐ではなかった。",
   "Então a névoa se abriu. Sobre um rochedo, uma silhueta de chapéu observava o navio em silêncio. Jasper piscou, e não havia mais ninguém. À frente, a primeira ilha esperava.": "そのとき、霧が割れた。岩の上から、帽子をかぶった人影が、だまって船を見つめている。ジャスパーがまばたきをすると、もうだれもいなかった。行く手には、最初の島が待っていた。",

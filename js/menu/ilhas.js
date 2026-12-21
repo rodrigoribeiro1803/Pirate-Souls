@@ -668,8 +668,10 @@ function ilhasDesenhaIlha(i) {
     }
 }
 
-function ilhasCadeado(x, y, k) {
+const cadeadoImg = new Image(); cadeadoImg.src = 'assets/images/interface/cadeado.png';
+function ilhasCadeado(x, y, k) {   // capítulo, ilha ou modo fechado (se a arte não carregar, desenha no código)
     const s = 26 * k + 6;
+    if (ilhasOk(cadeadoImg)) { const h = s * 2.15, w = h * cadeadoImg.naturalWidth / cadeadoImg.naturalHeight; ctx.drawImage(cadeadoImg, x - w / 2, y - h / 2, w, h); return; }
     ctx.save(); ctx.translate(x, y);
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = s * 0.34;
@@ -914,8 +916,7 @@ function modosCard(i, C0) {
     ctx.fillStyle = gz; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
     rrect(rodX, rodY, inner, rodH, 9); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = aberto ? '#E0B341' : '#8a8478'; ctx.lineWidth = 1.5; rrect(rodX + 3, rodY + 3, inner - 6, rodH - 6, 7); ctx.stroke();
-    if (aberto) uiTxt('Zarpar!', rodX + inner / 2, rodY + rodH / 2 + 1, Math.min(19, rodH * 0.6), '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
-    else ilhasCadeado(rodX + inner / 2, rodY + rodH / 2 + 1, 0.4);
+    uiTxt('Zarpar!', rodX + inner / 2, rodY + rodH / 2 + 1, Math.min(19, rodH * 0.6), aberto ? '#FFE9A8' : '#C9C3B6', aberto ? '#2a1a10' : '#4a463e', FONTE_TXT, 4);   // fechado: só cinza (o cadeado já está na ilustração)
 }
 
 function modosIconeRedemoinho(x, y, R, aberto, dificil) {
