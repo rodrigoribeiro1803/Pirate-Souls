@@ -142,7 +142,7 @@ restart();
 
 function hit(sym) {
     if (typeof krakenConchaHit === 'function') krakenConchaHit(sym);   // abre as conchas do Kraken (kraken.js)
-    if (typeof musicoHit === 'function') musicoHit(sym);   // melodia do Músico das Almas (musico.js)
+    if (typeof musicoHit === 'function') musicoHit(sym);   // melodia do Músico Fantasma (musico.js)
     if (typeof bruxaHit === 'function') bruxaHit(sym);   // símbolo do boneco vodu arranca os alfinetes (bruxa.js)
     if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => !e.doomed && (e.kind === 'coco' ? cocoMira(e, sym) : e.sym === sym));   // coco: 2 símbolos (tartaruga.js)
@@ -1048,7 +1048,6 @@ function drawPanel(title) {
 }
 
 function drawMenu() {
-    if (state === 'abertura') { drawAbertura(); return; }
     if (state === 'shop') { tavDesenha(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }   // taverna em tela cheia (taverna.js)
     if (state === 'ilhas') { ilhasDesenha(); return; }   // mapa das ilhas do modo história (ilhas.js)
     if (state === 'modos') { modosDesenha(); return; }   // escolha de modo (ilhas.js)
@@ -1056,9 +1055,7 @@ function drawMenu() {
     if (state === 'conquistas') { conqDesenhaTela(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }   // Sala de Troféus em tela cheia (conquistas.js)
     mapMenuDraw();   // menu em forma de mapa do tesouro (menu-mapa.js)
 
-    if (state === 'conquistas') {
-        conqDesenhaTela();   // (conquistas.js)
-    } else if (state === 'livro') {
+    if (state === 'livro') {
         conqDesenhaLivro();   // livro dos chefes (conquistas.js)
     } else if (state === 'diario') {
         diarioDesenha();   // diário do Jasper (diario.js)
@@ -1080,27 +1077,9 @@ function voltaIlhas(aoTrocar) {
 // foco da bolinha (transicao.js) numa ilha do mapa: { x, y, r }
 function focoIlha(k) { return () => { const r = mapaPos(k); return { x: r.x, y: r.y, r: r.w * 0.5 }; }; }
 
-// ---------- tela de abertura ----------
-// Os navegadores do celular só deixam tocar som depois do primeiro toque na tela.
-// Por isso o jogo abre aqui: o toque em "Toque para zarpar!" já libera a música.
-function drawAbertura() {
-    mapMenuDraw();
-    ctx.fillStyle = 'rgba(10,6,2,0.68)'; ctx.fillRect(0, 0, W, H);
-    if (ok(logoImg)) {
-        const lw = Math.min(W * 0.82, 380), lh = lw * logoImg.naturalHeight / logoImg.naturalWidth;
-        const bob = Math.sin(clock * 1.6) * 5;
-        ctx.drawImage(logoImg, W / 2 - lw / 2, H * 0.36 - lh / 2 + bob, lw, lh);
-    }
-    const k = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 3.2));            // piscando devagar
-    ctx.save(); ctx.globalAlpha = k;
-    uiTxt('Toque para zarpar!', W / 2, H * 0.66, Math.min(W * 0.085, 34), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
-    ctx.restore();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-}
 
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
-    if (state === 'abertura') { trocaTela('menu', 'fade', null, { dur: 0.6 }); sfx('toque'); return; }   // o toque já destravou o som (pointerdown)
     if (state === 'menu') {
         if (conqTocouBotao(x, y)) { trocaTela('conquistas', 'fade', null, { mudo: true }); sfx('conquistas'); return; }   // troféu (conquistas.js)
         const alvo = mapMenuHit(x, y);   // ilha tocada no mapa (menu-mapa.js)

@@ -316,7 +316,7 @@ const Som = (() => {
         faiscaCadeia: (c, o, t) => {             // vários estalinhos em sequência
             for (let i = 0; i < 4; i++) S.raio(c, o, t + i * 0.08);
         },
-        // Músico das Almas (cada um troca pelo assets/audio/sfx/<nome>.mp3 se existir)
+        // Músico Fantasma (cada um troca pelo assets/audio/sfx/<nome>.mp3 se existir)
         musicoEntra: (c, o, t) => {              // violino fantasma subindo + floreio de valsa
             tom(c, o, t, { type: 'sawtooth', f: [220, 880], dur: 1.0, vol: 0.1, lp: 2400, vib: [6, 8], a: 0.2 });
             [79, 76, 72, 76, 79, 84].forEach((n, i) => tom(c, o, t + 1.05 + i * 0.16, { type: 'sawtooth', f: [nota(n)], dur: 0.22, vol: 0.08, lp: 2600, vib: [6, 5] }));

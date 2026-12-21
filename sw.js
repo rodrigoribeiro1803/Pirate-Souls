@@ -12,7 +12,7 @@
 //    o GitHub responde "igual" e não baixa de novo) e o jogo mostra "Nova versão disponível".
 //    Tocou em Atualizar → recarrega com a versão nova. Não tocou → entra na próxima abertura.
 // =====================================================================
-const VERSAO = 'v1.1.73';
+const VERSAO = 'v1.1.84';
 
 const CACHE = 'pirate-souls';            // tudo que o jogo já baixou
 const CACHE_NOVO = 'pirate-souls-novo';  // versão nova sendo preparada (vira a principal ao atualizar)
@@ -27,7 +27,7 @@ const ESSENCIAIS = [
     'js/fundos/fundo-mar.js', 'js/fundos/fundo-sereia.js', 'js/fundos/fundo-fantasma.js', 'js/fundos/fundo-caranguejo.js',
     'js/fundos/fundo-tubarao.js', 'js/fundos/fundo-kraken.js', 'js/fundos/fundo-baleia.js', 'js/fundos/fundo-tartaruga.js',
     'js/fundos/fundo-enguia.js', 'js/fundos/fundo-musico.js', 'js/fundos/fundo-bruxa.js',
-    'js/menu/menu-mapa.js', 'js/rum.js', 'js/arsenal.js', 'js/conves.js', 'js/folha.js', 'js/menu/taverna.js', 'js/menu/ilhas.js',
+    'js/menu/menu-mapa.js', 'js/rum.js', 'js/arsenal.js', 'js/conves.js', 'js/folha.js', 'js/menu/taverna.js', 'js/menu/capitulos.js', 'js/menu/ilhas.js',
     'js/menu/historia.js', 'js/chefes/chefes.js', 'js/chefes/kraken.js', 'js/chefes/baleia.js', 'js/chefes/tartaruga.js',
     'js/chefes/enguia.js', 'js/chefes/musico.js', 'js/chefes/bruxa.js', 'js/chefes/subchefes.js', 'js/modo-ouro.js',
     'js/menu/conquistas.js', 'js/menu/diario.js', 'js/transicao.js', 'js/game.js', 'js/app.js'

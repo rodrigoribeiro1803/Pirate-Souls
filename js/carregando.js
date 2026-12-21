@@ -247,19 +247,6 @@ function cargaDesenha() {
     ctx.restore();
     return true;
 }
-function cargaBarquinho(x, y, k, rot) {   // desenhado no código: não depende de imagem nenhuma
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
-    ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a0f08'; ctx.lineWidth = 2.5;
-    ctx.fillStyle = '#F6EBC8';                                  // vela
-    ctx.beginPath(); ctx.moveTo(1, -34); ctx.quadraticCurveTo(16, -22, 13, -8); ctx.lineTo(1, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-2, -30); ctx.quadraticCurveTo(-14, -20, -12, -9); ctx.lineTo(-2, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -4); ctx.stroke();   // mastro
-    ctx.fillStyle = '#1a0f08';                                  // bandeirinha
-    ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(9, -37); ctx.lineTo(0, -34); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#8a4b22';                                  // casco
-    ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(18, -6); ctx.quadraticCurveTo(14, 6, 9, 7); ctx.lineTo(-11, 7); ctx.quadraticCurveTo(-16, 4, -18, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-}
 
 // imagem que falhou ao baixar (internet ruim) não pode travar o jogo: o desenho dela é só pulado
 (() => {

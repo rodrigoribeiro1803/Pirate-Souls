@@ -42,7 +42,7 @@ const TAV_FALAS = [
     'Não tenho ossos, mas tenho bom gosto!',
     'Cuidado com a Tartaruga. Ancorei nela achando que era ilha!',
     'A Enguia Elétrica só fica fraca quando acende. Espere a luz!',
-    'O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!',
+    'O Músico Fantasma toca uma melodia. Repita na ordem e ele perde o compasso!',
     'A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!',
     'O mar está agitado hoje. Bom dia para gastar ouro!',
     'Garçom, cozinheiro e caixa. Ainda sobram cinco braços!',
@@ -191,7 +191,7 @@ const TAV_FALAS_CHEFE = {
     baleia: 'Venceu a Baleia Branca? Essa história vale uma rodada!',
     tartaruga: 'Venceu a Tartaruga Anciã? E eu achando que era só uma ilha!',
     enguia: 'Venceu a Enguia Elétrica? Meus oito braços ainda estão arrepiados!',
-    musico: 'Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!',
+    musico: 'Venceu o Músico Fantasma? Finalmente um pouco de silêncio por aqui!',
     bruxa: 'Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...'
 };
 const TAV_FALAS_DERROTA = ['Voltou inteiro? Pensei que o mar tinha te levado!', 'Mais uma surra do mar? Senta aí, capitão.'];
@@ -340,7 +340,8 @@ function tavPlaquinha(txt, r) {
 // placa grande com o nome da sala (na frente do balcão)
 function tavPlacaSala(txt) {
     const q = tavTx(tavCentroX, TAV.placa.y);   // placa sempre no meio da tela
-    if (typeof mapaPlaca === 'function') { ctx.save(); ctx.translate(q.x, q.y); const s = Math.min(1.3, W / 330); ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); }
+    if (typeof mapaPlaca === 'function') { ctx.save(); const s = Math.min(1.3, W / 330); ctx.translate(q.x, Math.max(q.y, 30 * s));   // (tela larga: a placa não some para cima)
+        ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); }
 }
 // retângulo do vendedor da sala na tela (null se não tem ou a imagem não existe)
 function tavVendedorRect(s) {
@@ -472,7 +473,7 @@ function tavCenaSala(s) {
         ctx.restore();
     }
     tavPoeira();
-    tavPlacaSala(TAV_SALAS[s].nome);
+    if (!tavSub) tavPlacaSala(TAV_SALAS[s].nome);   // com o livro aberto a placa aparecia atrás do número da página
     if (r && tavFalaT > 0 && tavFalaSala === s) tavBalao(tavFala, r.pe.x + r.w * 0.15, r.y + r.h * 0.13, Math.min(1, tavFalaT * 3));
 }
 function tavSalaOk(s) { const S = TAV_SALAS[s]; return s === 0 || (!!S && (tavOk(tavImgs[S.fundo]) || (!!S.prov && tavOk(tavImgs[S.prov.fundo])))); }

@@ -41,9 +41,10 @@ const MAPA_BICHOS_IMG = {
 
 const mapaOk = im => im && im.complete && im.naturalWidth > 0;
 
-// leva um ponto da imagem do mapa para a tela (igual ao desenho do fundo, com o zoom que respira)
-function mapaTx(px, py) {
-    const sc = Math.max(W / MAPA_W, H / MAPA_H);
+// leva um ponto da imagem do mapa para a tela. No celular em pé é igual ao desenho do fundo; em tela larga (computador,
+// tablet, celular deitado) o papel cobre a tela toda, mas as ilhas seguem a altura para nenhuma ficar de fora.
+function mapaTx(px, py, fundo) {
+    const sc = fundo ? Math.max(W / MAPA_W, H / MAPA_H) : H / MAPA_H;
     const z = 1.01;   // (o mapa 'respirava' bem devagar: andava menos de 1 pixel por quadro e as letras dos botões trepidavam; 15-12 parado)
     return { x: W / 2 + (px - MAPA_W / 2) * sc * z, y: H / 2 + (py - MAPA_H / 2) * sc * z, k: sc * z };
 }
@@ -60,7 +61,7 @@ function mapaFundo() {
     ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, W, H);
     const im = mapaImgs.fundo;
     if (mapaOk(im)) {
-        const c = mapaTx(0, 0);
+        const c = mapaTx(0, 0, true);
         ctx.drawImage(im, c.x, c.y, MAPA_W * c.k, MAPA_H * c.k);
     }
     // luz de lampião passeando pelo papel
@@ -332,7 +333,8 @@ function mapaIlha(k) {
             else if (p > 0.5 && p < 0.72) { const [bx, by] = P(0.5, 0.18); mapaBrilho(bx, by, 9 * r.k * Math.sin((p - 0.5) / 0.22 * Math.PI), 1); }
         }
     }
-    mapaPlaca(d.nome, r.x, oy + r.h + 6);
+    const kp = Math.min(1, r.k / 0.45);   // celular deitado: a placa encolhe junto com a ilha
+    ctx.save(); ctx.translate(r.x, oy + r.h + 6 * kp); ctx.scale(kp, kp); mapaPlaca(d.nome, 0, 0); ctx.restore();
 }
 
 let mapaUltimoT = null;

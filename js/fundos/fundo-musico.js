@@ -1,5 +1,5 @@
 // ======================================================
-//  Fundo animado do Músico das Almas (salão de concertos fantasma afundado no mar)
+//  Fundo animado do Músico Fantasma (salão de concertos fantasma afundado no mar)
 //  Uso: drawMusicoBackground(ctx, W, H, tempo, entrada)
 //  Usa assets/images/fundos/fundo-musico-base.jpg se existir; sem ela, pinta um mar de neblina no código.
 // ======================================================

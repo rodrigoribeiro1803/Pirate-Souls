@@ -190,7 +190,7 @@ const TRADUCOES = {
   "No fundo de um manguezal, onde o pântano encontra o mar, vive uma bruxa que nenhum pirata ousa enfrentar. Ela não precisa de canhões: basta um fio de cabelo ou um retalho de casaco para costurar um boneco com o rosto da vítima. Cada alfinete cravado no boneco é sentido no corpo. Só sobrevive quem arranca os alfinetes antes do fim do feitiço.": "Deep in a mangrove, where the swamp meets the sea, lives a witch no pirate dares to face. She needs no cannons: a single hair or a scrap of a coat is enough to sew a doll with her victim's face. Every pin driven into the doll is felt in the body. Only those who pull out the pins before the spell is finished survive.",
   "A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!": "The Voodoo Witch has a doll with your face. Draw the symbol on its chest and pull the pins out!",
   "Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...": "You beat the Voodoo Witch? Thank goodness! I was already feeling pins and needles in my tentacles...",
-  "Músico das Almas": "Soul Musician",
+  "Músico Fantasma": "Ghost Musician",
   "Repita a melodia!": "Repeat the melody!",
   "Músico derrotado!": "Musician defeated!",
   "Sua vez!": "Your turn!",
@@ -198,8 +198,8 @@ const TRADUCOES = {
   "Desafinou!": "Out of tune!",
   "Mais rápido!": "Faster!",
   "Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.": "They say he was the greatest violinist of the seven seas, and that on the night of the wreck he played until the last wave covered the deck. Not even death stopped the music. Now he plays for the drowned on a stage made from the sunken ship, and every note becomes a spirit. Whoever misses his melody spends eternity listening to it.",
-  "O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!": "The Soul Musician plays a melody. Repeat it in order and he loses the beat!",
-  "Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!": "You beat the Soul Musician? Finally some silence around here!",
+  "O Músico Fantasma toca uma melodia. Repita na ordem e ele perde o compasso!": "The Ghost Musician plays a melody. Repeat it in order and he loses the beat!",
+  "Venceu o Músico Fantasma? Finalmente um pouco de silêncio por aqui!": "You beat the Ghost Musician? Finally some silence around here!",
   "Enguia Elétrica": "Electric Eel",
   "Só leva dano quando acende!": "Only takes damage when lit!",
   "Enguia derrotada!": "Eel defeated!",
@@ -411,7 +411,7 @@ const TRADUCOES = {
   "No fundo de um manguezal, onde o pântano encontra o mar, vive uma bruxa que nenhum pirata ousa enfrentar. Ela não precisa de canhões: basta um fio de cabelo ou um retalho de casaco para costurar um boneco com o rosto da vítima. Cada alfinete cravado no boneco é sentido no corpo. Só sobrevive quem arranca os alfinetes antes do fim do feitiço.": "En lo profundo de un manglar, donde el pantano se encuentra con el mar, vive una bruja a la que ningún pirata se atreve a enfrentar. No necesita cañones: le basta un cabello o un retazo de abrigo para coser un muñeco con el rostro de su víctima. Cada alfiler clavado en el muñeco se siente en el cuerpo. Solo sobrevive quien arranca los alfileres antes de que termine el hechizo.",
   "A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!": "La Bruja Vudú tiene un muñeco con tu cara. ¡Dibuja el símbolo de su pecho y arranca los alfileres!",
   "Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...": "¿Venciste a la Bruja Vudú? ¡Menos mal! Ya sentía pinchazos en los tentáculos...",
-  "Músico das Almas": "Músico de las Almas",
+  "Músico Fantasma": "Músico Fantasma",
   "Repita a melodia!": "¡Repite la melodía!",
   "Músico derrotado!": "¡Músico derrotado!",
   "Sua vez!": "¡Tu turno!",
@@ -419,8 +419,8 @@ const TRADUCOES = {
   "Desafinou!": "¡Desafinaste!",
   "Mais rápido!": "¡Más rápido!",
   "Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.": "Dicen que era el mayor violinista de los siete mares, y que la noche del naufragio tocó hasta que la última ola cubrió la cubierta. Ni la muerte interrumpió la música. Hoy toca para los ahogados en un escenario hecho con el barco hundido, y cada nota se convierte en un espíritu. Quien falla su melodía pasa la eternidad escuchándola.",
-  "O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!": "El Músico de las Almas toca una melodía. ¡Repítela en orden y pierde el compás!",
-  "Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!": "¿Venciste al Músico de las Almas? ¡Por fin un poco de silencio por aquí!",
+  "O Músico Fantasma toca uma melodia. Repita na ordem e ele perde o compasso!": "El Músico Fantasma toca una melodía. ¡Repítela en orden y pierde el compás!",
+  "Venceu o Músico Fantasma? Finalmente um pouco de silêncio por aqui!": "¿Venciste al Músico Fantasma? ¡Por fin un poco de silencio por aquí!",
   "Enguia Elétrica": "Anguila Eléctrica",
   "Só leva dano quando acende!": "¡Solo recibe daño cuando se enciende!",
   "Enguia derrotada!": "¡Anguila derrotada!",
@@ -632,7 +632,7 @@ const TRADUCOES = {
   "No fundo de um manguezal, onde o pântano encontra o mar, vive uma bruxa que nenhum pirata ousa enfrentar. Ela não precisa de canhões: basta um fio de cabelo ou um retalho de casaco para costurar um boneco com o rosto da vítima. Cada alfinete cravado no boneco é sentido no corpo. Só sobrevive quem arranca os alfinetes antes do fim do feitiço.": "Nel cuore di una mangrovia, dove la palude incontra il mare, vive una strega che nessun pirata osa affrontare. Non le servono cannoni: le basta un capello o un brandello di giacca per cucire una bambola con il volto della vittima. Ogni spillo conficcato nella bambola si sente nel corpo. Sopravvive solo chi strappa gli spilli prima che l'incantesimo finisca.",
   "A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!": "La Strega Vudù ha una bambola con la tua faccia. Disegna il simbolo sul suo petto e strappa gli spilli!",
   "Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...": "Hai battuto la Strega Vudù? Meno male! Sentivo già degli spilli nei tentacoli...",
-  "Músico das Almas": "Musicista delle Anime",
+  "Músico Fantasma": "Musicista Fantasma",
   "Repita a melodia!": "Ripeti la melodia!",
   "Músico derrotado!": "Musicista sconfitto!",
   "Sua vez!": "Tocca a te!",
@@ -640,8 +640,8 @@ const TRADUCOES = {
   "Desafinou!": "Stonato!",
   "Mais rápido!": "Più veloce!",
   "Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.": "Si dice che fosse il più grande violinista dei sette mari, e che la notte del naufragio suonò finché l'ultima onda non coprì il ponte. Nemmeno la morte interruppe la musica. Oggi suona per gli annegati su un palco fatto con la nave affondata, e ogni nota diventa uno spirito. Chi sbaglia la sua melodia passa l'eternità ad ascoltarla.",
-  "O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!": "Il Musicista delle Anime suona una melodia. Ripetila in ordine e perde il ritmo!",
-  "Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!": "Hai battuto il Musicista delle Anime? Finalmente un po' di silenzio qui!",
+  "O Músico Fantasma toca uma melodia. Repita na ordem e ele perde o compasso!": "Il Musicista Fantasma suona una melodia. Ripetila in ordine e perde il ritmo!",
+  "Venceu o Músico Fantasma? Finalmente um pouco de silêncio por aqui!": "Hai battuto il Musicista Fantasma? Finalmente un po' di silenzio qui!",
   "Enguia Elétrica": "Anguilla Elettrica",
   "Só leva dano quando acende!": "Subisce danni solo quando è accesa!",
   "Enguia derrotada!": "Anguilla sconfitta!",
@@ -853,7 +853,7 @@ const TRADUCOES = {
   "No fundo de um manguezal, onde o pântano encontra o mar, vive uma bruxa que nenhum pirata ousa enfrentar. Ela não precisa de canhões: basta um fio de cabelo ou um retalho de casaco para costurar um boneco com o rosto da vítima. Cada alfinete cravado no boneco é sentido no corpo. Só sobrevive quem arranca os alfinetes antes do fim do feitiço.": "Au fond d'une mangrove, là où le marais rencontre la mer, vit une sorcière qu'aucun pirate n'ose affronter. Elle n'a pas besoin de canons : un seul cheveu ou un morceau de manteau lui suffit pour coudre une poupée au visage de sa victime. Chaque aiguille plantée dans la poupée se ressent dans le corps. Seul survit celui qui arrache les aiguilles avant la fin du sort.",
   "A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!": "La Sorcière Vaudou a une poupée à ton visage. Dessine le symbole sur sa poitrine et arrache les épingles !",
   "Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...": "Tu as battu la Sorcière Vaudou ? Ouf ! Je sentais déjà des épingles dans mes tentacules...",
-  "Músico das Almas": "Musicien des Âmes",
+  "Músico Fantasma": "Musicien Fantôme",
   "Repita a melodia!": "Répète la mélodie !",
   "Músico derrotado!": "Musicien vaincu !",
   "Sua vez!": "À toi !",
@@ -861,8 +861,8 @@ const TRADUCOES = {
   "Desafinou!": "Fausse note !",
   "Mais rápido!": "Plus vite !",
   "Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.": "On dit qu'il était le plus grand violoniste des sept mers, et que la nuit du naufrage il a joué jusqu'à ce que la dernière vague recouvre le pont. Même la mort n'a pas interrompu la musique. Aujourd'hui, il joue pour les noyés sur une scène faite du navire englouti, et chaque note devient un esprit. Qui se trompe dans sa mélodie passe l'éternité à l'écouter.",
-  "O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!": "Le Musicien des Âmes joue une mélodie. Répète-la dans l'ordre et il perd la mesure !",
-  "Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!": "Tu as battu le Musicien des Âmes ? Enfin un peu de silence ici !",
+  "O Músico Fantasma toca uma melodia. Repita na ordem e ele perde o compasso!": "Le Musicien Fantôme joue une mélodie. Répète-la dans l'ordre et il perd la mesure !",
+  "Venceu o Músico Fantasma? Finalmente um pouco de silêncio por aqui!": "Tu as battu le Musicien Fantôme ? Enfin un peu de silence ici !",
   "Enguia Elétrica": "Anguille Électrique",
   "Só leva dano quando acende!": "Ne prend des dégâts que lorsqu'elle est allumée !",
   "Enguia derrotada!": "Anguille vaincue !",
@@ -1074,7 +1074,7 @@ const TRADUCOES = {
   "No fundo de um manguezal, onde o pântano encontra o mar, vive uma bruxa que nenhum pirata ousa enfrentar. Ela não precisa de canhões: basta um fio de cabelo ou um retalho de casaco para costurar um boneco com o rosto da vítima. Cada alfinete cravado no boneco é sentido no corpo. Só sobrevive quem arranca os alfinetes antes do fim do feitiço.": "沼が海と出会うマングローブの奥に、どんな海賊も立ち向かおうとしない魔女が住んでいる。彼女に大砲はいらない。髪一本、コートの切れ端ひとつあれば、獲物の顔をした人形を縫い上げる。人形に刺さる針の一本一本が、体に突き刺さる。呪いが完成する前に針を抜いた者だけが生き残る。",
   "A Bruxa Vodu tem um boneco com a sua cara. Desenhe o símbolo do peito dele e arranque os alfinetes!": "ブードゥーの魔女は君の顔の人形を持っている。胸の記号を描いて針を抜け！",
   "Venceu a Bruxa Vodu? Ainda bem! Eu já estava sentindo umas agulhadas nos tentáculos...": "ブードゥーの魔女に勝った？ よかった！ ぼくの触手もチクチクしてたんだ……",
-  "Músico das Almas": "魂の音楽家",
+  "Músico Fantasma": "幽霊音楽家",
   "Repita a melodia!": "メロディをくり返せ！",
   "Músico derrotado!": "音楽家を倒した！",
   "Sua vez!": "君の番だ！",
@@ -1082,8 +1082,8 @@ const TRADUCOES = {
   "Desafinou!": "音がはずれた！",
   "Mais rápido!": "速くなった！",
   "Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.": "彼は七つの海で最高のバイオリン弾きで、難破の夜、最後の波が甲板を覆うまで弾き続けたという。死でさえ音楽を止められなかった。今では沈んだ船で作った舞台の上で溺れた者たちのために演奏し、その一音一音が霊となる。旋律を間違えた者は、永遠にそれを聴き続けることになる。",
-  "O Músico das Almas toca uma melodia. Repita na ordem e ele perde o compasso!": "魂の音楽家はメロディを弾く。順番どおりにくり返せばリズムをくずすよ！",
-  "Venceu o Músico das Almas? Finalmente um pouco de silêncio por aqui!": "魂の音楽家に勝った？ やっと静かになったね！",
+  "O Músico Fantasma toca uma melodia. Repita na ordem e ele perde o compasso!": "幽霊音楽家はメロディを弾く。順番どおりにくり返せばリズムをくずすよ！",
+  "Venceu o Músico Fantasma? Finalmente um pouco de silêncio por aqui!": "幽霊音楽家に勝った？ やっと静かになったね！",
   "Enguia Elétrica": "電気ウナギ",
   "Só leva dano quando acende!": "光っている時だけダメージ！",
   "Enguia derrotada!": "ウナギを倒した！",
@@ -1711,10 +1711,11 @@ function tr(s) {
 }
 // o japonês não tem espaço entre as palavras: as quebras de linha são por letra
 function trPalavras(texto) {
+  if (idioma === 'fr') texto = texto.replace(/« /g, '«\u00a0').replace(/ ([»!?:;])/g, '\u00a0$1');   // aspas e pontuação do francês não se separam da palavra
   if (idioma !== 'ja') return texto.split(' ');
   const out = [];
   for (const ch of texto) {                                  // pontuação não começa linha: gruda na letra de antes
-    if (out.length && '。、！？）」』…ー・：'.includes(ch)) out[out.length - 1] += ch; else out.push(ch);
+    if (out.length && '。、！？）」』…ー・：'.includes(ch)) out[out.length - 1] += ch; else if (out.length && /[「『（]$/.test(out[out.length - 1])) out[out.length - 1] += ch; else out.push(ch);   // e aspas abertas não ficam no fim da linha
   }
   return out;
 }

@@ -1,12 +1,12 @@
 // ======================================================
-//  DIÁRIO DO JASPER, MAPA DOS DEUSES E O NAVEGADOR NO MAPA (2ª edição do Capítulo 1, 16-12)
+//  DIÁRIO DO JASPER, MAPA DOS DEUSES E O VIAJANTE NO MAPA (2ª edição do Capítulo 1, 16-12)
 //  - Diário do Jasper (estado 'diario', abre pela estante das Conquistas): capa com a rota das 10 ilhas,
 //    uma página dupla por ilha (foto colada da chegada, estrelas, anotação do Jasper em tinta azul,
-//    o fragmento achado, o diário de bordo e o bilhete vermelho do Navegador) e, depois do Kraken,
+//    o fragmento achado, o diário de bordo e o bilhete vermelho do Viajante) e, depois do Kraken,
 //    a página do Mapa dos Deuses. Ilha ainda não vencida = página em branco.
 //  - Mapa dos Deuses: depois do Kraken, um disco brilhando no mapa das ilhas (abaixo do livrinho);
 //    tocar abre o mapa que o disco revela, com "Capítulo 2, em breve".
-//  - Navegador: uma silhueta de chapéu num rochedo perto da ilha da vez; tocar e ele some na névoa
+//  - Viajante: uma silhueta de chapéu num rochedo perto da ilha da vez; tocar e ele some na névoa
 //    (uma vez por ilha; dá o selo Sombra na Névoa).
 //  Usa: livroGeom/livroLinhas/FONTE_LIVRO (conquistas.js), histDisco/histGravura/HIST_ILHAS/histSombra (historia.js),
 //       ILHAS/ilhaVencida/ilhaEstrelas/ilhasTx (ilhas.js), folhaFoto/folhaVira (folha.js).
@@ -97,7 +97,7 @@ function diarioTitulo(txt, x, y, maxW, tam, cor) {
     if (w > maxW) t *= maxW / w;
     uiTxt(txt, x, y, t, cor || '#5a2f12', '#FAF0D4', FONTE_TXT, 2);
 }
-// bilhete do Navegador preso com alfinete (tinta vermelha)
+// bilhete do Viajante preso com alfinete (tinta vermelha)
 function diarioBilhete(texto, x, y, w, h, gira) {
     ctx.save();
     ctx.translate(x + w / 2, y + h / 2); ctx.rotate(gira || 0.03);
@@ -110,7 +110,7 @@ function diarioBilhete(texto, x, y, w, h, gira) {
     ctx.translate(-w / 2, -h / 2);
     const usado = diarioTexto(texto, 10, 10, w - 20, h - 32, 13, '#9a1e12', 'italic ', 'left');
     ctx.font = 'italic 13px ' + FONTE_LIVRO; ctx.fillStyle = '#9a1e12'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-    ctx.fillText('— N.', w - 10, Math.min(h - 20, 14 + usado));
+    ctx.fillText(typeof tr === 'function' ? tr('— V.') : '— V.', w - 10, Math.min(h - 20, 14 + usado));
     // alfinete
     ctx.fillStyle = '#B8241A'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(w / 2, 2, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -430,7 +430,7 @@ function mapaDeusesAbre() {
 }
 
 // ======================================================
-//  O NAVEGADOR NO MAPA: silhueta num rochedo perto da ilha da vez
+//  O VIAJANTE NO MAPA: silhueta num rochedo perto da ilha da vez
 // ======================================================
 let navSome = null;   // { t, x, y } sumindo na névoa
 const navImg = new Image(); navImg.src = 'assets/images/ilhas/navegador-mapa.png';
@@ -444,14 +444,14 @@ function navIlha() {   // em que ilha ele aparece agora (-1 = em nenhuma)
     return i;
 }
 function navPonto(i) {   // do lado de fora da ilha, oposto ao barquinho
-    const p = ilhaMapaPos(i), lado = p.x > ILHAS_MW / 2 ? 1 : -1;
+    const p = ilhaMapaPos(i), lado = p.x >= ILHAS_MW / 2 ? 1 : -1;   // (>=: na 1ª ilha, que fica no meio, ele cobria o nome da 2ª)
     return { x: Math.max(95, Math.min(ILHAS_MW - 95, p.x + lado * ILHAS_LARG * 0.5)), y: p.y - 150, olha: -lado };
 }
 function navDesenhaFigura(x, y, k, a, olha) {   // x, y = pés; k = escala do mapa; olha = 1 direita, -1 esquerda
     const s = 92 * k;   // altura da figura
     ctx.save(); ctx.globalAlpha = a;
     if (olha < 0) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
-    if (ilhasOk(navImg)) {   // arte do Navegador no rochedo (assets/images/ilhas/navegador-mapa.png)
+    if (ilhasOk(navImg)) {   // arte do Viajante no rochedo (assets/images/ilhas/navegador-mapa.png)
         const h = NAV_ALT * k, w = h * navImg.naturalWidth / navImg.naturalHeight;
         ctx.drawImage(navImg, x - w * 0.5, y - h * 0.83 + Math.sin(clock * 1.6) * 1.5 * k, w, h);
         ctx.restore(); return;
@@ -558,7 +558,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Voyage Seals', 'Biblioteca de Bordo': "Ship's Library", 'Diário do Jasper': "Jasper's Journal",
   'Terra à Vista!': 'Land Ho!', 'Conquiste a primeira ilha.': 'Conquer the first island.',
   'A Adaga da Rosa': 'The Rose Dagger', 'Encontre a adaga perdida na Praia do Tesouro.': 'Find the lost dagger on Treasure Beach.',
-  'Sombra na Névoa': 'Shadow in the Mist', 'Toque no Navegador quando ele aparecer no mapa.': 'Tap the Navigator when he appears on the map.',
+  'Sombra na Névoa': 'Shadow in the Mist', 'Toque no Viajante quando ele aparecer no mapa.': 'Tap the Traveler when he appears on the map.',
   'Caçador de Guardiões': 'Guardian Hunter', 'Derrote 30 Guardiões.': 'Defeat 30 Guardians.',
   'Ilha Perfeita': 'Perfect Island', 'Conquiste uma ilha com 3 estrelas.': 'Conquer an island with 3 stars.',
   'Lobo do Mar': 'Sea Wolf', 'Faça 500 pontos no modo Difícil.': 'Score 500 points in Hard mode.',
@@ -588,7 +588,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Sellos de la Travesía', 'Biblioteca de Bordo': 'Biblioteca de a Bordo', 'Diário do Jasper': 'Diario de Jasper',
   'Terra à Vista!': '¡Tierra a la vista!', 'Conquiste a primeira ilha.': 'Conquista la primera isla.',
   'A Adaga da Rosa': 'La Daga de la Rosa', 'Encontre a adaga perdida na Praia do Tesouro.': 'Encuentra la daga perdida en la Playa del Tesoro.',
-  'Sombra na Névoa': 'Sombra en la Niebla', 'Toque no Navegador quando ele aparecer no mapa.': 'Toca al Navegante cuando aparezca en el mapa.',
+  'Sombra na Névoa': 'Sombra en la Niebla', 'Toque no Viajante quando ele aparecer no mapa.': 'Toca al Viajero cuando aparezca en el mapa.',
   'Caçador de Guardiões': 'Cazador de Guardianes', 'Derrote 30 Guardiões.': 'Derrota a 30 Guardianes.',
   'Ilha Perfeita': 'Isla Perfecta', 'Conquiste uma ilha com 3 estrelas.': 'Conquista una isla con 3 estrellas.',
   'Lobo do Mar': 'Lobo de Mar', 'Faça 500 pontos no modo Difícil.': 'Consigue 500 puntos en el modo Difícil.',
@@ -618,7 +618,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Sigilli del Viaggio', 'Biblioteca de Bordo': 'Biblioteca di Bordo', 'Diário do Jasper': 'Diario di Jasper',
   'Terra à Vista!': 'Terra in vista!', 'Conquiste a primeira ilha.': 'Conquista la prima isola.',
   'A Adaga da Rosa': 'Il Pugnale della Rosa', 'Encontre a adaga perdida na Praia do Tesouro.': 'Trova il pugnale perduto sulla Spiaggia del Tesoro.',
-  'Sombra na Névoa': 'Ombra nella Nebbia', 'Toque no Navegador quando ele aparecer no mapa.': 'Tocca il Navigatore quando appare sulla mappa.',
+  'Sombra na Névoa': 'Ombra nella Nebbia', 'Toque no Viajante quando ele aparecer no mapa.': 'Tocca il Viaggiatore quando appare sulla mappa.',
   'Caçador de Guardiões': 'Cacciatore di Guardiani', 'Derrote 30 Guardiões.': 'Sconfiggi 30 Guardiani.',
   'Ilha Perfeita': 'Isola Perfetta', 'Conquiste uma ilha com 3 estrelas.': "Conquista un'isola con 3 stelle.",
   'Lobo do Mar': 'Lupo di Mare', 'Faça 500 pontos no modo Difícil.': 'Fai 500 punti in modalità Difficile.',
@@ -648,7 +648,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Sceaux du Voyage', 'Biblioteca de Bordo': 'Bibliothèque de Bord', 'Diário do Jasper': 'Journal de Jasper',
   'Terra à Vista!': 'Terre en vue !', 'Conquiste a primeira ilha.': 'Conquiers la première île.',
   'A Adaga da Rosa': 'La Dague à la Rose', 'Encontre a adaga perdida na Praia do Tesouro.': 'Trouve la dague perdue sur la Plage du Trésor.',
-  'Sombra na Névoa': 'Ombre dans la Brume', 'Toque no Navegador quando ele aparecer no mapa.': 'Touche le Navigateur quand il apparaît sur la carte.',
+  'Sombra na Névoa': 'Ombre dans la Brume', 'Toque no Viajante quando ele aparecer no mapa.': 'Touche le Voyageur quand il apparaît sur la carte.',
   'Caçador de Guardiões': 'Chasseur de Gardiens', 'Derrote 30 Guardiões.': 'Vaincs 30 Gardiens.',
   'Ilha Perfeita': 'Île Parfaite', 'Conquiste uma ilha com 3 estrelas.': 'Conquiers une île avec 3 étoiles.',
   'Lobo do Mar': 'Loup de Mer', 'Faça 500 pontos no modo Difícil.': 'Marque 500 points en mode Difficile.',
@@ -678,7 +678,7 @@ const DIARIO_TR = {
   'Selos da Jornada': '航海の封印', 'Biblioteca de Bordo': '船の書庫', 'Diário do Jasper': 'ジャスパーの日誌',
   'Terra à Vista!': '陸が見えたぞ！', 'Conquiste a primeira ilha.': '最初の島を制覇する。',
   'A Adaga da Rosa': 'バラの短剣', 'Encontre a adaga perdida na Praia do Tesouro.': '宝の浜で失われた短剣を見つける。',
-  'Sombra na Névoa': '霧の中の影', 'Toque no Navegador quando ele aparecer no mapa.': '地図に〈航海者〉が現れたらタッチする。',
+  'Sombra na Névoa': '霧の中の影', 'Toque no Viajante quando ele aparecer no mapa.': '地図に〈旅人〉が現れたらタッチする。',
   'Caçador de Guardiões': '番人ハンター', 'Derrote 30 Guardiões.': '番人を30体倒す。',
   'Ilha Perfeita': '完璧な島', 'Conquiste uma ilha com 3 estrelas.': '星3つで島を制覇する。',
   'Lobo do Mar': '海の狼', 'Faça 500 pontos no modo Difícil.': 'ハードモードで500点を取る。',
@@ -696,13 +696,13 @@ const DIARIO_TR = {
   'Ela me olhou como quem já me conhecia. Todo mundo anda fazendo isso.': '彼女は俺を知っているかのように見つめた。最近みんなそうだ。',
   'O boneco tinha o meu nariz. Achei exagerado.': '人形には俺の鼻がついていた。大げさだと思う。',
   'Cinco tentáculos aqui em cima. Prefiro não saber quantos ficaram lá embaixo.': '上に出てきた触手は五本。下に何本残っていたかは知りたくない。',
-  [DIARIO_MAPA_PT]: '航海日誌。最後のかけらをはめると、円盤が手の中でひとりでに回った。刻まれた絵がひとつずつ光り、どんな地図職人も描いたことのない地図の島々のようになった。中央の三叉の矛は、どの海図にも載っていない海を指していた。神々の大洋だ。明日、出航する。',
+  [DIARIO_MAPA_PT]: '航海日誌。最後のかけらをはめると、円盤が手の中でひとりでに回った。刻まれた絵がひとつずつ光り、どんな地図職人も描いたことのない地図の島々のようになった。中央の三叉の矛は、どの海図にも載っていない海を指していた。神々の海だ。明日、出航する。',
   'Agora começa de verdade.': 'ここからが本当の始まりだ。',
   'Propriedade de Jasper. Se encontrar este diário, devolva.': 'ジャスパーの持ち物。この日誌を見つけたら返すこと。',
   'Recompensa: um aperto de mão.': 'お礼：握手ひとつ。',
   'Grandes tesouros exigem grandes sacrifícios!': '大きな宝には、大きな犠牲がつきものだ！',
   'Rota': '航路', 'Esta página ainda está em branco.': 'このページはまだ白紙だ。',
-  'Oceano dos Deuses': '神々の大洋', 'Capítulo 2': '第2章', 'Novo!': '新着！', 'Vale a pena, Jasper.': 'その価値はある、ジャスパー。',
+  'Oceano dos Deuses': '神々の海', 'Capítulo 2': '第2章', 'Novo!': '新着！', 'Vale a pena, Jasper.': 'その価値はある、ジャスパー。',
  },
 };
 for (const l in DIARIO_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], DIARIO_TR[l]);

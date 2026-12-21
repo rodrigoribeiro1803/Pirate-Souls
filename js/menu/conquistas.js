@@ -64,7 +64,7 @@ const CONQ_CHEFES = [
     historia: 'Os marinheiros juram que algumas tempestades não vêm do céu, mas do fundo do mar. Lá embaixo vive uma enguia tão carregada que acende a água inteira quando desperta. Apagada, nada a atinge; acesa, fica exposta. Dizem que numa noite ela apagou todas as estrelas para caçar no escuro. Se a água começar a formigar, prepare o canhão.'
   },
   {
-    id: 'musico', nome: 'Músico das Almas', img: 'musico/musico-tocando.png', cx: 0.5, cy: 0.2, r: 0.22,
+    id: 'musico', nome: 'Músico Fantasma', img: 'musico/musico-tocando.png', cx: 0.5, cy: 0.2, r: 0.22,
     fundo: 'fundo-musico-base.jpg',
     historia: 'Dizem que ele era o maior violinista dos sete mares, e que tocou na noite do naufrágio até a última onda cobrir o convés. Nem a morte interrompeu a música. Hoje ele toca para os afogados num palco feito do navio afundado, e cada nota se torna um espírito. Quem erra a sua melodia passa a eternidade ouvindo-a.'
   },
@@ -111,7 +111,7 @@ const CONQ_GUARD_META = 30;
 const CONQ_SELOS = [
   { id: 'terra', nome: 'Terra à Vista!', desc: 'Conquiste a primeira ilha.', cor: '#2d6a4a' },
   { id: 'adaga', nome: 'A Adaga da Rosa', desc: 'Encontre a adaga perdida na Praia do Tesouro.', cor: '#8a1c2a' },
-  { id: 'sombra', nome: 'Sombra na Névoa', desc: 'Toque no Navegador quando ele aparecer no mapa.', cor: '#3a3448' },
+  { id: 'sombra', nome: 'Sombra na Névoa', desc: 'Toque no Viajante quando ele aparecer no mapa.', cor: '#3a3448' },
   { id: 'guardioes', nome: 'Caçador de Guardiões', desc: 'Derrote 30 Guardiões.', cor: '#2a4f8a',
     conta: () => Math.min(CONQ_GUARD_META, conqGuardTotal()) + '/' + CONQ_GUARD_META },
   { id: 'perfeita', nome: 'Ilha Perfeita', desc: 'Conquiste uma ilha com 3 estrelas.', cor: '#a8641a' },
@@ -254,55 +254,6 @@ function conqTocouBotao(x, y) {
 // 2ª edição (16-12): três partes. Façanhas no Mar (as 5 medalhas de sempre, numa fila),
 // Selos da Jornada (10 selos de cera do Capítulo 1) e a estante com o Livro dos Chefes e o Diário do Jasper.
 // Tocar num selo mostra um balãozinho com o nome e como ganhar.
-let conqBalao = null;   // { i, t } selo tocado
-function conqTelaGeom(P) {
-  const cx = P.x + P.w / 2;
-  const ms = Math.min(P.w * 0.165, P.h * 0.105);           // medalha
-  const ss = Math.min(P.w * 0.145, P.h * 0.088);           // selo
-  const bh = P.h * 0.12, bw = bh * 0.78;                   // livros fechados
-  const sel = CONQ_SELOS.map((s, i) => {
-    const lin = Math.floor(i / 5), col = i % 5;
-    return { x: cx + (col - 2) * ss * 1.2, y: P.y + P.h * (0.462 + lin * 0.098), r: ss / 2 };
-  });
-  return {
-    cx: cx, ms: ms, ss: ss, sel: sel,
-    medY: P.y + P.h * 0.318,
-    livro: { x: cx - P.w * 0.2 - bw / 2, y: P.y + P.h * 0.66, w: bw, h: bh },
-    diario: { x: cx + P.w * 0.2 - bw / 2, y: P.y + P.h * 0.66, w: bw, h: bh },
-  };
-}
-function conqSecao(txt, x, y, P) {   // título de seção com dois risquinhos de tinta dos lados
-  const fs = P.w * 0.05;
-  uiTxt(txt, x, y, fs, '#4a2a10', '#F4E6BC', FONTE_TXT, 3);
-  ctx.font = fs + 'px ' + FONTE_TXT;
-  const w = ctx.measureText(typeof tr === 'function' ? tr(txt) : txt).width / 2 + 10;
-  ctx.save(); ctx.strokeStyle = 'rgba(90,55,20,0.55)'; ctx.lineWidth = 1.5;
-  for (const l of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + l * w, y); ctx.lineTo(x + l * (w + P.w * 0.09), y); ctx.stroke(); }
-  ctx.restore();
-}
-// balãozinho do selo tocado
-function conqDesenhaBalao(P, G) {
-  if (!conqBalao) return;
-  const idade = clock - conqBalao.t;
-  if (idade > 3.2 || idade < 0) { conqBalao = null; return; }
-  const s = CONQ_SELOS[conqBalao.i], q = G.sel[conqBalao.i], feita = conqTem('selo-' + s.id);
-  const a = Math.min(1, idade / 0.15, (3.2 - idade) / 0.3);
-  const w = Math.min(P.w * 0.86, 300), x = Math.max(P.x + 10, Math.min(P.x + P.w - 10 - w, q.x - w / 2));
-  ctx.save(); ctx.globalAlpha = a;
-  ctx.font = '14px ' + FONTE_LIVRO;
-  const linhas = livroLinhas(s.desc, w - 24), h = 38 + linhas.length * 17 + (s.conta ? 18 : 0);
-  const y = q.y + q.r + 10 + h > P.y + P.h * 0.9 ? q.y - q.r - 10 - h : q.y + q.r + 10;
-  ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(x + 2, y + 4, w, h, 10); ctx.fill();
-  ctx.fillStyle = '#FBF1D6'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
-  const up = y > q.y;   // bico apontando para o selo
-  ctx.beginPath(); ctx.moveTo(q.x - 8, up ? y + 1 : y + h - 1); ctx.lineTo(q.x, up ? y - 8 : y + h + 8); ctx.lineTo(q.x + 8, up ? y + 1 : y + h - 1); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(q.x - 8, up ? y : y + h); ctx.lineTo(q.x, up ? y - 8 : y + h + 8); ctx.lineTo(q.x + 8, up ? y : y + h); ctx.stroke();
-  uiTxt(s.nome, x + w / 2, y + 17, 16, feita ? '#1E6A4A' : '#6a1a0e', '#FBF1D6', FONTE_TXT, 2);
-  ctx.font = '14px ' + FONTE_LIVRO; ctx.fillStyle = '#3a2410'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  linhas.forEach((l, n) => ctx.fillText(l, x + w / 2, y + 30 + n * 17));
-  if (s.conta) uiTxt(s.conta(), x + w / 2, y + 30 + linhas.length * 17 + 8, 14, '#6a4220', '#FBF1D6', FONTE_NUM, 2);
-  ctx.restore();
-}
 // ---------- selo de cera ----------
 function conqDesenhaSelo(x, y, s, selo, feita) {
   const r = s / 2, ouro = selo.cor === 'ouro';
@@ -353,7 +304,7 @@ function conqSeloIcone(id, s, cor, feita) {   // desenha centrado em (0,0); s = 
     ctx.beginPath(); ctx.moveTo(-s * 0.12, -s * 0.05); ctx.lineTo(0, -s * 0.95); ctx.lineTo(s * 0.12, -s * 0.05); ctx.closePath(); ctx.fill();
     L([[-0.32, 0], [0.32, 0]]); L([[0, 0], [0, 0.55]]);
     ctx.beginPath(); ctx.arc(0, s * 0.72, s * 0.17, 0, Math.PI * 2); ctx.fill();
-  } else if (id === 'sombra') {  // o Navegador: chapéu de três pontas e casaco de gola alta, sem rosto
+  } else if (id === 'sombra') {  // o Viajante: chapéu de três pontas e casaco de gola alta, sem rosto
     ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.02); ctx.lineTo(s * 0.2, s * 0.02); ctx.lineTo(s * 0.7, s * 0.95); ctx.lineTo(-s * 0.7, s * 0.95); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.arc(0, -s * 0.12, s * 0.2, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-s * 0.85, -s * 0.28); ctx.quadraticCurveTo(0, -s * 0.12, s * 0.85, -s * 0.28); ctx.quadraticCurveTo(s * 0.4, -s * 0.42, s * 0.32, -s * 0.62);
@@ -482,7 +433,7 @@ function conqDesenhaAviso() {
 // ======================================================
 let livroPag = 0;              // página (chefe) aberta
 // ---------- Bestiário dos Mares: os chefes de todos os capítulos abertos, 10 por capítulo ----------
-const LIVRO_CAPS = 5;                                  // capítulos da saga (fichinhas em cima do livro)
+const LIVRO_CAPS = CAPITULOS.length;                                  // capítulos da saga (fichinhas em cima do livro)
 const LIVRO_FEM = ['medusa', 'hidra', 'afrodite'];
 const livroChefesNovos = {};
 function livroChefeDe(il) {   // chefe de capítulo novo, montado a partir da ilha (arte: quando existir, pôr img/fundo aqui)
@@ -530,11 +481,6 @@ function livroCapTap(G, x, y, pula) {   // devolve true se tocou numa fichinha
 let livroVira = null;          // animação de virar: { de, para, t }
 const LIVRO_VIRA_T = 0.75;
 
-// livro fechado na tela de conquistas
-function conqLivroFechadoRect(P) {
-  const h = P.h * 0.15, w = h * 0.78;
-  return { x: P.x + P.w / 2 - w / 2, y: P.y + P.h * 0.66, w: w, h: h };
-}
 function conqDesenhaLivroFechado(L) {
   const bob = 0;   // parado (só o brilhinho pisca)
   const x = L.x, y = L.y + bob, w = L.w, h = L.h;
@@ -562,7 +508,6 @@ function conqDesenhaLivroFechado(L) {
   const a = Math.max(0, Math.sin(clock * 2.4)) ** 6;
   if (a > 0.05) { ctx.globalAlpha = a; ctx.fillStyle = '#FFF6D0'; ctx.beginPath(); ctx.arc(x + w * 0.78, y + h * 0.18, 3 + a * 4, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
 }
-function conqTocouLivroFechado(x, y) { return false; }   // (antigo) os toques agora passam pelo conqTelaTap
 
 // ---------- geometria do livro aberto ----------
 function livroGeom() {
@@ -685,16 +630,6 @@ function livroPaginaDir(i, G) {
   uiTxt(romano(i * 2 + 2), R.x + R.w / 2, R.y + R.h - 16, 13, '#4a2a10', '#F4E6BC', FONTE_LIVRO, 3);
 }
 
-// desenha uma página virando (anchorada na lombada; k = 1 aberta, 0 de lado)
-function livroPaginaVirando(fn, i, G, k) {
-  ctx.save();
-  ctx.translate(G.gx, 0); ctx.scale(Math.max(0.001, k), 1); ctx.translate(-G.gx, 0);
-  fn(i, G);
-  ctx.fillStyle = 'rgba(20,10,4,' + (0.45 * (1 - k)) + ')';   // escurece enquanto vira
-  const R = fn === livroPaginaEsq ? G.esq : G.dir;
-  ctx.fillRect(R.x, R.y, R.w, R.h);
-  ctx.restore();
-}
 
 let livroUltimo = 0;
 function conqDesenhaLivro() {
@@ -782,7 +717,7 @@ conqJornadaCheck(false);
 //  que rola com o dedo. Cada conquista é uma faixa com o selo/medalha, o nome, o que fazer e o progresso.
 //  Artes próprias (se existirem; senão desenho provisório): assets/images/conquistas/
 //    sala-fundo.jpg (cabine), sala-faixa.png (faixa de pergaminho), sala-aba.png (aba),
-//    sala-placa.png (placa do título), sala-carimbo.png ("Conquistado").
+//    sala-placa.png (placa do título), sala-carimbo.png ("Conquistado"), sala-detalhe.png (janela de uma conquista).
 // ======================================================
 const SALA_IMGS = {};
 for (const n of ['sala-fundo.jpg', 'sala-faixa.png', 'sala-aba.png', 'sala-placa.png', 'sala-carimbo.png', 'sala-estante.png', 'sala-detalhe.png']) {
@@ -806,15 +741,16 @@ const SALA_SECRETOS = {
 const SALA_ABAS = [
   { id: 'facanhas', nome: 'Desafios' },
   { id: 'cap1', nome: 'Capítulo 1', cap: 0, titulo: 'As Ilhas Amaldiçoadas' },
-  { id: 'cap2', nome: 'Capítulo 2', cap: 1, titulo: 'O Mar dos Deuses' },
+  { id: 'cap2', nome: 'Capítulo 2', cap: 1, titulo: 'O Oceano dos Deuses' },
   { id: 'cap3', nome: 'Capítulo 3', cap: 2 },
   { id: 'cap4', nome: 'Capítulo 4', cap: 3 },
   { id: 'cap5', nome: 'Capítulo 5', cap: 4 },
-  { id: 'futuros', nome: 'Futuros capítulos', cap: 5 },
+  { id: 'cap6', nome: 'Capítulo 6', cap: 5 },
+  { id: 'cap7', nome: 'Capítulo 7', cap: 6 },
 ];
 let salaAba = 'cap1', salaRola = 0, salaVel = 0, salaToque = null, salaUltT = 0, salaMax = 0;
 let salaAbaRola = 0, salaAbaMax = 0, salaAbaAlvo = null, salaAbaCentra = true;
-function salaCapExiste(c) { return typeof CAPITULOS !== 'undefined' && !!CAPITULOS[c]; }
+function salaCapExiste(c) { return typeof capTemIlhas === 'function' && capTemIlhas(c); }
 function salaCapAberto(c) { return c === 0 || (salaCapExiste(c) && typeof capAberto === 'function' && capAberto(c)); }
 function salaAbaTrancada(a) { return a.cap !== undefined && !salaCapAberto(a.cap); }
 
@@ -864,8 +800,7 @@ function salaItens(aba) {
   if (aba === 'cap1') {
     return [{ tipo: 'titulo', nome: 'As Ilhas Amaldiçoadas' }].concat(CONQ_SELOS.filter(s => !SELOS_MODOS.includes(s.id)).map(selo));
   }
-  if (aba === 'cap2') return [{ tipo: 'titulo', nome: 'O Mar dos Deuses' }, { tipo: 'aviso', disco: true, nome: 'O Mar dos Deuses', desc: 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.' }];
-  if (aba === 'futuros') return [{ tipo: 'titulo', nome: 'Futuros capítulos' }, { tipo: 'aviso', tranca: true, nome: '???', desc: 'Outras lendas aguardam além do horizonte.' }];
+  if (aba === 'cap2') return [{ tipo: 'titulo', nome: 'O Oceano dos Deuses' }, { tipo: 'aviso', disco: true, nome: 'O Oceano dos Deuses', desc: 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.' }];
   const a = SALA_ABAS.find(x => x.id === aba);
   return [{ tipo: 'titulo', nome: a ? a.nome : '???' }, { tipo: 'aviso', tranca: true, nome: '???', desc: 'Esta parte da lenda ainda não foi revelada.' }];
 }
@@ -1010,7 +945,10 @@ function salaBarra(x, y, w, h, a, b) {
 }
 function salaDesenhaItem(it, x, y, w, h, G) {
   if (it.tipo === 'titulo') {
-    uiTxt(it.nome, x + w / 2, y + h / 2 + 2, Math.min(W * 0.055, 22), '#FFE9A8', '#2a1a10', FONTE_TXT, 5);
+    const tam = Math.min(W * 0.055, 22); ctx.font = tam + 'px ' + FONTE_TXT;
+    const meia = ctx.measureText(tr(it.nome)).width / 2;
+    const tx = W < 520 ? Math.min(Math.max(x + w / 2, W * 0.29 + meia), W - 10 - meia) : x + w / 2;   // celular: não passa por cima da escotilha do fundo
+    uiTxt(it.nome, tx, y + h / 2 + 2, tam, '#FFE9A8', '#2a1a10', FONTE_TXT, 5);
     return;
   }
   const feita = it.tipo === 'aviso' ? !it.tranca : it.tipo === 'livro' ? true : it.feita;
@@ -1043,11 +981,12 @@ function salaDesenhaItem(it, x, y, w, h, G) {
   const nw = ctx.measureText(tr(it.nome)).width; if (nw > tmax - cw) fs *= (tmax - cw) / nw;
   const nomeY = y + h * (it.prog ? 0.24 : 0.28);
   salaTxtEsq(it.nome, tx, nomeY, fs, feita ? '#4a2208' : '#5a4a36', '#F4E6BC', FONTE_TXT, 3);
-  const maxL = it.tipo === 'aviso' ? 4 : it.prog ? 2 : 3;
+  const maxL = it.tipo === 'aviso' ? 4 : 3;
+  const altL = it.prog ? y + h - Math.max(14, h * 0.17) - 10 - (nomeY + fs * 0.75) : 999;   // espaço até a barra de progresso
   let df = Math.min(h * 0.16, 15), linhas;
-  for (let n = 0; n < 4; n++) {   // não coube: letra um pouco menor
+  for (let n = 0; n < 6; n++) {   // não coube: letra um pouco menor
     ctx.font = df + 'px ' + FONTE_LIVRO; linhas = livroLinhas(it.desc, tmax);
-    if (linhas.length <= maxL) break; df *= 0.9;
+    if (linhas.length <= maxL && linhas.length * df * 1.12 <= altL) break; df *= 0.92;
   }
   linhas = linhas.slice(0, maxL);
   const lh = df * 1.12;
@@ -1219,7 +1158,7 @@ function salaMarcaVistas(tudo) {   // as que já apareceram (ou todas da aba) pa
 // ---------- janela de detalhes (tocar numa conquista) ----------
 let salaDet = null;   // { it, t }
 function salaDetGeom() {
-  const w = Math.min(W * 0.88, 400), h = Math.min(H * 0.64, 440, w * (salaDet && salaDet.it.prog ? 1.25 : 1.08));
+  const w = Math.min(W * 0.88, 400), h = Math.min(Math.max(H * 0.64, Math.min(H * 0.92, 370)), 440, w * (salaDet && salaDet.it.prog ? 1.25 : 1.08));   // no celular deitado a janela usa quase a altura toda
   const x = (W - w) / 2, y = (H - h) / 2;
   return { x: x, y: y, w: w, h: h, fechar: { x: x + w - 10, y: y + 10, r: 20 } };
 }
@@ -1228,6 +1167,19 @@ function salaDetData(cid) {
   const v = conqFeitas[cid];
   if (typeof v !== 'number' || v < 1e12) return null;
   try { return new Date(v).toLocaleDateString(typeof idioma !== 'undefined' ? idioma : 'pt', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return new Date(v).toLocaleDateString(); }
+}
+// a janela muda de altura: cantos de latão e corda de cima/baixo ficam na proporção da arte, só o meio estica
+let salaDetPapelC = null;   // guarda o papel pronto (a sombra é feita de uma vez só, sem emenda)
+function salaDetPapel(im, G) {
+  const iw = im.naturalWidth, ih = im.naturalHeight, c = Math.round(ih * 0.1), h = Math.round(iw * G.h / G.w);
+  if (!salaDetPapelC || salaDetPapelC.height !== h) {
+    salaDetPapelC = document.createElement('canvas'); salaDetPapelC.width = iw; salaDetPapelC.height = h;
+    const x = salaDetPapelC.getContext('2d');
+    x.drawImage(im, 0, 0, iw, c, 0, 0, iw, c);
+    x.drawImage(im, 0, c, iw, ih - c * 2, 0, c, iw, h - c * 2);
+    x.drawImage(im, 0, ih - c, iw, c, 0, h - c, iw, c);
+  }
+  ctx.drawImage(salaDetPapelC, G.x, G.y, G.w, G.h);
 }
 function salaDetDesenha(dt) {
   const D = salaDet; if (!D) return;
@@ -1240,7 +1192,7 @@ function salaDetDesenha(dt) {
   ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
   // pergaminho (arte sala-detalhe.png, se existir)
   const im = SALA_IMGS['sala-detalhe'];
-  if (okc(im)) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; ctx.drawImage(im, G.x, G.y, G.w, G.h); ctx.restore(); }
+  if (okc(im)) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; salaDetPapel(im, G); ctx.restore(); }
   else {
     ctx.fillStyle = 'rgba(10,5,2,0.5)'; rrect(G.x + 4, G.y + 8, G.w, G.h, 16); ctx.fill();
     const g = ctx.createRadialGradient(G.x + G.w / 2, G.y + G.h * 0.4, G.w * 0.1, G.x + G.w / 2, G.y + G.h / 2, G.h * 0.75);
@@ -1250,7 +1202,7 @@ function salaDetDesenha(dt) {
   }
   const cx = G.x + G.w / 2, mx = G.w * 0.1;
   // medalha / selo grande
-  const s = Math.min(G.h * 0.25, 112), iy = G.y + G.h * 0.06 + s / 2;
+  const s = Math.min(G.h * 0.25, 112), iy = G.y + G.h * (it.tipo === 'medalha' ? 0.09 : 0.07) + s / 2;
   if (feita) { const gl = ctx.createRadialGradient(cx, iy, s * 0.2, cx, iy, s * 0.85); gl.addColorStop(0, 'rgba(255,226,140,0.55)'); gl.addColorStop(1, 'rgba(255,226,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, iy, s * 0.85, 0, Math.PI * 2); ctx.fill(); }
   if (it.tipo === 'medalha') conqDesenhaMedalha(cx, iy, s * 1.1, it.p, feita);
   else if (it.secreto) { ctx.save(); ctx.globalAlpha *= 0.5; ctx.fillStyle = '#6a5a44'; ctx.beginPath(); ctx.arc(cx, iy, s * 0.46, 0, Math.PI * 2); ctx.fill(); ctx.restore(); uiTxt('?', cx, iy + 2, s * 0.5, '#E8DCC0', '#2a1a10', FONTE_NUM, 4); }
@@ -1289,7 +1241,7 @@ function salaDetDesenha(dt) {
     salaBarra(cx - bw / 2, by, bw, bh, it.prog[0], it.prog[1]);
     uiTxt(it.prog[0] + ' / ' + it.prog[1], cx, by + bh + 14, 16, '#4a2a10', '#F4E6BC', FONTE_NUM, 3);
   }
-  if (feita && okc(SALA_IMGS['sala-carimbo'])) salaCarimbo(G.x + G.w - 52, iy + 6, Math.min(84, s * 0.8));
+  if (feita && okc(SALA_IMGS['sala-carimbo'])) salaCarimbo(G.x + G.w - Math.max(62, G.w * 0.185), iy + 6, Math.min(84, s * 0.8));
   uiBotaoFechar(G.fechar.x, G.fechar.y, G.fechar.r);
   ctx.restore();
 }
@@ -1355,30 +1307,30 @@ window.addEventListener('wheel', e => { if (typeof state !== 'undefined' && stat
 
 // traduções da Sala de Troféus
 const SALA_TR = {
-  en: { 'Desafios': 'Challenges', 'Capítulo 1': 'Chapter 1', 'Capítulo 3': 'Chapter 3', 'Capítulo 4': 'Chapter 4', 'Capítulo 5': 'Chapter 5', 'Futuros capítulos': 'Future chapters', 'Outras lendas aguardam além do horizonte.': 'Other legends await beyond the horizon.', 'Esta parte da lenda ainda não foi revelada.': 'This part of the legend has not yet been revealed.', 'Bestiário dos Mares': 'Bestiary of the Seas', 'Diário de Bordo': 'Logbook', 'Chefes derrotados': 'Bosses defeated', 'Páginas escritas': 'Pages written', 'Conquistada em': 'Achieved on', 'Conquistada': 'Achieved', 'Ainda não conquistada': 'Not achieved yet', 'Como conseguir': 'How to earn it', 'Pista': 'Clue', 'Novo!': 'New!', 'Infinito': 'Endless', 'Modos Infinito e Difícil': 'Endless and Hard Modes', 'As Ilhas Amaldiçoadas': 'The Cursed Islands', 'O Mar dos Deuses': 'The Sea of the Gods', 'Façanhas': 'Feats', 'Capítulo 2': 'Chapter 2', 'Conquistado': 'Achieved', 'Grumete': 'Cabin Boy', 'Marujo': 'Sailor', 'Contramestre': 'Boatswain', 'Imediato': 'First Mate', 'Senhor dos Mares': 'Lord of the Seas',
+  en: { 'Capítulo 6': 'Chapter 6', 'Capítulo 7': 'Chapter 7', 'Capítulo 2: O Oceano dos Deuses': 'Chapter 2: The Ocean of the Gods', 'Voltar ao Capítulo 1': 'Back to Chapter 1', '— V.': '— T.', 'Desafios': 'Challenges', 'Capítulo 1': 'Chapter 1', 'Capítulo 3': 'Chapter 3', 'Capítulo 4': 'Chapter 4', 'Capítulo 5': 'Chapter 5', 'Esta parte da lenda ainda não foi revelada.': 'This part of the legend has not yet been revealed.', 'Bestiário dos Mares': 'Bestiary of the Seas', 'Diário de Bordo': 'Logbook', 'Chefes derrotados': 'Bosses defeated', 'Páginas escritas': 'Pages written', 'Conquistada em': 'Achieved on', 'Conquistada': 'Achieved', 'Ainda não conquistada': 'Not achieved yet', 'Como conseguir': 'How to earn it', 'Pista': 'Clue', 'Novo!': 'New!', 'Infinito': 'Endless', 'Modos Infinito e Difícil': 'Endless and Hard Modes', 'As Ilhas Amaldiçoadas': 'The Cursed Islands', 'O Oceano dos Deuses': 'The Ocean of the Gods', 'Façanhas': 'Feats', 'Capítulo 2': 'Chapter 2', 'Conquistado': 'Achieved', 'Grumete': 'Cabin Boy', 'Marujo': 'Sailor', 'Contramestre': 'Boatswain', 'Imediato': 'First Mate', 'Senhor dos Mares': 'Lord of the Seas',
     'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Score 100 points in one Endless or Hard game.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Score 250 points in one Endless or Hard game.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Score 500 points in one Endless or Hard game.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Score 750 points in one Endless or Hard game.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Score 1000 points in one Endless or Hard game.',
     'Algo brilha na areia de uma das praias.': 'Something glints in the sand of one of the beaches.', 'Alguém observa o mar de longe. Fique atento.': 'Someone watches the sea from afar. Stay alert.',
     'A lenda de cada chefe que você derrotou.': 'The legend of every boss you have defeated.', 'As anotações do Jasper sobre cada ilha.': 'Jasper\'s notes on every island.',
-    'O Mar dos Deuses': 'The Sea of the Gods', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'The seals of this journey are yet to come. A new legend awaits beyond the horizon.' },
-  es: { 'Desafios': 'Desafíos', 'Capítulo 1': 'Capítulo 1', 'Capítulo 3': 'Capítulo 3', 'Capítulo 4': 'Capítulo 4', 'Capítulo 5': 'Capítulo 5', 'Futuros capítulos': 'Futuros capítulos', 'Outras lendas aguardam além do horizonte.': 'Otras leyendas aguardan más allá del horizonte.', 'Esta parte da lenda ainda não foi revelada.': 'Esta parte de la leyenda aún no ha sido revelada.', 'Bestiário dos Mares': 'Bestiario de los Mares', 'Diário de Bordo': 'Diario de a Bordo', 'Chefes derrotados': 'Jefes derrotados', 'Páginas escritas': 'Páginas escritas', 'Conquistada em': 'Conseguida el', 'Conquistada': 'Conseguida', 'Ainda não conquistada': 'Aún no conseguida', 'Como conseguir': 'Cómo conseguirla', 'Pista': 'Pista', 'Novo!': '¡Nuevo!', 'Infinito': 'Infinito', 'Modos Infinito e Difícil': 'Modos Infinito y Difícil', 'As Ilhas Amaldiçoadas': 'Las Islas Malditas', 'O Mar dos Deuses': 'El Mar de los Dioses', 'Façanhas': 'Hazañas', 'Capítulo 2': 'Capítulo 2', 'Conquistado': 'Conseguido', 'Grumete': 'Grumete', 'Marujo': 'Marinero', 'Contramestre': 'Contramaestre', 'Imediato': 'Primer Oficial', 'Senhor dos Mares': 'Señor de los Mares',
+    'O Oceano dos Deuses': 'The Ocean of the Gods', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'The seals of this journey are yet to come. A new legend awaits beyond the horizon.' },
+  es: { 'Capítulo 6': 'Capítulo 6', 'Capítulo 7': 'Capítulo 7', 'Capítulo 2: O Oceano dos Deuses': 'Capítulo 2: El Océano de los Dioses', 'Voltar ao Capítulo 1': 'Volver al Capítulo 1', '— V.': '— V.', 'Desafios': 'Desafíos', 'Capítulo 1': 'Capítulo 1', 'Capítulo 3': 'Capítulo 3', 'Capítulo 4': 'Capítulo 4', 'Capítulo 5': 'Capítulo 5', 'Esta parte da lenda ainda não foi revelada.': 'Esta parte de la leyenda aún no ha sido revelada.', 'Bestiário dos Mares': 'Bestiario de los Mares', 'Diário de Bordo': 'Diario de a Bordo', 'Chefes derrotados': 'Jefes derrotados', 'Páginas escritas': 'Páginas escritas', 'Conquistada em': 'Conseguida el', 'Conquistada': 'Conseguida', 'Ainda não conquistada': 'Aún no conseguida', 'Como conseguir': 'Cómo conseguirla', 'Pista': 'Pista', 'Novo!': '¡Nuevo!', 'Infinito': 'Infinito', 'Modos Infinito e Difícil': 'Modos Infinito y Difícil', 'As Ilhas Amaldiçoadas': 'Las Islas Malditas', 'O Oceano dos Deuses': 'El Océano de los Dioses', 'Façanhas': 'Hazañas', 'Capítulo 2': 'Capítulo 2', 'Conquistado': 'Conseguido', 'Grumete': 'Grumete', 'Marujo': 'Marinero', 'Contramestre': 'Contramaestre', 'Imediato': 'Primer Oficial', 'Senhor dos Mares': 'Señor de los Mares',
     'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Consigue 100 puntos en una partida del Infinito o del Difícil.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Consigue 250 puntos en una partida del Infinito o del Difícil.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Consigue 500 puntos en una partida del Infinito o del Difícil.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Consigue 750 puntos en una partida del Infinito o del Difícil.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Consigue 1000 puntos en una partida del Infinito o del Difícil.',
     'Algo brilha na areia de uma das praias.': 'Algo brilla en la arena de una de las playas.', 'Alguém observa o mar de longe. Fique atento.': 'Alguien observa el mar desde lejos. Mantente atento.',
     'A lenda de cada chefe que você derrotou.': 'La leyenda de cada jefe que has derrotado.', 'As anotações do Jasper sobre cada ilha.': 'Las notas de Jasper sobre cada isla.',
-    'O Mar dos Deuses': 'El Mar de los Dioses', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'Los sellos de esta travesía aún están por llegar. Una nueva leyenda aguarda más allá del horizonte.' },
-  it: { 'Desafios': 'Sfide', 'Capítulo 1': 'Capitolo 1', 'Capítulo 3': 'Capitolo 3', 'Capítulo 4': 'Capitolo 4', 'Capítulo 5': 'Capitolo 5', 'Futuros capítulos': 'Capitoli futuri', 'Outras lendas aguardam além do horizonte.': 'Altre leggende attendono oltre l\'orizzonte.', 'Esta parte da lenda ainda não foi revelada.': 'Questa parte della leggenda non è ancora stata rivelata.', 'Bestiário dos Mares': 'Bestiario dei Mari', 'Diário de Bordo': 'Diario di Bordo', 'Chefes derrotados': 'Boss sconfitti', 'Páginas escritas': 'Pagine scritte', 'Conquistada em': 'Ottenuta il', 'Conquistada': 'Ottenuta', 'Ainda não conquistada': 'Non ancora ottenuta', 'Como conseguir': 'Come ottenerla', 'Pista': 'Indizio', 'Novo!': 'Nuovo!', 'Infinito': 'Infinito', 'Modos Infinito e Difícil': 'Modalità Infinito e Difficile', 'As Ilhas Amaldiçoadas': 'Le Isole Maledette', 'O Mar dos Deuses': 'Il Mare degli Dei', 'Façanhas': 'Imprese', 'Capítulo 2': 'Capitolo 2', 'Conquistado': 'Ottenuto', 'Grumete': 'Mozzo', 'Marujo': 'Marinaio', 'Contramestre': 'Nostromo', 'Imediato': 'Primo Ufficiale', 'Senhor dos Mares': 'Signore dei Mari',
+    'O Oceano dos Deuses': 'El Océano de los Dioses', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'Los sellos de esta travesía aún están por llegar. Una nueva leyenda aguarda más allá del horizonte.' },
+  it: { 'Capítulo 6': 'Capitolo 6', 'Capítulo 7': 'Capitolo 7', 'Capítulo 2: O Oceano dos Deuses': 'Capitolo 2: L\'Oceano degli Dei', 'Voltar ao Capítulo 1': 'Torna al Capitolo 1', '— V.': '— V.', 'Desafios': 'Sfide', 'Capítulo 1': 'Capitolo 1', 'Capítulo 3': 'Capitolo 3', 'Capítulo 4': 'Capitolo 4', 'Capítulo 5': 'Capitolo 5', 'Esta parte da lenda ainda não foi revelada.': 'Questa parte della leggenda non è ancora stata rivelata.', 'Bestiário dos Mares': 'Bestiario dei Mari', 'Diário de Bordo': 'Diario di Bordo', 'Chefes derrotados': 'Boss sconfitti', 'Páginas escritas': 'Pagine scritte', 'Conquistada em': 'Ottenuta il', 'Conquistada': 'Ottenuta', 'Ainda não conquistada': 'Non ancora ottenuta', 'Como conseguir': 'Come ottenerla', 'Pista': 'Indizio', 'Novo!': 'Nuovo!', 'Infinito': 'Infinito', 'Modos Infinito e Difícil': 'Modalità Infinito e Difficile', 'As Ilhas Amaldiçoadas': 'Le Isole Maledette', 'O Oceano dos Deuses': 'L\'Oceano degli Dei', 'Façanhas': 'Imprese', 'Capítulo 2': 'Capitolo 2', 'Conquistado': 'Ottenuto', 'Grumete': 'Mozzo', 'Marujo': 'Marinaio', 'Contramestre': 'Nostromo', 'Imediato': 'Primo Ufficiale', 'Senhor dos Mares': 'Signore dei Mari',
     'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Fai 100 punti in una partita dell\'Infinito o del Difficile.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Fai 250 punti in una partita dell\'Infinito o del Difficile.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Fai 500 punti in una partita dell\'Infinito o del Difficile.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Fai 750 punti in una partita dell\'Infinito o del Difficile.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Fai 1000 punti in una partita dell\'Infinito o del Difficile.',
     'Algo brilha na areia de uma das praias.': 'Qualcosa luccica nella sabbia di una delle spiagge.', 'Alguém observa o mar de longe. Fique atento.': 'Qualcuno osserva il mare da lontano. Resta all\'erta.',
     'A lenda de cada chefe que você derrotou.': 'La leggenda di ogni boss che hai sconfitto.', 'As anotações do Jasper sobre cada ilha.': 'Gli appunti di Jasper su ogni isola.',
-    'O Mar dos Deuses': 'Il Mare degli Dei', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'I sigilli di questo viaggio devono ancora arrivare. Una nuova leggenda attende oltre l\'orizzonte.' },
-  fr: { 'Desafios': 'Défis', 'Capítulo 1': 'Chapitre 1', 'Capítulo 3': 'Chapitre 3', 'Capítulo 4': 'Chapitre 4', 'Capítulo 5': 'Chapitre 5', 'Futuros capítulos': 'Chapitres à venir', 'Outras lendas aguardam além do horizonte.': 'D\'autres légendes attendent au-delà de l\'horizon.', 'Esta parte da lenda ainda não foi revelada.': 'Cette partie de la légende n\'a pas encore été révélée.', 'Bestiário dos Mares': 'Bestiaire des Mers', 'Diário de Bordo': 'Journal de Bord', 'Chefes derrotados': 'Boss vaincus', 'Páginas escritas': 'Pages écrites', 'Conquistada em': 'Obtenu le', 'Conquistada': 'Obtenu', 'Ainda não conquistada': 'Pas encore obtenu', 'Como conseguir': 'Comment l\'obtenir', 'Pista': 'Indice', 'Novo!': 'Nouveau !', 'Infinito': 'Infini', 'Modos Infinito e Difícil': 'Modes Infini et Difficile', 'As Ilhas Amaldiçoadas': 'Les Îles Maudites', 'O Mar dos Deuses': 'La Mer des Dieux', 'Façanhas': 'Exploits', 'Capítulo 2': 'Chapitre 2', 'Conquistado': 'Obtenu', 'Grumete': 'Mousse', 'Marujo': 'Matelot', 'Contramestre': 'Maître d\'équipage', 'Imediato': 'Second', 'Senhor dos Mares': 'Seigneur des Mers',
+    'O Oceano dos Deuses': 'L\'Oceano degli Dei', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'I sigilli di questo viaggio devono ancora arrivare. Una nuova leggenda attende oltre l\'orizzonte.' },
+  fr: { 'Capítulo 6': 'Chapitre 6', 'Capítulo 7': 'Chapitre 7', 'Capítulo 2: O Oceano dos Deuses': 'Chapitre 2 : L\'Océan des Dieux', 'Voltar ao Capítulo 1': 'Retour au Chapitre 1', '— V.': '— V.', 'Desafios': 'Défis', 'Capítulo 1': 'Chapitre 1', 'Capítulo 3': 'Chapitre 3', 'Capítulo 4': 'Chapitre 4', 'Capítulo 5': 'Chapitre 5', 'Esta parte da lenda ainda não foi revelada.': 'Cette partie de la légende n\'a pas encore été révélée.', 'Bestiário dos Mares': 'Bestiaire des Mers', 'Diário de Bordo': 'Journal de Bord', 'Chefes derrotados': 'Boss vaincus', 'Páginas escritas': 'Pages écrites', 'Conquistada em': 'Obtenu le', 'Conquistada': 'Obtenu', 'Ainda não conquistada': 'Pas encore obtenu', 'Como conseguir': 'Comment l\'obtenir', 'Pista': 'Indice', 'Novo!': 'Nouveau !', 'Infinito': 'Infini', 'Modos Infinito e Difícil': 'Modes Infini et Difficile', 'As Ilhas Amaldiçoadas': 'Les Îles Maudites', 'O Oceano dos Deuses': 'L\'Océan des Dieux', 'Façanhas': 'Exploits', 'Capítulo 2': 'Chapitre 2', 'Conquistado': 'Obtenu', 'Grumete': 'Mousse', 'Marujo': 'Matelot', 'Contramestre': 'Maître d\'équipage', 'Imediato': 'Second', 'Senhor dos Mares': 'Seigneur des Mers',
     'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'Marquez 100 points en une partie Infini ou Difficile.', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'Marquez 250 points en une partie Infini ou Difficile.', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'Marquez 500 points en une partie Infini ou Difficile.', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'Marquez 750 points en une partie Infini ou Difficile.', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'Marquez 1000 points en une partie Infini ou Difficile.',
     'Algo brilha na areia de uma das praias.': 'Quelque chose brille dans le sable d\'une des plages.', 'Alguém observa o mar de longe. Fique atento.': 'Quelqu\'un observe la mer de loin. Restez attentif.',
     'A lenda de cada chefe que você derrotou.': 'La légende de chaque boss que vous avez vaincu.', 'As anotações do Jasper sobre cada ilha.': 'Les notes de Jasper sur chaque île.',
-    'O Mar dos Deuses': 'La Mer des Dieux', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'Les sceaux de ce voyage restent à venir. Une nouvelle légende attend au-delà de l\'horizon.' },
-  ja: { 'Desafios': 'チャレンジ', 'Capítulo 1': '第1章', 'Capítulo 3': '第3章', 'Capítulo 4': '第4章', 'Capítulo 5': '第5章', 'Futuros capítulos': 'これからの章', 'Outras lendas aguardam além do horizonte.': 'ほかの伝説が、水平線の彼方で待っている。', 'Esta parte da lenda ainda não foi revelada.': 'この伝説の続きは、まだ明かされていない。', 'Bestiário dos Mares': '海の怪物図鑑', 'Diário de Bordo': '航海日誌', 'Chefes derrotados': '倒したボス', 'Páginas escritas': '書かれたページ', 'Conquistada em': '達成日：', 'Conquistada': '達成', 'Ainda não conquistada': '未達成', 'Como conseguir': '達成条件', 'Pista': '手がかり', 'Novo!': 'NEW!', 'Infinito': 'エンドレス', 'Modos Infinito e Difícil': 'エンドレス・ハードモード', 'As Ilhas Amaldiçoadas': '呪われた島々', 'O Mar dos Deuses': '神々の海', 'Façanhas': '偉業', 'Capítulo 2': '第2章', 'Conquistado': '達成', 'Grumete': '見習い水夫', 'Marujo': '水夫', 'Contramestre': '甲板長', 'Imediato': '一等航海士', 'Senhor dos Mares': '七つの海の覇者',
+    'O Oceano dos Deuses': 'L\'Océan des Dieux', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'Les sceaux de ce voyage restent à venir. Une nouvelle légende attend au-delà de l\'horizon.' },
+  ja: { 'Capítulo 6': '第6章', 'Capítulo 7': '第7章', 'Capítulo 2: O Oceano dos Deuses': '第2章：神々の海', 'Voltar ao Capítulo 1': '第1章に戻る', '— V.': '— 旅人', 'Desafios': 'チャレンジ', 'Capítulo 1': '第1章', 'Capítulo 3': '第3章', 'Capítulo 4': '第4章', 'Capítulo 5': '第5章', 'Esta parte da lenda ainda não foi revelada.': 'この伝説の続きは、まだ明かされていない。', 'Bestiário dos Mares': '海の怪物図鑑', 'Diário de Bordo': '航海日誌', 'Chefes derrotados': '倒したボス', 'Páginas escritas': '書かれたページ', 'Conquistada em': '達成日：', 'Conquistada': '達成', 'Ainda não conquistada': '未達成', 'Como conseguir': '達成条件', 'Pista': '手がかり', 'Novo!': 'NEW!', 'Infinito': 'エンドレス', 'Modos Infinito e Difícil': 'エンドレス・ハードモード', 'As Ilhas Amaldiçoadas': '呪われた島々', 'O Oceano dos Deuses': '神々の海', 'Façanhas': '偉業', 'Capítulo 2': '第2章', 'Conquistado': '達成', 'Grumete': '見習い水夫', 'Marujo': '水夫', 'Contramestre': '甲板長', 'Imediato': '一等航海士', 'Senhor dos Mares': '七つの海の覇者',
     'Faça 100 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで100点を取る。', 'Faça 250 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで250点を取る。', 'Faça 500 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで500点を取る。', 'Faça 750 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで750点を取る。', 'Faça 1000 pontos numa partida do Infinito ou do Difícil.': 'エンドレスかハードの1回のプレイで1000点を取る。',
     'Algo brilha na areia de uma das praias.': 'どこかの浜辺の砂の中で、何かが光っている。', 'Alguém observa o mar de longe. Fique atento.': '誰かが遠くから海を見ている。目をこらせ。',
     'A lenda de cada chefe que você derrotou.': '倒したボスたちの伝説。', 'As anotações do Jasper sobre cada ilha.': '島ごとのジャスパーの記録。',
-    'O Mar dos Deuses': '神々の海', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'この旅の印章はまだ先にある。新たな伝説が、水平線の彼方で待っている。' },
+    'O Oceano dos Deuses': '神々の海', 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.': 'この旅の印章はまだ先にある。新たな伝説が、水平線の彼方で待っている。' },
 };
 for (const l in SALA_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) { for (const k in SALA_TR[l]) if (!TRADUCOES[l][k]) TRADUCOES[l][k] = SALA_TR[l][k]; }

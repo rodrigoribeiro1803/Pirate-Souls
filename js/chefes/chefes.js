@@ -1189,7 +1189,7 @@ function drawBossUI() {
   ctx.restore();
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
-  bossText(chefeNomeTela(null) || (b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico das Almas' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
+  bossText(chefeNomeTela(null) || (b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico Fantasma' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
   if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + 42, alpha);
   ctx.restore();
   if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + 44, alpha);
@@ -1201,7 +1201,7 @@ function drawBossUI() {
     else if (b.kind === 'tubarao') letreiro(chefeNomeTela('Tubarão Acorrentado'), 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
     else if (b.kind === 'kraken') letreiro(chefeNomeTela('Kraken'), 'Não deixe as luzes se apagarem!', (b.t - 0.9) / 2.5, 'abismo');
     else if (b.kind === 'tartaruga') letreiro(chefeNomeTela('Tartaruga Anciã'), 'Cada coco tem 2 símbolos!', (b.t - 0.9) / 2.5, 'tropical');
-    else if (b.kind === 'musico') letreiro(chefeNomeTela('Músico das Almas'), 'Repita a melodia!', (b.t - 0.9) / 2.5, 'musica');
+    else if (b.kind === 'musico') letreiro(chefeNomeTela('Músico Fantasma'), 'Repita a melodia!', (b.t - 0.9) / 2.5, 'musica');
     else if (b.kind === 'bruxa') letreiro(chefeNomeTela('Bruxa Vodu'), 'Arranque os alfinetes do boneco!', (b.t - 0.9) / 2.5, 'vodu');
     else if (b.kind === 'enguia') letreiro(chefeNomeTela('Enguia Elétrica'), 'Só leva dano quando acende!', (b.t - 0.9) / 2.5, 'eletrico');
     else if (b.kind === 'baleia') letreiro(chefeNomeTela('Baleia Branca'), 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');

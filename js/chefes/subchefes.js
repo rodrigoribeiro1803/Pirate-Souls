@@ -3,7 +3,7 @@
 // (carrega depois do chefes.js e antes do game.js)
 //
 // A ilha fica: barris → subchefe → barris → chefe.
-// - O subchefe chega quando o ouro da partida passa da metade dos 'barris' da ilha (SUB_METADE).
+// - O subchefe chega quando o ouro da partida passa da metade dos 'barris' da ilha (ver SUB_* abaixo).
 // - Enquanto ele luta, os barris nascem mais devagar (SUB_BARRIS_MAIS_DEVAGAR) e, em alguns, saem dele.
 // - Cada acerto no símbolo dele tira 1 de vida e troca o símbolo. A vida cresce de 3 (ilha 1) a 5 (ilha 10).
 // - Vencido, o chefe da ilha só vem depois da outra metade dos barris.
@@ -40,8 +40,6 @@ const SUBCHEFES = {
     bruxa:      { id: 'espantalho',  nome: 'Espantalho de Palha', jeito: 'arremessa', prov: 'chefes/bruxa/boneco.png', alt: 170 },
     kraken:     { id: 'tentaculo',   nome: 'Tentáculo Guardião',  jeito: 'golpe',     prov: 'chefes/kraken/kraken-tentaculo-3.png', alt: 0 }
 };
-const SUB_METADE = 0.5;               // chega quando o ouro passa desta fração dos barris da ilha
-const SUB_HP_MIN = 4, SUB_HP_MAX = 8; // vida na 1ª e na última ilha (antes 3 e 5)
 const SUB_BARRIS_MAIS_DEVAGAR = 1.3;  // durante a luta, o intervalo dos barris fica 1,3x maior (antes 1.7)
 const SUB_DESCE = 0.38;               // velocidade de descida (x a dos barris)
 const SUB_TOPO = 150;                 // altura onde ele fica / volta (px)

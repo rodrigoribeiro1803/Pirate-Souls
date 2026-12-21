@@ -55,7 +55,7 @@ function trocaTela(novo, tipo, aoTrocar, opc) {
         trans = { tipo: tipo, t: 0, dur: opc.dur || TRANS_TEMPO.fade, trocou: true };
         // som: abrir um painel = transicaoAbre (fuuush), voltar ao mapa = transicaoFecha (vela abrindo + brilho)
         // { mudo: true } quando a tela já tem som próprio
-        if (!opc.mudo) sfx(novo === 'menu' && veioDe !== 'abertura' ? 'transicaoFecha' : 'transicaoAbre');
+        if (!opc.mudo) sfx(novo === 'menu' ? 'transicaoFecha' : 'transicaoAbre');
         return;
     }
     trans = { tipo: tipo, novo: novo, aoTrocar: aoTrocar, t: 0, trocou: false, foco: opc.foco, focoNovo: opc.focoNovo };

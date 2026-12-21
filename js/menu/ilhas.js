@@ -37,7 +37,7 @@ const ILHAS_CAP1 = [
     { chefe: 'bruxa',      barris: 55, dific: 400 },
     { chefe: 'kraken',     barris: 60, dific: 470 }
 ];
-// ---------- Capítulo 2: O Mar dos Deuses (2026-12-16, plano aprovado por ele) ----------
+// ---------- Capítulo 2: O Oceano dos Deuses (em preparo: fechado para o jogador, ver capitulos.js) ----------
 // nome = nome do chefe (letreiros e cartão); prov = chefe do Cap. 1 que luta no lugar dele
 // enquanto a luta própria não fica pronta (arte e mecânica chegam um chefe por vez).
 const ILHAS_CAP2 = [
@@ -52,16 +52,21 @@ const ILHAS_CAP2 = [
     { chefe: 'afrodite',  nome: 'Afrodite',  prov: 'sereia',    barris: 70, dific: 740 },
     { chefe: 'poseidon',  nome: 'Poseidon',  prov: 'kraken',    barris: 80, dific: 780 }
 ];
-const CAPITULOS = [
-    { ilhas: ILHAS_CAP1, titulo: 'As Ilhas Amaldiçoadas' },
-    { ilhas: ILHAS_CAP2, titulo: 'O Mar dos Deuses' }
-];
+// os 7 capítulos e os 70 chefes ficam em capitulos.js; aqui só entram as ilhas dos que já têm mapa
+CAPITULOS[0].ilhas = ILHAS_CAP1;
+CAPITULOS[1].ilhas = ILHAS_CAP2;
 // capítulo aberto no mapa; ILHAS é sempre a lista dele (o resto do jogo só usa ILHAS)
 let capAtual = 0;
 let ILHAS = ILHAS_CAP1;
-function capAberto(c) { return c === 0 || ILHAS_TESTE || CAPITULOS[c - 1].ilhas.every(il => ilhasVencidas().includes(il.chefe)); }
+function capTemIlhas(c) { return !!(CAPITULOS[c] && CAPITULOS[c].ilhas); }
+function capVencido(c) { return capTemIlhas(c) && CAPITULOS[c].ilhas.every(il => ilhasVencidas().includes(il.chefe)); }
+// aberto = tem ilhas, está pronto e o capítulo anterior foi vencido (?ilhas abre também os que estão em preparo)
+function capAberto(c) {
+    if (!capTemIlhas(c)) return false;
+    return c === 0 || ILHAS_TESTE || (CAPITULOS[c].pronto && capVencido(c - 1));
+}
 function capTroca(c) {
-    if (!CAPITULOS[c]) c = 0;
+    if (!capTemIlhas(c)) c = 0;
     capAtual = c; ILHAS = CAPITULOS[c].ilhas;
     try { localStorage.setItem('pirateCapitulo', String(c)); } catch (e) { }
 }
@@ -101,7 +106,7 @@ const ILHAS_TESTE = /[?&](ilhas|boss)/.test(location.search);
 const ilhasImgs = {};
 function ilhasLoad(nome) { const im = new Image(); im.src = 'assets/images/ilhas/' + nome; return im; }
 ilhasImgs.fundo = ilhasLoad('ilhas-fundo.jpg');
-for (const il of ILHAS_CAP1.concat(ILHAS_CAP2)) ilhasImgs[il.chefe] = ilhasLoad('ilha-' + il.chefe + '.png');
+for (const il of ILHAS_CAP1.concat(CAPITULOS[1].pronto ? ILHAS_CAP2 : [])) ilhasImgs[il.chefe] = ilhasLoad('ilha-' + il.chefe + '.png');
 const ilhaProvisoria = new Image(); ilhaProvisoria.src = 'assets/images/menu/ilha-jogar.png';   // enquanto a ilha do chefe não chega
 const ilhasOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -344,7 +349,7 @@ window.addEventListener('wheel', e => { if (typeof state !== 'undefined' && stat
 
 function ilhasTap(x, y) {
     if (histPerg) { histPergTap(x, y); return; }   // pergaminho da ilha aberto (historia.js)
-    if (typeof jornadaMapaTap === 'function' && jornadaMapaTap(x, y)) return;   // Mapa dos Deuses e Navegador (diario.js)
+    if (typeof jornadaMapaTap === 'function' && jornadaMapaTap(x, y)) return;   // Mapa dos Deuses e Viajante (diario.js)
     const LB = histBotaoLivro();
     if (Math.hypot(x - LB.x, y - LB.y) < LB.r + 12) { histRelerAbertura(); sfx('toque'); return; }   // reler a abertura
     const V = ilhasBotaoVolta();
@@ -360,7 +365,7 @@ function ilhasTap(x, y) {
         }
     }
 }
-let ilhasAvisoT = -9, ilhasTrancadaT = -9, ilhasTrancadaI = -1;
+let ilhasTrancadaT = -9, ilhasTrancadaI = -1;
 // troca de capítulo no mapa (o prólogo do Cap. 2 abre na primeira vez)
 function ilhasMudaCapitulo(c) {
     if (!capAberto(c)) { sfx('erro'); return; }
@@ -393,7 +398,7 @@ function ilhasDesenha() {
     ilhasMaldicao();   // mar sombrio que ganha cor a cada ilha vencida
     for (let i = 0; i < ILHAS.length; i++) ilhasDesenhaIlha(i);
     ilhasBarquinho();
-    if (typeof jornadaMapaFundo === 'function') jornadaMapaFundo();   // o Navegador num rochedo (diario.js)
+    if (typeof jornadaMapaFundo === 'function') jornadaMapaFundo();   // o Viajante num rochedo (diario.js)
     ilhasCabecalho();
     histPergDesenha(dt);   // pergaminho da ilha (historia.js)
     histNoMapa();
@@ -422,7 +427,7 @@ function ilhasFundo() {
     } else {
         ctx.fillStyle = '#D9B98A'; ctx.fillRect(x0, 0, ILHAS_MW * k, H);
     }
-    if (capAtual === 1) {   // Mar dos Deuses: o papel puxa para o azul do mar grego (provisório até a arte do mapa novo)
+    if (capAtual === 1) {   // Oceano dos Deuses: o papel puxa para o azul do mar grego (provisório até a arte do mapa novo)
         ctx.fillStyle = 'rgba(40,130,150,0.16)'; ctx.fillRect(x0, 0, ILHAS_MW * k, H);
     }
     // luz e cantos escuros (igual ao mapa do tesouro)
@@ -472,7 +477,7 @@ function ilhasEmBreve() {
     ctx.beginPath(); ctx.moveTo(k0.x, k0.y); ctx.quadraticCurveTo(k0.x + 80 * c.k, (k0.y + c.y) / 2, c.x, c.y + 40 * c.k); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    if (capAtual === 0 && capAberto(1)) ilhasFita('Capítulo 2: O Mar dos Deuses', c, 26, 'cap2');   // tocar leva ao Cap. 2
+    if (capAtual === 0 && capAberto(1)) ilhasFita('Capítulo 2: O Oceano dos Deuses', c, 26, 'cap2');   // tocar leva ao Cap. 2
     else ilhasFita('Novos capítulos em breve...', c, 26);
 }
 // faixa "Capítulo 1" no começo do mapa, abaixo da 1ª ilha
@@ -623,7 +628,7 @@ function ilhasDesenhaIlha(i) {
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(r.x + ox, r.y + oy, r.w * 0.45, 0, Math.PI * 2); ctx.fill();
         }
     }
-    // rabisco vermelho do Navegador nas ilhas que faltam (historia.js)
+    // rabisco vermelho do Viajante nas ilhas que faltam (historia.js)
     if (!vencida && typeof histRabisco === 'function') histRabisco(r.x, r.y, w, h, r.k, i);
     // retrato do chefe (com "?" enquanto a ilha está trancada)
     const ms = 104 * r.k, mx = r.x - r.w * 0.36, my = r.y - r.h * 0.3;
@@ -676,22 +681,6 @@ function ilhasCadeado(x, y, k) {
     ctx.fillStyle = '#2a1a10';
     ctx.beginPath(); ctx.arc(0, s * 0.1, s * 0.17, 0, Math.PI * 2); ctx.fill();
     ctx.fillRect(-s * 0.07, s * 0.1, s * 0.14, s * 0.4);
-    ctx.restore();
-}
-function ilhasSelo(x, y, k) {   // selo de cera vermelho com ✔
-    const s = 30 * k + 6;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.15);
-    ctx.fillStyle = 'rgba(30,10,5,0.35)'; ctx.beginPath(); ctx.arc(2, 4, s, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#A82418'; ctx.strokeStyle = '#4a0c08'; ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let n = 0; n <= 24; n++) { const a = n / 24 * Math.PI * 2, rr = s * (n % 2 ? 0.92 : 1); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,190,170,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineCap = 'round';
-    for (const [lw, col] of [[s * 0.3, '#4a0c08'], [s * 0.16, '#FFE9A8']]) {
-        ctx.strokeStyle = col; ctx.lineWidth = lw;
-        ctx.beginPath(); ctx.moveTo(-s * 0.38, 0); ctx.lineTo(-s * 0.1, s * 0.3); ctx.lineTo(s * 0.4, -s * 0.32); ctx.stroke();
-    }
     ctx.restore();
 }
 // ---------- barquinho do capitão: fica ao lado da ilha da vez e navega até a próxima quando ela destrava ----------

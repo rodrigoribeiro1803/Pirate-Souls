@@ -1,5 +1,5 @@
 // ======================================================
-//  MÚSICO DAS ALMAS
+//  MÚSICO FANTASMA
 //  - maestro fantasma gordinho e roxo (cartola e fraque, violino) flutuando no alto da tela, tocando no ritmo (BPM)
 //  - os inimigos são NOTAS MUSICAIS que nascem no compasso e pulsam na batida
 //  - MELODIA: de tempos em tempos ele para, toca uma sequência de símbolos (um por batida)
@@ -247,7 +247,9 @@ function drawMusico() {
   const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0) + musicoPulso * 0.015;
   ctx.scale(pulse, pulse);
   const im = mOk(MUS[pose]) ? MUS[pose] : mOk(MUS.tocando) ? MUS.tocando : null;
-  if (im) ctx.drawImage(im, -g.w / 2, -g.h / 2, g.w, g.h);
+  const u = g.w / 380;   // as poses têm 380x550; a do maestro regendo tem 400x610 (arco erguido), com o corpo no mesmo lugar
+  if (im && im === MUS.regendo) ctx.drawImage(im, -g.w / 2 - 10 * u, -g.h / 2 - 56 * u, 400 * u, 610 * u);
+  else if (im) ctx.drawImage(im, -g.w / 2, -g.h / 2, g.w, g.h);
   else musicoProvisorio(g, pose);
   ctx.restore();
 }
