@@ -438,7 +438,8 @@ const LIVRO_FEM = ['medusa', 'hidra', 'afrodite'];
 const livroChefesNovos = {};
 // arte e fundo dos chefes novos no livro (só baixam quando a página deles existe)
 const LIVRO_ARTE_NOVA = { medusa: ['chefes/medusa/medusa-parada.png', 'fundos/fundo-medusa-base.jpg'],
-    minotauro: ['chefes/minotauro/minotauro-parado.png', 'fundos/fundo-minotauro-base.jpg'] };
+    minotauro: ['chefes/minotauro/minotauro-parado.png', 'fundos/fundo-minotauro-base.jpg'],
+    ciclope: ['chefes/ciclope/ciclope-parado.png', 'fundos/fundo-ciclope-base.jpg'] };
 function livroArteNova(p) { const i = new Image(); i.src = 'assets/images/' + p; return i; }
 function livroChefeDe(il) {   // chefe de capítulo novo, montado a partir da ilha (arte: quando existir, pôr img/fundo aqui)
   if (livroChefesNovos[il.chefe]) return livroChefesNovos[il.chefe];

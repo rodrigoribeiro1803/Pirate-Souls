@@ -8,8 +8,8 @@
 // contorno = borda escura do desenho, aura = brilho em volta, cor = o traço, miolo = o fio claro no meio
 // imagem na loja: assets/images/taverna/espada-<id>.png (deitada, cabo à esquerda)
 const ESPADAS = {
-    classico: { nome: 'Espada de Jasper', preco: 0, aura: 'rgba(255,190,70,0.45)', cor: '#FFD773', miolo: '#FFFDF0',
-                texto: 'Acompanha Jasper desde o começo da jornada. Deixa um traço dourado.' },
+    classico: { nome: 'Espada de Jasper', preco: 0, contorno: '#3C4149', aura: 'rgba(214,228,236,0.35)', cor: '#A9B3B9', miolo: '#F4F8FA',
+                texto: 'Acompanha Jasper desde o começo da jornada. Deixa um traço de aço.' },
     fogo:     { nome: 'Espada de Fogo', preco: 1000, contorno: '#3A0A06', aura: 'rgba(255,80,16,0.4)', cor: '#F2510F', miolo: '#FFE27A',
                 texto: 'Guarda a Essência do Fogo. O traço queima no ar.' },
     agua:     { nome: 'Espada de Água', preco: 1500, contorno: '#0A2A4C', aura: 'rgba(40,140,230,0.4)', cor: '#2A86DC', miolo: '#C8F4FF',
@@ -315,7 +315,7 @@ const ESPADA_ARTE = {
     trevas: { larg: 578, a: 191, b: 313, ea: 40, eb: 65, cabeca: true, gira: -1.2 },
     luz: { larg: 597, a: 199, b: 330, ea: 36, eb: 60, cai: true, cabeca: true, gira: -2.6, giraFim: true }
 };
-const ARTE_ALT = 58;                                   // altura da faixa na tela (px), com as chamas
+const ARTE_ALT = 22;                                  // altura da faixa na tela (px), com as chamas
 function espadaArte(id) {                              // só baixa a arte da espada que está em uso (ou aberta na loja)
     const A = ESPADA_ARTE[id];
     if (!A) return null;
@@ -370,7 +370,7 @@ function espadaTracoArte(A, pts, alfa, alt) {
     espadaPontos(pts, 34).forEach((p, i) => {          // faíscas e lascas que se soltam do traço
         const u = (clock * 0.9 + espadaAcaso(i)) % 1, s = i % 2 ? 1 : -1, lasca = i % 4 === 3, cai = lasca || A.cai;
         ctx.globalAlpha = alfa * Math.min(1, (1 - u) * 1.8);
-        espadaPeca(A, lasca ? 3 : i % 3 === 0 ? 2 : i % 2, p.x + s * (9 + u * 16), p.y + (cai ? -10 * u + 44 * u * u : -12 - u * 34), (lasca ? 11 : 12) * (1 - u * 0.5), lasca ? u * 5 * s : 0);
+        espadaPeca(A, lasca ? 3 : i % 3 === 0 ? 2 : i % 2, p.x + s * (6 + u * 12), p.y + (cai ? -10 * u + 44 * u * u : -12 - u * 34), (lasca ? 7 : 8) * (1 - u * 0.5), lasca ? u * 5 * s : 0);
     });
 }
 // impacto com arte: clarão, explosão e fumaça, com lascas voando
@@ -384,12 +384,34 @@ function espadaImpactoArte(A, u, n) {
     if (u > 0.1) espadaRoda(8, n, (g, i, k) => { const d = (44 + 46 * k) * e; espadaPeca(A, i % 2 ? 3 : i % 4 ? 2 : 1, Math.cos(g) * d, Math.sin(g) * d + (i % 2 || A.cai ? 60 * u * u : -10 * u), (i % 2 ? 20 : 16) * (1 - u * 0.4), i % 2 ? u * 7 + i : 0); });
 }
 
-// o traço que o jogador desenha. false = espada comum: o game.js desenha o traço dourado de sempre
+// o traço da Espada de Jasper: uma lâmina de aço que nasce fina, engrossa e termina em ponta, com o fio claro de um lado
+// e um brilho correndo por ela
+const LAMINA_LARG = 10;                                // largura da lâmina no ponto mais grosso (px)
+function espadaLamina(pts, alfa, larg) {
+    let tot = 0; for (let i = 1; i < pts.length; i++) tot += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (tot < 2) return;
+    const E = ESPADAS.classico, P = espadaPontos(pts, Math.max(2.5, tot / 110)), n = P.length;
+    if (n < 2) return;
+    larg *= Math.min(1, 0.35 + tot / 130);
+    const g = u => Math.max(0.08, Math.min(1, u / 0.45) ** 0.8 * Math.min(1, (1 - u) / 0.16) ** 0.75), brilho = (clock * 0.9) % 1.5;
+    const camada = (cor, k, soma, lado, de, ate) => {  // k = fração da largura; lado = desloca para o fio
+        ctx.strokeStyle = cor;
+        for (let i = 1; i < n; i++) {
+            const u = i / (n - 1); if (u < de || u > ate) continue;
+            const w = larg * g(u), a = P[i - 1], b = P[i], d = w * lado;
+            ctx.lineWidth = w * k + soma; ctx.beginPath(); ctx.moveTo(a.x + a.nx * d, a.y + a.ny * d); ctx.lineTo(b.x + b.nx * d, b.y + b.ny * d); ctx.stroke();
+        }
+    };
+    ctx.globalAlpha = alfa;
+    camada(E.contorno, 1, 3, 0, 0, 1); camada('#87929A', 1, 0, 0, 0, 1); camada('#B9C3C9', 0.55, 0, 0.2, 0, 1); camada(E.miolo, 0.2, 0, 0.36, 0.06, 0.97);
+    camada('#FFFFFF', 0.8, 0, 0.04, brilho - 0.05, brilho + 0.03); camada('#FFFFFF', 0.6, 0, 0.04, brilho + 0.06, brilho + 0.085);
+}
+// o traço que o jogador desenha
 function espadaTraco(pts, alfa, id) {
     const E = ESPADAS[id || espadaEquip], enf = ESPADA_ENFEITE[id || espadaEquip];
-    if (!enf) return false;
     if (pts.length < 2 || alfa <= 0) return true;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (!enf) { espadaLamina(pts, alfa, LAMINA_LARG); ctx.restore(); return true; }   // a Espada de Jasper
     const A = espadaArte(id || espadaEquip);
     if (A) espadaTracoArte(A, pts, alfa, ARTE_ALT); else espadaRisca(E, enf, pts, alfa, ESPADA_PASSO[id || espadaEquip]);
     ctx.restore();

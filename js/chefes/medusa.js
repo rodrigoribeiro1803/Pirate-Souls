@@ -3,9 +3,10 @@
 //  - fica de olhos fechados; os barris da ilha descem e cada um estourado tira 1 de vida dela
 //  - de tempos em tempos os olhos brilham (aviso) e se abrem: o OLHAR PETRIFICA alguns barris
 //  - PARRY: no aviso aparece um símbolo na frente dos olhos dela. Desenhado a tempo, a adaga devolve o olhar e ELA vira pedra:
-//    por alguns segundos cada acerto na estátua tira mais vida. Não desenhou: os barris viram pedra, como sempre
+//    por alguns segundos cada acerto na estátua tira mais vida. Não desenhou: o olhar pega o Jasper (vira pedra por um
+//    instante e perde 1 vida, como na investida do Minotauro) e alguns barris viram pedra
 //  - barril de pedra: o 1º acerto quebra a casca (volta a ser madeira), o 2º estoura
-//  - FASE 2 (metade da vida): olha mais vezes e petrifica mais barris
+//  - FASE 2 (metade da vida): olha mais vezes e com menos aviso
 //  Artes: assets/images/chefes/medusa/ (as 3 poses têm a mesma moldura: encaixam uma na outra)
 //  (carregue DEPOIS do terra.js e ANTES do game.js)
 // ======================================================
@@ -20,7 +21,8 @@ const MEDUSA_MAX_TELA = 7;             // máximo de barris na tela
 const MEDUSA_OLHAR = [6.5, 4.6];       // segundos entre um olhar e outro (fase 1, fase 2)
 const MEDUSA_AVISO = [2.1, 1.7];       // segundos de aviso antes de abrir os olhos = tempo para desenhar o parry (fase 1, fase 2)
 const MEDUSA_ABERTO = 1.0;             // segundos de olhos abertos
-const MEDUSA_PETRIFICA = [2, 4];       // quantos barris viram pedra por olhar (fase 1, fase 2)
+const MEDUSA_PETRIFICA = [2, 2];       // quantos barris viram pedra por olhar (fase 1, fase 2)
+const MEDUSA_JASPER = 0.9;             // segundos que o Jasper fica de pedra quando o olhar pega ele
 const MEDUSA_FASE2 = 0.5;              // fração da vida em que a fase 2 começa
 const PEDRA_LENTA = 0.8;               // barril de pedra desce mais devagar (é preciso acertar 2 vezes)
 const MED_BARRIL_H = 84;               // altura do barril na tela (igual aos barris da ilha)
@@ -46,9 +48,10 @@ const medOk = im => !!im && im.complete && im.naturalWidth > 0;
 let medRaios = [];     // raios do olhar até os barris
 let medClarao = 0;     // clarão na tela quando os olhos abrem
 let medReflexo = null; // o olhar indo até a adaga e voltando para ela { t }
-function medusaReset() { medRaios = []; medReflexo = null; medClarao = 0; }
+let medJasper = null;  // o Jasper petrificado { cv, t }
+function medusaReset() { licao = null; medJasper = null; medRaios = []; medReflexo = null; medClarao = 0; }
 function medusaInit(b) {
-  medusaCarrega(); terraCarrega();
+  medusaCarrega(); terraCarrega(); licaoCarrega();
   b.pose = 'parado'; b.poseT = 0; b.fase2 = false; b.spawnIn = 0.6; b.olharIn = 3.4;
   b.alvo = null; b.acertos = 0; b.vezes = 0;
 }
@@ -71,6 +74,7 @@ function medusaTick(dt) {
     if (boss.phase !== 'fight') boss.alvo = null;
     else if (boss.alvo) { boss.alvo.t += dt; Object.assign(boss.alvo, medusaAlvoPos(boss)); }
   }
+  if (medJasper) { medJasper.t += dt; if (medJasper.t > MEDUSA_JASPER || (capPose === 'golpe' && capT > 0) || over) { if (!over) { medusaLascas(medusaJasperPeito(), 12); medusaPoeira(medusaJasperPeito(), 8); sfx('pedraQuebra'); } medJasper = null; } }
   for (const r of medRaios) r.t += dt;
   medRaios = medRaios.filter(r => r.t < 0.45);
   for (const e of enemies) if (e.kind === 'barrilmed' && e.petT < 1) e.petT = Math.min(1, e.petT + dt / 0.35);
@@ -94,7 +98,7 @@ function medusaFight(b, dt) {
     }
   } else {
     b.poseT += dt;
-    if (b.pose === 'preparando' && b.poseT >= MEDUSA_AVISO[f] && !(b.alvo && b.alvo.doomed && b.poseT < MEDUSA_AVISO[f] + 0.5)) { b.pose = 'olhar'; b.poseT = 0; b.alvo = null; medusaPetrifica(MEDUSA_PETRIFICA[f]); }
+    if (b.pose === 'preparando' && b.poseT >= MEDUSA_AVISO[f] && !(b.alvo && b.alvo.doomed && b.poseT < MEDUSA_AVISO[f] + 0.5)) { b.pose = 'olhar'; b.poseT = 0; b.alvo = null; medusaPetrifica(MEDUSA_PETRIFICA[f]); medusaPegaJasper(); }
     else if (b.pose === 'olhar' && b.poseT >= MEDUSA_ABERTO) { b.pose = 'parado'; b.olharIn = MEDUSA_OLHAR[f]; }
     else if (b.pose === 'reflete' && b.poseT >= 0.34) {                  // o olhar voltou: ela vira pedra
       b.pose = 'pedra'; b.poseT = 0; b.acertos = 0; medusaNovoAlvo(b);
@@ -147,6 +151,22 @@ function medusaPetrifica(n) {
   sfx('medusaOlhar');
   for (const e of alvos) { e.pedra = true; e.petT = 0; medRaios.push({ e: e, t: 0 }); }
   if (alvos.length) floaters.push({ x: W / 2, y: Math.max(150, medusaGeom().pe - medusaGeom().h - 14), t: 0, text: 'Virou pedra!', col: '#E6E1D2' });
+}
+// errou o parry: o olhar pega o Jasper. Vira pedra por um instante e perde 1 vida
+function medusaJasperPeito() { return { x: CAP_X(), y: shipMetrics().deckY - 70 }; }
+function medusaPegaJasper() {
+  lives--; shake = 0.4; capReact('dano', MEDUSA_JASPER + 0.2); sfx('vida');
+  medRaios.push({ e: medusaJasperPeito(), t: 0 });
+  if (!capQuadrosProntos()) return;
+  // a pose em cinza de pedra, feita com camadas (sem ler os pixels: funciona também abrindo o arquivo direto)
+  const im = CAP_IMG[capitaoAtual()][capQuadroAtual()], c = document.createElement('canvas'), q = c.getContext('2d');
+  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  q.drawImage(im, 0, 0);
+  q.globalCompositeOperation = 'saturation'; q.fillStyle = '#808080'; q.fillRect(0, 0, c.width, c.height);
+  q.globalCompositeOperation = 'color-dodge'; q.fillStyle = '#A6A6A6'; q.fillRect(0, 0, c.width, c.height);   // clareia o casaco e deixa o contorno escuro
+  q.globalCompositeOperation = 'multiply'; q.fillStyle = '#C2BDB0'; q.fillRect(0, 0, c.width, c.height);
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0);
+  medJasper = { cv: c, t: 0 };
 }
 // golpe chegou no barril (popEnemy do game.js). Devolve true se só quebrou a casca
 function medusaAcerto(e) {
@@ -297,7 +317,7 @@ function drawBarrilMed(e) {
 CHEFES_NOVOS.medusa = {
   nome: 'Medusa', aviso: 'Não olhe nos olhos dela!', vencido: 'Medusa derrotada!', tema: 'pedra', som: 'medusaEntra',
   hp: MEDUSA_HP, terra: true, carrega: medusaCarrega, reset: medusaReset, init: medusaInit, geom: medusaGeom, tick: medusaTick, fight: medusaFight,
-  alvo: medusaAlvo, acerto: medusaGolpe,
+  alvo: medusaAlvo, acerto: medusaGolpe, licao: b => b.pose === 'preparando' && b.poseT > 0.45,
   desenha: medusaDesenha, fx: medusaFX, fundoOk: () => medOk(MED.fundo), fundo: (t, e) => terraFundo(MED.fundo, MED_FOGO, t, e)
 };
 

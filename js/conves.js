@@ -56,8 +56,6 @@ const NAVIOS = {
                 texto: 'Troncos amarrados com as cordas de um naufrágio. Frágil, mas já levou mais de um sobrevivente de volta para casa.' },
     escuna:   { nome: 'Escuna Tropical', preco: 1500,
                 texto: 'Leve e rápida, feita com a madeira das ilhas do sul. Corta as ondas antes que o inimigo perceba sua chegada.' },
-    coral:    { nome: 'Navio de Coral', preco: 2000,
-                texto: 'Erguido do fundo do mar por mãos que ninguém viu. A cada viagem, um novo coral cresce em seu casco.' },
     galeao:   { nome: 'Galeão Real', preco: 2500,
                 texto: 'Tomado da frota do rei numa noite de tempestade. Até hoje a coroa oferece ouro por quem o comanda.' },
     junco:    { nome: 'Junco do Dragão', preco: 3200,
@@ -70,11 +68,11 @@ const NAVIOS = {
                 texto: 'Passou cem anos preso no gelo do norte. Quando o gelo se partiu, voltou a navegar sozinho.' },
     tesouro:  { nome: 'Navio do Tesouro Amaldiçoado', preco: 6000,
                 texto: 'Coberto de ouro roubado do casco à bandeira. Todos os que o comandaram desapareceram no mar.' },
-    robo:     { nome: 'Navio Robô', preco: 7000,
-                texto: 'Movido a engrenagens e vapor, obra de um inventor que ninguém conheceu. Nunca para e nunca descansa.' },
     vulcao:   { nome: 'Navio Vulcânico', preco: 8000,
                 texto: 'Forjado em pedra de vulcão, com lava correndo pelas frestas. O mar ferve por onde ele passa.' }
 };
+// saíram do Estaleiro em 2026-12-22 (não combinam com o tema pirata; as artes seguem em barco/navios/): quem tinha recebe o ouro de volta (game.js)
+const NAVIOS_RETIRADOS = { coral: 2000, robo: 7000 };
 const NAVIO_PECAS = ['barco-conves', 'mastro', 'bandeira-1', 'bandeira-2', 'bandeira-3'];
 const NAVIO_IMG = {};
 for (const id in NAVIOS) {

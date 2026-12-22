@@ -389,6 +389,27 @@ const Som = (() => {
             tom(c, o, t, { type: 'sine', f: [120, 38], dur: 0.45, vol: 0.45 });
             ruido(c, o, t, { tipo: 'lowpass', f: [2200, 250], dur: 0.6, vol: 0.34 });
         },
+        // Ciclope (reserva: os do ElevenLabs estão em assets/audio/sfx)
+        ciclopeEntra: (c, o, t) => {             // rugido grave
+            tom(c, o, t, { type: 'sawtooth', f: [60, 105, 48], dur: 1.4, vol: 0.32, lp: 600, vib: [7, 5] });
+            ruido(c, o, t, { tipo: 'lowpass', f: [700, 240], dur: 1.2, vol: 0.2 });
+        },
+        ciclopeAviso: (c, o, t) => {             // rosnado curto antes do segundo golpe
+            tom(c, o, t, { type: 'sawtooth', f: [80, 130], dur: 0.4, vol: 0.26, lp: 700, vib: [11, 7] });
+        },
+        ciclopeBigorna: (c, o, t) => {           // martelo na bigorna
+            [820, 1370, 2240, 3310].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.99], dur: 0.7 - i * 0.14, vol: 0.13 }));
+            tom(c, o, t, { type: 'sine', f: [150, 60], dur: 0.16, vol: 0.3 });
+            ruido(c, o, t, { tipo: 'highpass', f: [3500], dur: 0.05, vol: 0.2 });
+        },
+        ciclopeBate: (c, o, t) => {              // martelada no chão
+            tom(c, o, t, { type: 'sine', f: [110, 32], dur: 0.55, vol: 0.5 });
+            ruido(c, o, t, { tipo: 'lowpass', f: [1800, 200], dur: 0.6, vol: 0.36 });
+        },
+        ciclopeTonto: (c, o, t) => {             // o martelo volta na testa e ele cambaleia
+            tom(c, o, t, { type: 'sine', f: [180, 60], dur: 0.3, vol: 0.4 });
+            tom(c, o, t + 0.12, { type: 'sawtooth', f: [140, 90, 70], dur: 0.9, vol: 0.22, lp: 600, vib: [4, 10] });
+        },
         contraAtaque: (c, o, t) => {             // metal rebatendo
             [1480, 2210, 3120].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.98], dur: 0.4 - i * 0.09, vol: 0.12 }));
             ruido(c, o, t, { tipo: 'highpass', f: [4000], dur: 0.06, vol: 0.2 });

@@ -860,7 +860,8 @@ const CHEGADA = {
     bruxa:      { tinta: 'rgba(45,75,25,0.32)',    clima: 'vagalumes' },
     kraken:     { tinta: 'rgba(15,8,35,0.40)',     clima: 'chuva' },
     medusa:     { tinta: 'rgba(255,190,120,0.10)', clima: 'nevoa' },
-    minotauro:  { tinta: 'rgba(120,140,170,0.14)', clima: 'nevoa' }
+    minotauro:  { tinta: 'rgba(120,140,170,0.14)', clima: 'nevoa' },
+    ciclope:    { tinta: 'rgba(120,50,20,0.16)',   clima: 'brasas' }
 };
 const CHEGADA_LARG = 560;      // largura da ilha no horizonte (pixels da imagem do mar, que tem 941)
 const CHEGADA_AFUNDA = 0.2;    // quanto da ilha fica abaixo da linha do horizonte
@@ -906,6 +907,11 @@ function chegadaClima() {
             for (let i = 0; i < 6; i++) { const x = ((r(i) * W + t * (10 + i * 3)) % (W + 300)) - 150, y = mar - 40 + r(i + 1) * 160, rr = 120 + r(i + 2) * 90;
                 const g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(200,235,215,0.22)'); g.addColorStop(1, 'rgba(200,235,215,0)');
                 ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); } break;
+        case 'brasas':   // fagulhas da forja subindo
+            for (let i = 0; i < 26; i++) { const v = 22 + r(i) * 34, f = (r(i + 2) + t * v / (H * 0.9)) % 1, x = r(i + 1) * W + Math.sin(t * 1.1 + i * 2) * 22, y = H * (0.95 - f * 0.9);
+                const a = Math.sin(f * 3.14) * (0.55 + 0.45 * Math.sin(t * 6 + i * 1.9));
+                ctx.fillStyle = i % 3 ? 'rgba(255,140,50,' + a + ')' : 'rgba(255,215,120,' + a + ')';
+                ctx.beginPath(); ctx.arc(x, y, 1.1 + r(i + 3) * 1.7, 0, 6.28); ctx.fill(); } break;
         case 'folhas':
             for (let i = 0; i < 14; i++) { const v = 30 + r(i) * 25, x = (r(i + 1) * W + Math.sin(t + i) * 30) % W, y = (r(i + 2) * H + t * v) % H;
                 ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + r(i + 3)) + i); ctx.fillStyle = i % 3 ? 'rgba(90,160,60,0.75)' : 'rgba(150,190,70,0.75)';
@@ -969,17 +975,25 @@ function tutDesenha() {
         ctx.restore();
     }
     if (!tut || !tut.mostra || over) return;
-    const P = SYMBOL_PATHS[tut.alvo.sym]; if (!P) return;
+    if (!SYMBOL_PATHS[tut.alvo.sym]) return;
     ctx.save();
     ctx.globalAlpha = Math.min(1, tut.t * 3) * (drawing ? 0.35 : 1);
     const ty = tut.alvo.y - 70, tam = Math.min(W * 0.058, 24);
     uiTxt('Desenhe o símbolo do barril', W / 2, ty, tam, '#FFE9A8', '#2a1a10', FONTE_TXT, 6);
-    // o símbolo em tamanho grande, no meio da tela
+    const box = Math.min(W * 0.5, 190), cy = H * 0.56;
+    tutMaoDesenha(tut.alvo.sym, W / 2, cy, box, tut.t);   // o símbolo em tamanho grande, no meio da tela
+    uiTxt('em qualquer lugar da tela', W / 2, cy + box / 2 + 34, tam * 0.8, '#F6EBC8', '#2a1a10', FONTE_TXT, 5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+}
+// a mãozinha desenhando um símbolo dentro de um quadrado (também usada na lição do contra-ataque, terra.js)
+function tutMaoDesenha(sym, cx, cy, box, t) {
+    const P = SYMBOL_PATHS[sym]; if (!P) return;
     let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
     for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const box = Math.min(W * 0.5, 190), esc = box / Math.max(x1 - x0, y1 - y0), cx = W / 2, cy = H * 0.56;
+    const esc = box / Math.max(x1 - x0, y1 - y0);
     const pt = k => ({ x: cx + (P[k][0] - (x0 + x1) / 2) * esc, y: cy + (P[k][1] - (y0 + y1) / 2) * esc });
-    const ciclo = tut.t % (TUT_TRACO + TUT_PAUSA), u = Math.min(1, ciclo / TUT_TRACO);
+    const ciclo = t % (TUT_TRACO + TUT_PAUSA), u = Math.min(1, ciclo / TUT_TRACO);
     const fim = u * (P.length - 1), kf = Math.floor(fim);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // caminho inteiro, apagado e tracejado
@@ -1000,9 +1014,6 @@ function tutDesenha() {
             ctx.drawImage(tutMaoImg, -w * TUT_DEDO_X, -h * 0.02, w, h); ctx.restore();
         }
     }
-    uiTxt('em qualquer lugar da tela', W / 2, cy + box / 2 + 34, tam * 0.8, '#F6EBC8', '#2a1a10', FONTE_TXT, 5);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.restore();
 }
 
 const HIST_TR = {

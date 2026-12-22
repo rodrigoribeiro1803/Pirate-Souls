@@ -103,10 +103,6 @@ function terraGolpe(targets) {
   });
 }
 
-function terraCaminho(pts, esc) {
-  ctx.beginPath();
-  pts.forEach((p, i) => { if (i) ctx.lineTo(p.x * esc, p.y * esc); else ctx.moveTo(p.x * esc, p.y * esc); });
-}
 const TERRA_TRACO_RESERVA = [{ x: -0.5, y: 0.35 }, { x: -0.1, y: -0.1 }, { x: 0.5, y: -0.35 }];
 function terraDesenhaCorte(b) {
   if (b.t < 0) return;
@@ -124,10 +120,7 @@ function terraDesenhaCorte(b) {
       ctx.restore(); continue;
     }
     if (!k && enf) { const P = pts.map(p => ({ x: p.x * esc, y: p.y * esc })), A = espadaArte(espadaEquip); if (A) espadaFaixa(A, P, 1, ARTE_ALT * 0.8); else espadaRisca(E, enf, P, 1, ESPADA_PASSO[espadaEquip]); ctx.restore(); continue; }   // espada elemental
-    terraCaminho(pts, esc);
-    ctx.strokeStyle = E.aura; ctx.lineWidth = 15; ctx.stroke();
-    ctx.strokeStyle = E.cor; ctx.lineWidth = 7; ctx.stroke();
-    if (!k) { ctx.strokeStyle = E.miolo; ctx.lineWidth = 3; ctx.stroke(); }
+    if (!k || k === 1) espadaLamina(pts.map(p => ({ x: p.x * esc, y: p.y * esc })), k ? 0.35 : 1, LAMINA_LARG * 1.1);   // a lâmina de aço do Jasper e uma sombra dela
     ctx.restore();
   }
   ctx.restore();
@@ -185,3 +178,62 @@ function chefeAlvo(a) {
   drawSymbolTile(a.sym, a.x, a.y, tam);
   ctx.restore();
 }
+
+// ---------- LIÇÃO DO CONTRA-ATAQUE ----------
+// Uma vez só ('pirateParry'): no 1º ataque do chefe que tem licao(b), a luta para com o símbolo em destaque, a mãozinha do
+// tutorial mostra o desenho e a luta só continua quando o jogador acerta.
+let licao = null;                       // { alvo, t }
+let licaoFeita = (() => { try { return localStorage.getItem('pirateParry') === '1'; } catch (e) { return true; } })();
+function licaoCarrega() { if (!licaoFeita && !tutMaoImg.src) tutMaoImg.src = 'assets/images/interface/mao-tutorial.png'; }
+function licaoTick(dt) {
+  if (licao) { licao.t += dt; return true; }
+  const n = !licaoFeita && boss && boss.phase === 'fight' && CHEFES_NOVOS[boss.kind];
+  if (!n || !n.licao || !boss.alvo || boss.alvo.doomed || !n.licao(boss)) return false;
+  licao = { alvo: boss.alvo, t: 0 }; sfx('tutorialDica');
+  return true;
+}
+function licaoAcerta(sym) {
+  if (sym !== licao.alvo.sym) { sfx('erro'); return false; }
+  licao = null; licaoFeita = true; sfx('toque');
+  try { localStorage.setItem('pirateParry', '1'); } catch (e) { }
+  return true;
+}
+function licaoDesenha() {
+  if (!licao || paused || over) return;
+  const a = licao.alvo, some = Math.min(1, licao.t * 3), lado = terraLado();
+  ctx.save(); ctx.globalAlpha = some;
+  // escurece tudo, menos em volta do símbolo do chefe
+  const g = ctx.createRadialGradient(a.x, a.y, 50, a.x, a.y, 130);
+  g.addColorStop(0, 'rgba(8,10,18,0)'); g.addColorStop(1, 'rgba(8,10,18,0.72)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const r = 48 + 5 * Math.sin(licao.t * 5);
+  ctx.strokeStyle = '#FFE9A8'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, 6.29); ctx.stroke();
+  chefeAnel(a, 0.25 + 0.1 * Math.sin(licao.t * 2)); chefeAlvo(a);
+  // pergaminho com o texto: em pé, em cima; deitado, do lado do Jasper
+  const pw = lado ? Math.min(W * 0.46, 400) : Math.min(W - 32, 420), px = lado ? 16 : (W - pw) / 2, fs = lado ? 15 : Math.min(17, W * 0.044);
+  ctx.font = fs + 'px ' + FONTE_LIVRO;
+  const L = livroLinhas('Os chefes deste oceano atacam com um símbolo. Desenhe-o antes que o anel se feche e devolva o golpe. Se falhar, você perde uma vida.', pw - 36), ph = 46 + L.length * fs * 1.28 + 14;
+  const py = lado || 118 + ph < a.y - 58 ? 118 : a.y + 62;   // tela baixa: o pergaminho vai para baixo do símbolo
+  ctx.fillStyle = 'rgba(10,6,2,0.5)'; rrect(px + 2, py + 6, pw, ph, 14); ctx.fill();
+  const p = ctx.createLinearGradient(0, py, 0, py + ph); p.addColorStop(0, '#F6E8C2'); p.addColorStop(1, '#DCC08A');
+  ctx.fillStyle = p; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(px, py, pw, ph, 14); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.6; rrect(px + 6, py + 6, pw - 12, ph - 12, 10); ctx.stroke();
+  uiTxt('Contra-ataque!', px + pw / 2, py + 27, 25, '#6a1a0e', '#F4E6BC', FONTE_TXT, 3);
+  ctx.font = fs + 'px ' + FONTE_LIVRO; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#3a2410';
+  L.forEach((l, i) => ctx.fillText(l, px + pw / 2, py + 46 + i * fs * 1.28));
+  // a mãozinha (fica apagada enquanto o jogador desenha)
+  ctx.globalAlpha = some * (drawing ? 0.3 : 1);
+  const y0 = lado ? py + ph : Math.max(py + ph, a.y + 70), y1 = H - (lado ? 24 : 70), box = Math.min(lado ? 130 : 190, (y1 - y0) * 0.72);
+  tutMaoDesenha(a.sym, lado ? px + pw / 2 : W / 2, (y0 + y1) / 2, box, licao.t);
+  ctx.globalAlpha = 1; if (drawing) espadaTraco(current, 1);   // o traço do jogador por cima do escuro
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+}
+const LICAO_TR = {
+  en: ['Counterattack!', 'The bosses of this ocean attack with a symbol. Draw it before the ring closes and turn the blow back on them. If you fail, you lose a life.'],
+  es: ['¡Contraataque!', 'Los jefes de este océano atacan con un símbolo. Dibújalo antes de que el anillo se cierre y devuelve el golpe. Si fallas, pierdes una vida.'],
+  it: ['Contrattacco!', "I boss di questo oceano attaccano con un simbolo. Disegnalo prima che l'anello si chiuda e restituisci il colpo. Se sbagli, perdi una vita."],
+  fr: ['Contre-attaque !', "Les boss de cet océan attaquent avec un symbole. Trace-le avant que l'anneau ne se ferme et renvoie le coup. Si tu échoues, tu perds une vie."],
+  ja: ['カウンター！', 'この海のボスは記号で攻撃してくる。輪が閉じる前に同じ記号を描いて、攻撃をはね返せ。失敗するとライフを一つ失う。']
+};
+for (const l in LICAO_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) { TRADUCOES[l]['Contra-ataque!'] = LICAO_TR[l][0]; TRADUCOES[l]['Os chefes deste oceano atacam com um símbolo. Desenhe-o antes que o anel se feche e devolva o golpe. Se falhar, você perde uma vida.'] = LICAO_TR[l][1]; }

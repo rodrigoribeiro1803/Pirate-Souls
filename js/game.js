@@ -119,6 +119,7 @@ if (TESTE_MOEDAS && !load('pirateTesteMoedas')) { wallet = Math.max(wallet, 9999
 // 16-12: os capitães viraram roupas do Jasper. Decisão dele: quem tinha capitão perde a compra, sem devolver ouro.
 // Só apaga as compras antigas da loja (a roupa equipada volta sozinha para a de sempre, conves.js).
 if (CAPITAES_ANTIGOS.some(id => tavDono['capitaes:' + id])) { for (const id of CAPITAES_ANTIGOS) delete tavDono['capitaes:' + id]; tavSalvaDono(); }
+for (const id in NAVIOS_RETIRADOS) if (tavDono['navios:' + id]) { delete tavDono['navios:' + id]; tavSalvaDono(); wallet += NAVIOS_RETIRADOS[id]; save('pirateGold', wallet); }   // navio que saiu da loja: devolve o ouro, uma vez só
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
@@ -146,6 +147,7 @@ function restart() {
 restart();
 
 function hit(sym) {
+    if (licao && !licaoAcerta(sym)) return;   // na lição só vale o símbolo do chefe (terra.js)
     if (typeof krakenConchaHit === 'function') krakenConchaHit(sym);   // abre as conchas do Kraken (kraken.js)
     if (typeof musicoHit === 'function') musicoHit(sym);   // melodia do Músico Fantasma (musico.js)
     if (typeof bruxaHit === 'function') bruxaHit(sym);   // símbolo do boneco vodu arranca os alfinetes (bruxa.js)
@@ -486,6 +488,7 @@ function update(dt) {
     conqUpdate(dt);   // aviso de conquista (conquistas.js)
 
     if (over) return;
+    if (licaoTick(dt)) return;   // lição do contra-ataque: a luta espera (terra.js)
     armaTick(dt);   // arma equipada age sozinha (arsenal.js)
 
     // chefe no comando? então os barris não nascem (chefes.js)
@@ -726,11 +729,11 @@ function drawCaptainSprite(jy) {
         const k = CAP_Q_ALTURA / CAP_Q_META.fig, w = CAP_Q_META.w * k, h = CAP_Q_META.h * k;
         ctx.save();
         ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
-        if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
+        if (capPose === 'dano' && capT > 0 && !over && !medJasper) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
         if (terraVira()) ctx.scale(-1, 1);   // chefe atrás dele (terra.js)
         const gu = capPose === 'golpe' && capT > 0 && !over ? 1 - capT / capDur : -1, golpe = gu >= 0 ? terraPoseGolpe(gu) : null;   // golpe com a lâmina (terra.js)
         if (golpe) ctx.translate(terraAvanco(gu), 0);
-        ctx.drawImage(golpe || CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
+        ctx.drawImage(golpe || (medJasper && medJasper.cv) || CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
         ctx.restore();
         return true;
     }
@@ -1687,6 +1690,7 @@ function render() {
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
     if (typeof tutDesenha === 'function') tutDesenha();   // mãozinha do tutorial (historia.js)
+    licaoDesenha();   // lição do contra-ataque (terra.js)
     drawPauseButton();
     armaDesenha();   // arpão voando (arsenal.js)
     rumDesenhaConves();   // botões dos runs no casco (rum.js)

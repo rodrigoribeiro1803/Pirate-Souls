@@ -114,8 +114,8 @@ const TAV_SALAS = {
     '3':  { nome: 'Espadaria', fundo: 'espadaria-fundo.jpg', icone: 'taverna/espada-classico.png', amb: 'espadaria',
             centroX: 392, centroYDeitado: 625,   // tela deitada: a câmera desce para os botões das salas não cobrirem o quadro
             // as espadas que ainda não são suas ficam no quadro, 3 por vez; comprou uma, a próxima ocupa o lugar (tavVagaEspada). Tocar numa abre o livro na página dela
-            alvos: Object.keys(ESPADAS).filter(id => id !== 'classico').map(id => ({ cat: 'espadas', item: id, vaga: true, img: 'espada-' + id + '.png', x: 286, y: 0, w: 168, base: 0.5, semBrilho: true, sombra: { dx: 1, dy: 3, blur: 3, a: 0.35 } }))
-                .concat([{ cat: 'espadas', placa: 'Espadas', zona: { x: 193, y: 543, w: 188, h: 156 } }]),
+            alvos: Object.keys(ESPADAS).map(id => ({ cat: 'espadas', item: id, vaga: true, img: 'espada-' + id + '.png', x: 286, y: 0, w: 168, base: 0.5, semBrilho: true, sombra: { dx: 1, dy: 3, blur: 3, a: 0.35 } }))
+                .concat([{ cat: 'espadas', placa: 'Espadas', zona: { x: 193, y: 543, w: 188, h: 156 }, frente: { img: 'espadaria-ganchos.png', x: 190.8, y: 541.2, w: 192.8 } }]),
             vendedor: { parado: 'espadarte-parado.png', acenando: 'espadarte-acenando.png', som: 'espadarteFala', x: 508, y: 915, h: 345, falas: [
                 'Bem-vindo à Espadaria. Aqui nenhuma lâmina é igual à outra.',
                 'Uma espada não faz o capitão. Mas anuncia a chegada dele.',
@@ -126,7 +126,7 @@ const TAV_SALAS = {
             ] } }
 };
 const tavImgs = {};
-for (const n of ['taverna-fundo.jpg', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png']) {
+for (const n of ['taverna-fundo.jpg', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png', 'espadaria-quadro.png']) {
     tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n;
 }
 for (const k in TAV_SALAS) {
@@ -223,7 +223,7 @@ function tavSaudacao() {
     return TAV_FALAS[0];
 }
 
-function tavAbre() { tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
+function tavAbre() { tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavEscolhe = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
 
 const TAV_ZOOM = 1.25;                  // aproxima um pouco (corta parte do chão)
 const TAV_CENTRO = { x: 400, y: 560 };  // ponto do fundo que fica no meio da tela
@@ -336,7 +336,8 @@ function tavDesenha() {
     if (tavLivroEspadas()) histDesenhaBotaoLivro(TAV_LIVRO_ESPADAS());
     tavHistoriaEspadas(dt);
 
-    if (tavSub) tavDesenhaSub();
+    if (tavSub && !tavEscolhe) tavDesenhaSub();
+    if (tavEscolhe) tavDesenhaEscolhe();
     if (tavAviso) {
         const a = Math.min(1, (1.6 - tavAviso.t) * 3);
         const ay = tavSub ? tavLivroGeom().prev.y + 56 : H * 0.2;
@@ -376,9 +377,26 @@ function tavVendedorRect(s) {
     const q = tavTx(v.x, v.y), h = v.h * q.k, w = h * im.naturalWidth / im.naturalHeight;
     return { x: q.x - w / 2, y: q.y - h, w: w, h: h, k: q.k, im: im, pe: q };
 }
-// em que gancho do quadro está a espada (0 a 2; -1 = já comprada ou esperando vaga)
+// em que gancho do quadro está a espada (0 a 2; -1 = esperando vaga). Primeiro as que faltam comprar; os ganchos que sobram
+// ficam com as que já são do jogador, para o quadro nunca esvaziar (tocar nela abre a página com "Usar")
 const TAV_GANCHOS = [570, 621, 672];
-function tavVagaEspada(id) { const k = Object.keys(ESPADAS).filter(e => !tavTem('espadas', e)).indexOf(id); return k < TAV_GANCHOS.length ? k : -1; }
+// o jogador escolhe quais das espadas dele ficam no quadro e em que gancho (tela tavEscolhe); null = gancho livre,
+// que a loja usa para mostrar as espadas que ainda faltam comprar
+let tavQuadro = [null, null, null];
+try { const l = JSON.parse(localStorage.getItem('pirateMostruario') || '[]') || []; tavQuadro = tavQuadro.map((_, i) => ESPADAS[l[i]] && l.indexOf(l[i]) === i ? l[i] : null); } catch (e) { }
+function tavQuadroPoe(id, k) {                                   // no próprio gancho: tira. Em outro: vai para lá (se ela já estava no quadro, as duas trocam de lugar)
+    const de = tavQuadro.indexOf(id);
+    if (de === k) tavQuadro[k] = null;
+    else { if (de >= 0) tavQuadro[de] = tavQuadro[k]; tavQuadro[k] = id; }
+    try { localStorage.setItem('pirateMostruario', JSON.stringify(tavQuadro)); } catch (e) { }
+}
+function tavVagaEspada(id) {
+    const no = tavQuadro.map(e => e && tavTem('espadas', e) ? e : null);
+    if (no.includes(id)) return no.indexOf(id);
+    const l = Object.keys(ESPADAS).filter(e => e !== 'classico' && !no.includes(e));
+    const k = l.filter(e => !tavTem('espadas', e)).concat(l.filter(e => tavTem('espadas', e))).indexOf(id), livres = [0, 1, 2].filter(g => !no[g]);
+    return k >= 0 && k < livres.length ? livres[k] : -1;
+}
 // retângulo de um item à venda da sala (null se a imagem não existe)
 function tavSalaAlvoRect(a) {
     if (a.zona) { const q = tavTx(a.zona.x, a.zona.y); return { x: q.x, y: q.y, w: a.zona.w * q.k, h: a.zona.h * q.k, zona: true }; }
@@ -468,6 +486,8 @@ function tavCenaSala(s) {
     (TAV_SALAS[s].alvos || []).forEach((a, i) => {
         const R = tavSalaAlvoRect(a); if (!R) return;
         if (R.zona) {                                           // já está no fundo: só o brilhinho e a placa
+            const fz = a.frente && tavImgs[a.frente.img];       // ponta dos ganchos, por cima das espadas penduradas
+            if (tavOk(fz)) { const q = tavTx(a.frente.x, a.frente.y), w = a.frente.w * q.k; ctx.drawImage(fz, q.x, q.y, w, w * fz.naturalHeight / fz.naturalWidth); }
             const p = ((clock * 0.35 + i * 0.33) % 1);
             if (p < 0.2 && typeof mapaBrilho === 'function') mapaBrilho(R.x + R.w * (0.3 + p * 2), R.y + R.h * 0.3, 9 * Math.sin(p / 0.2 * Math.PI), 1);
             if (a.placa) tavPlaquinha(a.placa, R);
@@ -724,6 +744,13 @@ function tavLivroGeom() {
     };
 }
 
+// espada que já é do jogador: o botão se divide em dois, "Usar" e "Pôr no quadro" (null = página comum, um botão só)
+function tavBotoesEspada(cat, it, G) {
+    if (!it.espada || !tavTem(cat, it.id)) return null;
+    const vao = G.P.w * 0.03, w = (G.P.w * 0.88 - vao) / 2, x = G.P.x + G.P.w * 0.06, c = G.comprar;
+    return { usar: { x: x, y: c.y, w: w, h: c.h }, quadro: { x: x + w + vao, y: c.y, w: w, h: c.h } };
+}
+
 // estado do botão de um item: { txt, pode, feito }
 function tavBotaoEstado(cat, it) {
     if (it.emBreve) return { txt: 'Em breve', pode: false, feito: false };
@@ -808,7 +835,7 @@ function tavPagina(cat, i, G) {
     // quantos runs tem
     if (it.rum) uiTxt('Você tem: ' + rumEstoque[it.rum], cx, G.comprar.y - 16, Math.min(18, R.w * 0.055), '#7a4a20', '#F4E6BC', FONTE_TXT, 3);
     // botão de comprar
-    const B = G.comprar, E = tavBotaoEstado(cat, it);
+    const dois = tavBotoesEspada(cat, it, G), B = dois ? dois.usar : G.comprar, E = tavBotaoEstado(cat, it);
     ctx.save();
     if (!E.pode && !E.feito) ctx.globalAlpha = 0.55;
     const bg = ctx.createLinearGradient(0, B.y, 0, B.y + B.h);
@@ -829,7 +856,7 @@ function tavPagina(cat, i, G) {
         uiTxt((E.feito ? '✔ ' : '') + tr(E.txt), B.x + B.w / 2, B.y + B.h / 2 + 1, fsb, '#FBEFC8', '#2a1a10', FONTE_TXT, 5);
     }
     ctx.restore();
-    // número da página
+    if (dois) histBotaoMadeira(dois.quadro, tavQuadro.includes(it.id) ? 'Mudar no quadro' : 'Pôr no quadro', true);
 }
 
 // número em destaque: fonte grossa, negrito e vermelho escuro
@@ -906,8 +933,68 @@ function tavDesenhaSub() {
     uiBotaoFechar(G.close.x, G.close.y, G.close.r);
 }
 
+// ---------- escolher o gancho: o quadro de perto, com as três espadas que estão nele ----------
+let tavEscolhe = null;              // { id, nome, voo: { de, para, t0 } } enquanto a tela está aberta
+const TAV_Q = { ar: 912 / 1094, espX: 0.5, espW: 0.76, esp: [0.175, 0.505, 0.83], bot: [0.335, 0.665, 0.94], botW: 0.4, botH: 0.105 };   // frações do quadro (espadaria-quadro.png)
+function tavEscolheGeom() {
+    const deitado = W > H, qw = deitado ? Math.min(W * 0.5, 560, H * 0.84 / TAV_Q.ar) : Math.min(W * 0.92, 460, H * 0.5 / TAV_Q.ar), qh = qw * TAV_Q.ar;
+    const vao = deitado ? Math.min(40, W * 0.03) : 0, lado = deitado ? Math.min(W - qw - vao * 3, 400) : Math.min(W * 0.86, 420);
+    const Q = deitado ? { x: (W + lado + vao - qw) / 2, y: (H - qh) / 2, w: qw, h: qh } : { x: (W - qw) / 2, y: H * 0.39, w: qw, h: qh };
+    const cx = deitado ? Q.x - vao - lado / 2 : W / 2, y0 = deitado ? H / 2 - Math.min(H * 0.38, 190) : H * 0.12, alt = deitado ? Math.min(H * 0.76, 380) : H * 0.26;
+    const bw = Math.min(lado * 0.62, 220), bh = Math.min(54, H * 0.12), eh = Math.min(alt * 0.36, lado * 0.8 * 0.32);
+    return {
+        Q: Q, cx: cx, lado: lado,
+        titulo: y0 + alt * 0.06, espada: { x: cx, y: y0 + alt * (deitado ? 0.38 : 0.5), w: eh / 0.32 }, nome: y0 + alt * (deitado ? 0.64 : 0.86),
+        pronto: { x: cx - bw / 2, y: deitado ? y0 + alt - bh : Math.min(Q.y + Q.h + H * 0.025, H - bh - 10), w: bw, h: bh },
+        ganchos: TAV_Q.esp.map((f, k) => ({ x: Q.x + Q.w * TAV_Q.espX, y: Q.y + Q.h * f, w: Q.w * TAV_Q.espW,
+            bot: { x: Q.x + Q.w * (0.5 - TAV_Q.botW / 2), y: Q.y + Q.h * (TAV_Q.bot[k] - TAV_Q.botH / 2), w: Q.w * TAV_Q.botW, h: Q.h * TAV_Q.botH } }))
+    };
+}
+function tavEscolheEspada(id, x, y, w) {
+    const im = tavImgs['espada-' + id + '.png']; if (!tavOk(im)) return;
+    const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+}
+function tavTxtCabe(txt, x, y, ts, larg, cor) {
+    ctx.font = ts + 'px ' + FONTE_TXT; const tw = ctx.measureText(txt).width;
+    uiTxt(txt, x, y, tw > larg ? ts * larg / tw : ts, cor, '#2a1a10', FONTE_TXT, 5);
+}
+function tavDesenhaEscolhe() {
+    const E = tavEscolhe, G = tavEscolheGeom(), q = tavImgs['espadaria-quadro.png'];
+    ctx.fillStyle = 'rgba(16,8,3,0.93)'; ctx.fillRect(0, 0, W, H);
+    tavTxtCabe('Escolha o gancho', G.cx, G.titulo, Math.min(34, G.lado * 0.1), G.lado, '#F2C14E');
+    ctx.save(); if (tavQuadro.includes(E.id)) ctx.globalAlpha = 0.3;              // já está no quadro: em cima fica só a lembrança dela
+    tavEscolheEspada(E.id, G.espada.x, G.espada.y, G.espada.w); ctx.restore();
+    tavTxtCabe(E.nome, G.cx, G.nome, Math.min(24, G.lado * 0.07), G.lado, '#F6EBC8');
+    if (tavOk(q)) ctx.drawImage(q, G.Q.x, G.Q.y, G.Q.w, G.Q.h);
+    const v = E.voo, u = v ? Math.min(1, (performance.now() - v.t0) / 320) : 1, e = u * (2 - u);
+    G.ganchos.forEach((g, k) => {
+        const id = tavQuadro[k], dela = id === E.id;
+        if (dela) {                                                                  // luz atrás da espada escolhida
+            const lz = ctx.createRadialGradient(0, 0, 0, 0, 0, g.w * 0.5); lz.addColorStop(0, 'rgba(255,205,110,0.6)'); lz.addColorStop(1, 'rgba(255,205,110,0)');
+            ctx.save(); ctx.translate(g.x, g.y); ctx.scale(1, 0.3); ctx.fillStyle = lz; ctx.beginPath(); ctx.arc(0, 0, g.w * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        if (id && !(dela && u < 1)) tavEscolheEspada(id, g.x, g.y, g.w);
+    });
+    const pontas = tavImgs['espadaria-ganchos.png'];                                 // a ponta dos ganchos segura a espada pela frente
+    if (tavOk(pontas)) ctx.drawImage(pontas, G.Q.x, G.Q.y, G.Q.w, G.Q.h);
+    G.ganchos.forEach((g, k) => histBotaoMadeira(g.bot, !tavQuadro[k] ? 'Colocar' : tavQuadro[k] === E.id ? 'Tirar' : 'Trocar', true));
+    if (u < 1 && tavQuadro.includes(E.id)) {                                         // voando até o gancho
+        const a = v.de < 0 ? G.espada : G.ganchos[v.de], b = G.ganchos[tavQuadro.indexOf(E.id)];
+        tavEscolheEspada(E.id, a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.w + (b.w - a.w) * e);
+    }
+    histBotaoMadeira(G.pronto, 'Pronto', true);
+}
+function tavEscolheTap(x, y) {
+    const E = tavEscolhe, G = tavEscolheGeom(), Q = G.Q;
+    if (inRect(x, y, G.pronto)) { tavEscolhe = null; sfx('toque'); return; }
+    if (!inRect(x, y, Q)) return;
+    const f = (y - Q.y) / Q.h, k = f < 0.4 ? 0 : f < 0.73 ? 1 : 2;                    // a faixa inteira do gancho vale: espada e botão
+    E.voo = { de: tavQuadro.indexOf(E.id), t0: performance.now() };
+    tavQuadroPoe(E.id, k); sfx('toque');
+}
+
 function tavVirar(dir) {
-    if (tavVira || !tavSub) return;
+    if (tavVira || !tavSub || tavEscolhe) return;
     const para = tavPag + dir;
     if (para < 0 || para >= TAV_CATALOGO[tavSub].itens.length) return;
     tavVira = { de: tavPag, para: para, t: 0 };
@@ -948,12 +1035,15 @@ function tavAvisa(txt, cor) { tavAviso = { txt: txt, t: 0, cor: cor }; }
 // ---------- toques ----------
 function tavTap(x, y) {
     tavCamera(tavSala);
+    if (tavEscolhe) { tavEscolheTap(x, y); return; }
     if (tavSub) {
         const G = tavLivroGeom(), B = G.B;
         if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { tavSub = null; sfx('toque'); return; }
         if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { tavVirar(-1); return; }
         if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { tavVirar(1); return; }
-        if (!tavVira && inRect(x, y, G.comprar)) { tavCompra(tavSub, TAV_CATALOGO[tavSub].itens[tavPag]); return; }
+        const it = TAV_CATALOGO[tavSub].itens[tavPag], dois = tavBotoesEspada(tavSub, it, G);
+        if (!tavVira && dois && inRect(x, y, dois.quadro)) { tavEscolhe = { id: it.id, nome: it.nome, voo: null }; sfx('toque'); return; }
+        if (!tavVira && inRect(x, y, dois ? dois.usar : G.comprar)) { tavCompra(tavSub, it); return; }
         if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { tavSub = null; sfx('toque'); }
         return;
     }

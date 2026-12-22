@@ -43,7 +43,7 @@ const ILHAS_CAP1 = [
 const ILHAS_CAP2 = [
     { chefe: 'medusa',    nome: 'Medusa',    barris: 50, dific: 500 },
     { chefe: 'minotauro', nome: 'Minotauro', barris: 55, dific: 530 },
-    { chefe: 'ciclope',   nome: 'Ciclope',   prov: 'tartaruga', barris: 55, dific: 560 },
+    { chefe: 'ciclope',   nome: 'Ciclope',   barris: 55, dific: 560 },
     { chefe: 'hidra',     nome: 'Hidra',     prov: 'tubarao',   barris: 60, dific: 590 },
     { chefe: 'cerbero',   nome: 'Cérbero',   prov: 'fantasma',  barris: 60, dific: 620 },
     { chefe: 'zeus',      nome: 'Zeus',      prov: 'enguia',    barris: 65, dific: 650 },
