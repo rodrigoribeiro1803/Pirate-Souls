@@ -97,13 +97,17 @@ function rollBossAt(from) {
   return from + BOSS_MIN + Math.floor(Math.random() * (BOSS_MAX - BOSS_MIN + 1));
 }
 
-const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa'];
+const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa', 'medusa', 'minotauro'];
+// chefes do Capítulo 2 em diante: cada um se registra no próprio arquivo (ex.: medusa.js) com
+// nome, aviso, vencido, tema, som, hp, terra (luta a pé: terra.js), carrega, reset, init, geom, tick, fight, desenha, fx, fundoOk e fundo
+// opcionais: alvo(sym) e acerto(t) = símbolo no próprio chefe; imune(b) = quando os acertos não tiram vida dele (minotauro.js)
+const CHEFES_NOVOS = {};
 let chefesFaltam = [], ultimoChefe = null;   // chefes que ainda não apareceram nesta partida
 
 // chefes que podem ser sorteados no Mar Sem Fim (modo infinito): só os já vencidos no modo história (ilhas.js)
 function chefesSorteaveis() {
   const v = typeof chefesDoInfinito === 'function' ? chefesDoInfinito() : CHEFES_TODOS.slice();
-  return v.length ? v : CHEFES_TODOS.slice();   // (lista vazia só acontece no teste com ?boss)
+  return v.length ? v : CHEFES_TODOS.filter(k => !CHEFES_NOVOS[k]);   // (lista vazia só acontece no teste com ?boss)
 }
 function chefeNaPartida() {   // vai ter chefe nesta partida?
   if (/[?&]boss/.test(location.search)) return true;
@@ -119,6 +123,10 @@ function resetBoss() {
   if (typeof enguiaReset === 'function') enguiaReset();
   if (typeof musicoReset === 'function') musicoReset();
   if (typeof bruxaReset === 'function') bruxaReset();
+  for (const k in CHEFES_NOVOS) CHEFES_NOVOS[k].reset();
+  terraReset();   // (terra.js)
+  const novo = typeof modoJogo !== 'undefined' && (modoJogo === 'historia' ? (ILHAS[ilhaAtual] ? [ilhaChefeLuta(ilhaAtual)] : []) : chefesFaltam);   // artes dos chefes novos: só baixam quando podem aparecer
+  if (novo) for (const k of novo) if (CHEFES_NOVOS[k]) { CHEFES_NOVOS[k].carrega(); if (CHEFES_NOVOS[k].terra) terraCarrega(); }
   boss = null; bossPending = false; potions = []; splashes = [];
   blurT = 0; blurMix = 0; potionFlash = 0; curses = []; curseFlash = 0;
   nextBossAt = /[?&]boss/.test(location.search) ? 1                    // ?boss no endereço = chefe logo (teste)
@@ -137,7 +145,7 @@ function chefeNomeTela(padrao) {
 }
 function pickBossKind() {
   const m = /[?&]boss=(\w+)/.exec(location.search);
-  if (m && ['fantasma', 'sereia', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa'].includes(m[1])) return m[1];
+  if (m && CHEFES_TODOS.includes(m[1])) return m[1];
   if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return ilhaChefeLuta(ilhaAtual);   // ilha: sempre o chefe dela (ilhas.js; no Cap. 2, o provisório)
   // Mar Sem Fim: na mesma partida nenhum chefe repete até todos aparecerem (depois começa outra rodada)
   const lista = chefesSorteaveis();
@@ -152,8 +160,8 @@ function pickBossKind() {
   return k;
 }
 function startBoss() {
-  const kind = pickBossKind();
-  const hp = kind === 'fantasma' ? GHOST_HP : kind === 'caranguejo' ? CARANG_HP : kind === 'tubarao' ? TUBARAO_HP : kind === 'kraken' ? KRAKEN_HP_FASE : kind === 'baleia' ? BALEIA_HP : kind === 'tartaruga' ? TARTARUGA_HP : kind === 'enguia' ? ENGUIA_HP : kind === 'musico' ? MUSICO_HP : kind === 'bruxa' ? BRUXA_HP : SEREIA_HP;
+  const kind = pickBossKind(), novo = CHEFES_NOVOS[kind];
+  const hp = novo ? novo.hp : kind === 'fantasma' ? GHOST_HP : kind === 'caranguejo' ? CARANG_HP : kind === 'tubarao' ? TUBARAO_HP : kind === 'kraken' ? KRAKEN_HP_FASE : kind === 'baleia' ? BALEIA_HP : kind === 'tartaruga' ? TARTARUGA_HP : kind === 'enguia' ? ENGUIA_HP : kind === 'musico' ? MUSICO_HP : kind === 'bruxa' ? BRUXA_HP : SEREIA_HP;
   boss = {
     kind: kind, phase: 'entry', t: 0,
     hp: hp, max: hp, shownHp: 0, trail: 0,
@@ -171,7 +179,8 @@ function startBoss() {
   if (kind === 'enguia') enguiaInit(boss);   // (enguia.js)
   if (kind === 'musico') musicoInit(boss);   // (musico.js)
   if (kind === 'bruxa') bruxaInit(boss);   // (bruxa.js)
-  if (kind === 'sereia') sfx('sereiaEntra'); else if (kind === 'caranguejo') sfx('caranguejoEntra'); else if (kind === 'tubarao') sfx('tubaraoEntra'); else if (kind === 'kraken') sfx('krakenEntra'); else if (kind === 'baleia') sfx('baleiaEntra'); else if (kind === 'tartaruga') sfx('tartarugaEntra'); else if (kind === 'enguia') sfx('enguiaEntra'); else if (kind === 'musico') sfx('musicoEntra'); else if (kind === 'bruxa') sfx('bruxaEntra'); else sfx('fantasmaEntra');   // (a risada só toca se o arquivo existir)
+  if (novo) { novo.init(boss); sfx(novo.som); }
+  else if (kind === 'sereia') sfx('sereiaEntra'); else if (kind === 'caranguejo') sfx('caranguejoEntra'); else if (kind === 'tubarao') sfx('tubaraoEntra'); else if (kind === 'kraken') sfx('krakenEntra'); else if (kind === 'baleia') sfx('baleiaEntra'); else if (kind === 'tartaruga') sfx('tartarugaEntra'); else if (kind === 'enguia') sfx('enguiaEntra'); else if (kind === 'musico') sfx('musicoEntra'); else if (kind === 'bruxa') sfx('bruxaEntra'); else sfx('fantasmaEntra');   // (a risada só toca se o arquivo existir)
 }
 
 // posição do Capitão Fantasma na tela
@@ -181,7 +190,7 @@ function ghostGeom() {
   const bob = Math.sin(boss.t * 1.8) * 8;
   return { s: s, x: W / 2 + sway, y: 118 + 435 * s + bob, bottom: 118 + 690 * s };
 }
-function bossGeom() { return boss.kind === 'fantasma' ? ghostGeom() : boss.kind === 'caranguejo' ? carangGeom() : boss.kind === 'tubarao' ? tubGeom() : boss.kind === 'kraken' ? krakenGeom() : boss.kind === 'baleia' ? baleiaGeom() : boss.kind === 'tartaruga' ? tartarugaGeom() : boss.kind === 'enguia' ? enguiaGeom() : boss.kind === 'musico' ? musicoGeom() : boss.kind === 'bruxa' ? bruxaGeom() : sereiaGeom(); }
+function bossGeom() { return CHEFES_NOVOS[boss.kind] ? CHEFES_NOVOS[boss.kind].geom() : boss.kind === 'fantasma' ? ghostGeom() : boss.kind === 'caranguejo' ? carangGeom() : boss.kind === 'tubarao' ? tubGeom() : boss.kind === 'kraken' ? krakenGeom() : boss.kind === 'baleia' ? baleiaGeom() : boss.kind === 'tartaruga' ? tartarugaGeom() : boss.kind === 'enguia' ? enguiaGeom() : boss.kind === 'musico' ? musicoGeom() : boss.kind === 'bruxa' ? bruxaGeom() : sereiaGeom(); }
 
 // posição do Tubarão no alto da tela (nadando de um lado para o outro)
 function tubGeom() {
@@ -222,6 +231,8 @@ function bossUpdate(dt) {
   if (typeof enguiaTick === 'function') enguiaTick(dt);
   if (typeof musicoTick === 'function') musicoTick(dt);
   if (typeof bruxaTick === 'function') bruxaTick(dt);
+  for (const k in CHEFES_NOVOS) CHEFES_NOVOS[k].tick(dt);
+  terraTick(dt);   // desembarque (terra.js)
   splashes.forEach(s => s.t += dt);
   splashes = splashes.filter(s => s.t < 0.9);
   for (const p of potions) {
@@ -261,6 +272,7 @@ function bossUpdate(dt) {
     b.shownHp += (b.hp - b.shownHp) * Math.min(1, dt * 10);
     b.trail += (b.hp - b.trail) * Math.min(1, dt * 2);
 
+    if (CHEFES_NOVOS[b.kind]) { CHEFES_NOVOS[b.kind].fight(b, dt); return true; }
     if (b.kind === 'caranguejo') { carangFight(b, dt); return true; }
     if (b.kind === 'tubarao') { tubFight(b, dt); return true; }
     if (b.kind === 'kraken') { krakenFight(b, dt); return true; }
@@ -514,6 +526,8 @@ function bossDamage(n) {
     sfx('erro');
     return;
   }
+  const novo = CHEFES_NOVOS[b.kind];
+  if (novo && novo.imune && novo.imune(b)) return;
   if (b.kind === 'enguia' && !b.acesa) { enguiaImune(b); return; }   // apagada: imune (enguia.js)
   b.hp = Math.max(0, b.hp - n);
   if (b.kind === 'kraken' && b.hp <= 0 && b.vidas > 1) { b.hurt = 0.25; sfx('chefeDano'); impacto(0.35, 90); krakenPerdeTentaculo(b); return; }   // Kraken: perde um tentáculo e continua
@@ -544,11 +558,11 @@ function bossDie() {
   enemies = [];
   // prêmio: chuva de moedas direto para o baú
   const premio = bossPremio();
-  score += BOSS_POINTS; gold += premio; wallet += premio; save('pirateGold', wallet);
+  score += BOSS_POINTS; ganhaOuro(premio);
   for (let i = 0; i < premio; i++) {
     coins.push({ sx: g.x + (Math.random() - 0.5) * 120, sy: g.y + (Math.random() - 0.5) * 80, t: -0.3 - i * 0.08 });
   }
-  floaters.push({ x: g.x, y: g.y - 70, t: 0, text: '+' + premio, col: '#E0B341' });
+  floaters.push({ x: g.x, y: g.y - 70, t: 0, text: '+' + premio * MOEDA_VALE, col: '#E0B341' });
   shake = 0.2;
   capReact('comemorando', 2.4);   // capitão comemora a vitória
 }
@@ -897,14 +911,15 @@ function drawCaranguejo() {
 // fundo do chefe por cima do fundo normal
 function drawBossBackground() {
   if (!boss) return;
+  const nv = CHEFES_NOVOS[boss.kind];
   const gh = boss.kind === 'fantasma', cr = boss.kind === 'caranguejo', tb = boss.kind === 'tubarao', kr = boss.kind === 'kraken', bl = boss.kind === 'baleia';
   const tt = boss.kind === 'tartaruga', eg = boss.kind === 'enguia', ms = boss.kind === 'musico', bx = boss.kind === 'bruxa';
-  const pronto = bx ? bruxaBackgroundReady() : ms ? musicoBackgroundReady() : eg ? enguiaBackgroundReady() : tt ? (typeof tartarugaBackgroundReady === 'function' && tartarugaBackgroundReady()) : bl ? (typeof baleiaBackgroundReady === 'function' && baleiaBackgroundReady()) : kr ? (typeof krakenBackgroundReady === 'function' && krakenBackgroundReady()) : cr ? (typeof caranguejoBackgroundReady === 'function' && caranguejoBackgroundReady())
+  const pronto = nv ? nv.fundoOk() : bx ? bruxaBackgroundReady() : ms ? musicoBackgroundReady() : eg ? enguiaBackgroundReady() : tt ? (typeof tartarugaBackgroundReady === 'function' && tartarugaBackgroundReady()) : bl ? (typeof baleiaBackgroundReady === 'function' && baleiaBackgroundReady()) : kr ? (typeof krakenBackgroundReady === 'function' && krakenBackgroundReady()) : cr ? (typeof caranguejoBackgroundReady === 'function' && caranguejoBackgroundReady())
     : tb ? (typeof tubaraoBackgroundReady === 'function' && tubaraoBackgroundReady())
     : gh ? fantasmaBackgroundReady() : sereiaBackgroundReady();
   if (!pronto) return;
   const b = boss;
-  const desenha = (e) => bx ? drawBruxaBackground(ctx, W, H, b.t, e) : ms ? drawMusicoBackground(ctx, W, H, b.t, e) : eg ? drawEnguiaBackground(ctx, W, H, b.t, e) : tt ? drawTartarugaBackground(ctx, W, H, b.t, e) : bl ? drawBaleiaBackground(ctx, W, H, b.t, e) : kr ? drawKrakenBackground(ctx, W, H, b.t, e) : cr ? drawCaranguejoBackground(ctx, W, H, b.t, e) : tb ? drawTubaraoBackground(ctx, W, H, b.t, e, b.vermelho) : gh ? drawFantasmaBackground(ctx, W, H, b.t, e) : drawSereiaBackground(ctx, W, H, b.t, e);
+  const desenha = (e) => nv ? nv.fundo(b.t, e) : bx ? drawBruxaBackground(ctx, W, H, b.t, e) : ms ? drawMusicoBackground(ctx, W, H, b.t, e) : eg ? drawEnguiaBackground(ctx, W, H, b.t, e) : tt ? drawTartarugaBackground(ctx, W, H, b.t, e) : bl ? drawBaleiaBackground(ctx, W, H, b.t, e) : kr ? drawKrakenBackground(ctx, W, H, b.t, e) : cr ? drawCaranguejoBackground(ctx, W, H, b.t, e) : tb ? drawTubaraoBackground(ctx, W, H, b.t, e, b.vermelho) : gh ? drawFantasmaBackground(ctx, W, H, b.t, e) : drawSereiaBackground(ctx, W, H, b.t, e);
   if (b.phase === 'out') {
     ctx.globalAlpha = Math.max(0, 1 - b.outT / 1.0);
     desenha(1);
@@ -948,6 +963,7 @@ function drawFantasma() {
 function drawSereia() {
   const b = boss;
   if (!b) return;
+  if (CHEFES_NOVOS[b.kind]) { CHEFES_NOVOS[b.kind].desenha(); return; }
   if (b.kind === 'fantasma') { drawFantasma(); return; }
   if (b.kind === 'caranguejo') { drawCaranguejo(); return; }
   if (b.kind === 'tubarao') { drawTubarao(); return; }
@@ -1003,6 +1019,7 @@ function drawBossFX() {
   drawEnguiaFX();   // raios e ligações das faíscas (enguia.js)
   drawMusicoFX();   // faixa da melodia (musico.js)
   drawBruxaFX();   // boneco vodu e alfinetes (bruxa.js)
+  for (const k in CHEFES_NOVOS) CHEFES_NOVOS[k].fx();
   for (const cu of curses) {          // onda verde varrendo a tela
     const u = cu.t / 1.0;
     ctx.save();
@@ -1076,6 +1093,7 @@ const LETREIROS = {
   vodu:   { fill: '#24382a', fill2: '#16251a', edge: '#08100a', line: '#9CFF8A', title: '#D8FFC8', sub: '#9CFF8A', tail: '#132018' },
   musica: { fill: '#3a2850', fill2: '#25183a', edge: '#0e0818', line: '#C9A0F0', title: '#F0DFFF', sub: '#B8A0E8', tail: '#1e1430' },
   abismo: { fill: '#3a3458', fill2: '#241f3a', edge: '#0d0a18', line: '#7CF0C8', title: '#C9FFF0', sub: '#9FB8FF', tail: '#1c1830' },
+  pedra:  { fill: '#D9D6CA', fill2: '#B3AFA2', edge: '#1c1a18', line: '#7a5a2a', title: '#4a2a5a', sub: '#3f4a2a', tail: '#8f8b80' },
   tesouro:{ fill: '#F6D77A', fill2: '#D9A33A', edge: '#2a1a10', line: '#8a5a14', title: '#8a1c14', sub: '#5a3a1a', tail: '#B8841E' },
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
@@ -1146,7 +1164,9 @@ function drawBossLetreiros() {
   const b = boss;
   if (!b) return;
   if (b.phase === 'entry' || b.t < 3.4) {
-    if (b.kind === 'fantasma') letreiro(chefeNomeTela('Capitão Fantasma'), 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
+    const nv = CHEFES_NOVOS[b.kind];
+    if (nv) letreiro(chefeNomeTela(nv.nome), nv.aviso, (b.t - 0.9) / 2.5, nv.tema);
+    else if (b.kind === 'fantasma') letreiro(chefeNomeTela('Capitão Fantasma'), 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
     else if (b.kind === 'caranguejo') letreiro(chefeNomeTela('Caranguejo Guardião'), 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
     else if (b.kind === 'tubarao') letreiro(chefeNomeTela('Tubarão Acorrentado'), 'Cuidado com o bote!', (b.t - 0.9) / 2.5, 'sangue');
     else if (b.kind === 'kraken') letreiro(chefeNomeTela('Kraken'), 'Não deixe as luzes se apagarem!', (b.t - 0.9) / 2.5, 'abismo');
@@ -1157,7 +1177,7 @@ function drawBossLetreiros() {
     else if (b.kind === 'baleia') letreiro(chefeNomeTela('Baleia Branca'), 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');
     else letreiro(chefeNomeTela('Sereia Traiçoeira'), 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
   }
-  if (b.phase === 'dying') letreiro(chefeNomeTela(null) ? 'Lenda vencida!' : b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  if (b.phase === 'dying') letreiro(chefeNomeTela(null) ? 'Lenda vencida!' : CHEFES_NOVOS[b.kind] ? CHEFES_NOVOS[b.kind].vencido : b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
   if (b.phase === 'flee') letreiro('Ele fugiu!', 'e levou o resto do tesouro', (b.fleeT - 0.1) / 2.3, 'fim');
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
@@ -1209,7 +1229,7 @@ function drawBossUI() {
   ctx.restore();
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
-  bossText(chefeNomeTela(null) || (b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico Fantasma' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
+  bossText(chefeNomeTela(null) || (CHEFES_NOVOS[b.kind] ? CHEFES_NOVOS[b.kind].nome : b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico Fantasma' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
   if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + 42, alpha);
   ctx.restore();
   if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + 44, alpha);

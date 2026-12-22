@@ -17,7 +17,7 @@ const CARGA = { total: 0, prontas: 0, contando: true, t0: performance.now(), fim
 // Antes do chefe entrar, o aviso "Algo se aproxima..." espera as imagens dele (cargaChefePronto).
 const CARGA_JUNTAS = 4;    // downloads ao mesmo tempo na fila de fundo
 const CARGA_ESPERA_CHEFE = 20;   // segundos no máximo esperando as imagens do chefe
-const CARGA_CHEFES = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 'enguia', 'musico', 'baleia', 'bruxa', 'kraken'];   // ordem das ilhas
+const CARGA_CHEFES = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 'enguia', 'musico', 'baleia', 'bruxa', 'kraken', 'medusa', 'minotauro'];   // ordem das ilhas
 const CARGA_PETS = ['arara', 'cachorro', 'coruja', 'gaivota', 'gato', 'macaco', 'papagaio', 'rato', 'tucano'];
 const CARGA_FILA = [];     // imagens esperando: { im, url, pri }
 let CARGA_BAIXANDO = 0;
@@ -28,6 +28,7 @@ function cargaPrioridade(url) {
     const m = /assets\/images\/(.+)$/.exec(url); if (!m) return -1;
     const p = m[1];
     if (p.startsWith('ilhas/') && !p.startsWith('ilhas/chegada-')) return 0;   // mapa das ilhas (logo depois do menu)
+    if (p.includes('/capitao-golpe-')) return 5;   // golpe com a lâmina (terra.js só pede na ilha com chefe de terra)
     if (p.startsWith('modos/')) return 1;
     if (p === 'interface/pergaminho.png') return 2;   // ajustes/pausa: não precisa para o menu aparecer
     let r = /^chefes\/(\w+)\//.exec(p) || /^fundos\/fundo-(\w+?)-/.exec(p);
@@ -105,7 +106,7 @@ function cargaPrioriza(chefes) {
 // o chefe pode entrar? (imagens dele já chegaram, ou já esperou demais)
 // Enquanto devolve false, o aviso "Algo se aproxima..." / "Confronto principal!" continua na tela.
 let cargaEsperaChefe = -1;
-const cargaDoChefe = (url, lista) => { const r = /chefes\/(\w+)\//.exec(url) || /fundos\/fundo-(\w+?)-/.exec(url); return !!r && lista.includes(r[1]); };
+const cargaDoChefe = (url, lista) => { const r = /chefes\/(\w+)\//.exec(url) || /fundos\/fundo-(\w+?)-/.exec(url); return url.includes('/capitao-golpe-') || !!r && lista.includes(r[1]); };
 function cargaChefePronto() {
     const lista = typeof modoJogo !== 'undefined' && modoJogo === 'historia' && typeof ILHAS !== 'undefined' && ILHAS[ilhaAtual] ? [ilhaChefeLuta(ilhaAtual)] : CARGA_CHEFES;
     const naFila = CARGA_FILA.some(it => cargaDoChefe(it.url, lista));

@@ -353,6 +353,45 @@ const Som = (() => {
             ruido(c, o, t, { tipo: 'bandpass', f: [1800, 600], dur: 0.18, vol: 0.3, q: 0.8 });
             tom(c, o, t, { type: 'sine', f: [300, 120], dur: 0.12, vol: 0.2 });
         },
+        // Medusa e golpes em terra (provisórios: esperando os do ElevenLabs)
+        lamina: (c, o, t) => {                   // golpe de lâmina: vento cortando + brilho de metal
+            ruido(c, o, t, { tipo: 'bandpass', f: [900, 4200], dur: 0.16, vol: 0.22, q: 0.9 });
+            tom(c, o, t + 0.05, { type: 'triangle', f: [3100, 2700], dur: 0.16, vol: 0.05 });
+        },
+        medusaEntra: (c, o, t) => {              // chocalho de serpentes + nota grave
+            for (let i = 0; i < 7; i++) ruido(c, o, t + i * 0.13, { tipo: 'highpass', f: [4200], dur: 0.09, vol: 0.12 });
+            tom(c, o, t + 0.2, { type: 'sawtooth', f: [98, 82], dur: 1.3, vol: 0.18, lp: 500, vib: [5, 3] });
+        },
+        medusaAviso: (c, o, t) => {              // sibilo crescendo (1,1 s até os olhos abrirem)
+            ruido(c, o, t, { tipo: 'highpass', f: [2500, 6000], dur: 1.0, vol: 0.16 });
+            tom(c, o, t, { type: 'sine', f: [220, 520], dur: 1.0, vol: 0.08 });
+        },
+        medusaOlhar: (c, o, t) => {              // olhos abertos: pancada grave + pedra se formando
+            tom(c, o, t, { type: 'sine', f: [160, 50], dur: 0.5, vol: 0.35 });
+            ruido(c, o, t + 0.05, { tipo: 'bandpass', f: [500, 1400], dur: 0.4, vol: 0.22, q: 1.2 });
+        },
+        pedraQuebra: (c, o, t) => {              // casca de pedra partindo
+            ruido(c, o, t, { tipo: 'lowpass', f: [2600, 400], dur: 0.22, vol: 0.34 });
+            tom(c, o, t, { type: 'square', f: [190, 70], dur: 0.1, vol: 0.12, lp: 900 });
+        },
+        // Minotauro (reserva: os do ElevenLabs estão em assets/audio/sfx)
+        minotauroEntra: (c, o, t) => {           // urro grave
+            tom(c, o, t, { type: 'sawtooth', f: [70, 130, 60], dur: 1.2, vol: 0.3, lp: 700, vib: [9, 6] });
+            ruido(c, o, t, { tipo: 'lowpass', f: [900, 300], dur: 1.1, vol: 0.2 });
+        },
+        minotauroAviso: (c, o, t) => {           // casco raspando 2 vezes + bufada
+            [0, 0.38].forEach(d => ruido(c, o, t + d, { tipo: 'bandpass', f: [500, 1500], dur: 0.24, vol: 0.24, q: 0.8 }));
+            ruido(c, o, t + 0.72, { tipo: 'highpass', f: [1800, 900], dur: 0.25, vol: 0.14 });
+        },
+        minotauroCorre: (c, o, t) => { for (let i = 0; i < 7; i++) tom(c, o, t + i * 0.27, { type: 'sine', f: [105, 48], dur: 0.13, vol: 0.26 }); },   // galope
+        minotauroBate: (c, o, t) => {            // chifres na parede de pedra
+            tom(c, o, t, { type: 'sine', f: [120, 38], dur: 0.45, vol: 0.45 });
+            ruido(c, o, t, { tipo: 'lowpass', f: [2200, 250], dur: 0.6, vol: 0.34 });
+        },
+        contraAtaque: (c, o, t) => {             // metal rebatendo
+            [1480, 2210, 3120].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.98], dur: 0.4 - i * 0.09, vol: 0.12 }));
+            ruido(c, o, t, { tipo: 'highpass', f: [4000], dur: 0.06, vol: 0.2 });
+        },
         // Tartaruga Anciã
         tartarugaEntra: (c, o, t) => {           // tambores de ilha + ondas
             [0, 0.22, 0.44, 0.58, 0.72].forEach((d, i) => tom(c, o, t + d, { type: 'sine', f: [i % 2 ? 140 : 95, 55], dur: 0.25, vol: 0.45 }));
@@ -401,11 +440,6 @@ const Som = (() => {
             ruido(c, o, t, { tipo: 'highpass', f: [3000], dur: 0.06, vol: 0.2 });
         },
         // conquistas e livro dos chefes
-        conquistas: (c, o, t) => {               // abriu a tela de conquistas: "plin-plin-plin" subindo + brilho de prato
-            [72, 76, 79, 84].forEach((n, i) => xilofone(c, o, t + i * 0.07, n, 0.26, 0.4));
-            tom(c, o, t + 0.28, { type: 'sine', f: [nota(96)], dur: 0.5, vol: 0.08 });
-            prato(c, o, t + 0.26, 0.6, 0.09);
-        },
         livroAbre: (c, o, t) => {                // livro velho abrindo: "tum" da capa de couro + folhas + nota misteriosa
             tom(c, o, t, { type: 'sine', f: [140, 70], dur: 0.18, vol: 0.45, a: 0.003 });
             ruido(c, o, t, { tipo: 'lowpass', f: [700, 200], dur: 0.12, vol: 0.3 });
@@ -457,13 +491,22 @@ const Som = (() => {
             }
         })();
     }
+    const vozes = {};                    // último toque de cada efeito gravado (para o calar)
     function tocarAmostra(nome, c, t, vol, destino) {
         const b = amostras[nome];
         if (!b || b === 'nao') return false;
         const s = c.createBufferSource(); s.buffer = b;
         const g = c.createGain(); g.gain.value = vol == null ? 1 : vol;
         s.connect(g); g.connect(destino || bus); s.start(t);
+        vozes[nome] = { s: s, g: g, c: c };
         return true;
+    }
+    // corta com suavidade um efeito que ainda está tocando (ex.: o galope do Minotauro quando ele para)
+    function calar(nome) {
+        const v = vozes[nome]; if (!v) return;
+        delete vozes[nome];
+        const t = v.c.currentTime;
+        try { v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.12); v.s.stop(t + 0.15); } catch (e) { }
     }
 
     // ---------- vibração ----------
@@ -711,5 +754,5 @@ const Som = (() => {
     function precarregar() { const c = criar(); if (c) Object.keys(S).forEach(n => carregarAmostra(n, c)); }
     function temAmostra(nome) { const b = amostras[nome]; return !!b && b !== 'nao'; }
 
-    return { ambiente, temAmostra, tocar, moeda, musica, volumeMusica, volume, destravar };
+    return { ambiente, temAmostra, tocar, calar, moeda, musica, volumeMusica, volume, destravar };
 })();

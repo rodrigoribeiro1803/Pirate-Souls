@@ -37,6 +37,7 @@ function armaReset() { armaT = 0; armaVoos = []; armaFx = []; }
 const armaCada = () => armaEquip === 'arpao' ? ARPAO_CADA : armaEquip === 'rede' ? REDE_CADA : armaEquip === 'bacamarte' ? BACA_CADA : POLV_CADA;
 // de onde saem os tiros e o barril (boca do canhão; se não tiver, o meio do convés)
 function armaOrigem() {
+    if (emTerra()) return terraMao();   // sem canhão em terra (terra.js)
     const c = typeof cannonRect === 'function' ? cannonRect() : null;
     return c ? { x: c.x + c.w * 0.85, y: c.y + c.h * 0.3 } : { x: W * 0.3, y: H - 160 };
 }

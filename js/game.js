@@ -105,11 +105,16 @@ let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 // atalho: index.html?treino abre a tela de Treino de símbolos
 if (new URLSearchParams(location.search).has('treino')) location.replace('treino.html');
 let wallet = load('pirateGold');
+// ECONOMIA (21-12, pedido dele: dobrar): 'gold' conta os acertos da partida e decide quando o Guardião e o chefe chegam;
+// cada um vale MOEDA_VALE moedas na carteira e na tela. Mudar só este número muda os ganhos sem mexer na dificuldade.
+const MOEDA_VALE = 2;
+const PREMIO_ESTRELA = 20;   // moedas por estrela NOVA numa ilha (ilhas.js)
+function ganhaOuro(n) { gold += n; wallet += n * MOEDA_VALE; save('pirateGold', wallet); }
 // teste com os amigos (15-12): abrir o jogo com ?moedas no endereço deixa 99999 moedas (salva no aparelho)
 if (/[?&]moedas\b/.test(location.search)) { wallet = 99999; save('pirateGold', wallet); }
 // FASE DE TESTE (15-12, pedido dele): todo mundo ganha 99999 moedas UMA vez (também quem tem o app instalado,
 // que abre sem o ?moedas). Tirar estas 2 linhas antes de lançar o jogo de verdade.
-const TESTE_MOEDAS = true;
+const TESTE_MOEDAS = false;   // desligado em 21-12 (pedido dele): moedas de teste só pelo link com ?moedas
 if (TESTE_MOEDAS && !load('pirateTesteMoedas')) { wallet = Math.max(wallet, 99999); save('pirateGold', wallet); save('pirateTesteMoedas', 1); }
 // 16-12: os capitães viraram roupas do Jasper. Decisão dele: quem tinha capitão perde a compra, sem devolver ouro.
 // Só apaga as compras antigas da loja (a roupa equipada volta sozinha para a de sempre, conves.js).
@@ -119,7 +124,7 @@ let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
 let cannonT = 0, balls = [];     // canhão: tempo do tiro e bolas no ar
 const CONVES_ESQ = 35;        // capitão (e o canhão junto) mais para a esquerda, para o mascote caber entre ele e o baú (px)
-const CAP_X = () => W / 2 - CONVES_ESQ;   // onde o capitão fica no convés
+const CAP_X = () => W / 2 - CONVES_ESQ * (1 - terraSuave()) - terraLado() * terraSuave();   // onde o capitão fica no convés
 let capShift = 0;               // deslocamento do capitão para perto do canhão (px)
 let capQueue = null;             // próxima pose do capitão (ex.: tapando os ouvidos)
 
@@ -147,6 +152,7 @@ function hit(sym) {
     if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => !e.doomed && (e.kind === 'coco' ? cocoMira(e, sym) : e.sym === sym));   // coco: 2 símbolos (tartaruga.js)
     const alvoSub = subAlvo(sym); if (alvoSub) targets.push(alvoSub);   // subchefe da ilha (subchefes.js)
+    const novo = boss && CHEFES_NOVOS[boss.kind], alvoChefe = novo && novo.alvo && novo.alvo(sym); if (alvoChefe) targets.push(alvoChefe);   // símbolo no próprio chefe (minotauro.js)
     if (targets.length === 0) return;
     targets.forEach(e => { if (e.kind === 'coco') e.pend[sym] = true; });
     jump = 0.25;
@@ -157,8 +163,10 @@ function hit(sym) {
 function popEnemy(t) {
     if (t.kind === 'moedaOuro') { catchGoldCoin(t); return; }   // acertou a moeda: Modo Ouro!
     if (t.kind === 'subchefe') { subAcerto(t); return; }   // acertou o subchefe (subchefes.js)
+    if (t.kind === 'alvoChefe') { if (boss && CHEFES_NOVOS[boss.kind] && CHEFES_NOVOS[boss.kind].acerto) CHEFES_NOVOS[boss.kind].acerto(t); return; }   // símbolo no próprio chefe (minotauro.js)
     if (!enemies.includes(t)) return;
     if (t.kind === 'coco' && cocoAcerto(t)) return;   // coco: o 1º acerto só racha (tartaruga.js)
+    if (t.kind === 'barrilmed' && medusaAcerto(t)) return;   // barril de pedra: o 1º acerto só quebra a casca (medusa.js)
     enemies = enemies.filter(e => e !== t);
         pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
         const pts = 1;                     // 1 ponto por barril
@@ -262,9 +270,7 @@ function popEnemy(t) {
         }
     }   // fim do else (barril)
 
-    gold += mult;
-    wallet += mult;
-    save('pirateGold', wallet);
+    ganhaOuro(mult);
     capReact('comemorando', 0.55);          // capitão comemora
     if (boss) bossDamage(1);                // tira vida do chefe
 }
@@ -308,7 +314,7 @@ function endStroke() {
     if (!drawing) return;
     drawing = false;
     const sym = recognizeSymbol(current);
-    if (sym) hit(sym); else if (current.length > 12) sfx('erro');
+    if (sym) { terraGuardaTraco(current); hit(sym); } else if (current.length > 12) sfx('erro');
     ghosts.push({ pts: current, a: 1 });
     current = [];
 }
@@ -500,7 +506,7 @@ function update(dt) {
     // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
     const speed = dificVelocidade();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
-    enemies.forEach(e => { if (!e.fugindo && !e.parada && !(e.preso > 0)) e.y += speed * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
+    enemies.forEach(e => { if (!e.fugindo && !e.parada && !(e.preso > 0)) e.y += speed * (e.pedra ? PEDRA_LENTA : 1) * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
@@ -647,13 +653,19 @@ for (let n = 1; n <= 4; n++) { const im = new Image(); im.src = 'assets/images/b
 const ESTOURO_FIM = [0.05, 0.2, 0.36, 0.52];   // quando cada quadro termina (s)
 const ESTOURO_TAM = [95, 150, 165, 175];       // tamanho de cada quadro (px); o 1º bate com o barril de 84 px
 const POP_DURA = ESTOURO_FIM[3];
+// marca o alvo como já acertado. Coco: só quando os 2 símbolos já foram desenhados. Barril de pedra: só no 2º golpe (medusa.js)
+function alvoMarca(t) {
+    if (t.kind === 'barrilmed') { t.mira++; t.doomed = t.mira >= (t.pedra ? 2 : 1); }
+    else t.doomed = t.kind === 'coco' ? t.syms.every(s => t.pend[s]) : true;
+}
 function cannonShoot(targets) {
+    if (emTerra()) { terraGolpe(targets); return; }   // desembarcado: golpe com a lâmina (terra.js)
     if (!cannonRect()) { targets.forEach(popEnemy); return; }   // sem a imagem do canhão: estoura na hora
     cannonT = CANNON_LIT + CANNON_FIRE;
     capReact('acendendo', CANNON_LIT + 0.05);
     capQueue = { at: CANNON_LIT, pose: 'tampando', secs: CANNON_FIRE + 0.1 };
     targets.forEach((t, i) => {
-        t.doomed = t.kind === 'coco' ? t.syms.every(s => t.pend[s]) : true; t.combo = targets.length;   // coco só fica 'marcado' quando os 2 símbolos já foram acertados; vários de uma vez valem mais
+        alvoMarca(t); t.combo = targets.length;   // vários de uma vez valem mais
         balls.push({ target: t, t: -(CANNON_LIT + i * 0.07), dur: BALL_TIME, done: false });
     });
 }
@@ -665,9 +677,9 @@ function ballPos(b, u) {
     return { x: q * q * m.x + 2 * q * u * cx + u * u * t.x, y: q * q * m.y + 2 * q * u * cy + u * u * t.y };
 }
 function drawBalls() {
-    if (!cannonMuzzle()) return;
     for (const b of balls) {
-        if (b.t < 0) continue;
+        if (b.corte !== undefined) { terraDesenhaCorte(b); continue; }
+        if (b.t < 0 || !cannonMuzzle()) continue;
         const u = Math.min(1, b.t / b.dur);
         const p = ballPos(b, u), pr = ballPos(b, Math.max(0, u - 0.12));
         ctx.strokeStyle = 'rgba(246,235,200,0.55)'; ctx.lineWidth = 5;
@@ -701,6 +713,7 @@ function capQuadroAtual() {
     if (capT > 0) {
         if (capPose === 'comemorando') return pega('comemorando', [1, 2, 2, 3]);
         if (capPose === 'dano') return pega('dano', [1, 2, 2, 3]);
+        if (capPose === 'golpe') return pega('comemorando', [1, 1, 2]);   // roupa que ainda não tem as poses da lâmina (terra.js)
         if (capPose === 'acendendo') return pega('canhao', [1, 2]);
         if (capPose === 'tampando') return pega('canhao', [3, 3, 3, 4]);
     }
@@ -714,7 +727,9 @@ function drawCaptainSprite(jy) {
         ctx.save();
         ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
         if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
-        ctx.drawImage(CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
+        const gu = capPose === 'golpe' && capT > 0 && !over ? 1 - capT / capDur : -1, golpe = gu >= 0 ? terraPoseGolpe(gu) : null;   // golpe com a lâmina (terra.js)
+        if (golpe) ctx.translate(terraAvanco(gu), 0);
+        ctx.drawImage(golpe || CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
         ctx.restore();
         return true;
     }
@@ -869,6 +884,7 @@ function chestPos() {
 
 // ponto onde as moedas caem (boca do baú)
 function chestTarget() {
+    if (emTerra()) return hudOuroPos();   // sem baú em terra: as moedas voam para o contador
     const cp = chestPos();
     return { x: cp.x, y: cp.base - CHEST_H * CHEST_MOUTH };
 }
@@ -908,13 +924,20 @@ function drawShip() {
     const top = H - DECK_H;
     const sx = shake > 0 ? Math.sin(clock * 70) * (shake / 0.35) * 7 : 0;
     ctx.save();
-    ctx.translate(sx, Math.sin(clock * 1.6) * 3);               // o barco sobe e desce nas ondas
+    const mar = 1 - terraSuave();                               // em terra nada balança
+    ctx.translate(sx, Math.sin(clock * 1.6) * 3 * mar);         // o barco sobe e desce nas ondas
     ctx.translate(W / 2, H);
-    ctx.rotate(Math.sin(clock * 1.2) * 0.012);                  // e balança de leve
+    ctx.rotate(Math.sin(clock * 1.2) * 0.012 * mar);                  // e balança de leve
     ctx.translate(-W / 2, -H);
 
     const jy = jump > 0 ? Math.sin((jump / 0.25) * Math.PI) * 14 : 0;
     const m = shipMetrics();
+
+    // em terra o navio (convés, bandeira, canhão e baú) desce e some; Jasper e o mascote ficam (terra.js)
+    const tq = terraSuave();
+    ctx.save();
+    ctx.globalAlpha = 1 - tq; ctx.translate(0, tq * 150);
+    if (tq < 1) {
 
     // 1) navio (fundo)
     if (m.deck) {
@@ -927,8 +950,14 @@ function drawShip() {
 
     // 2) baú e canhão (na frente da borda, em cima do convés)
     drawChest();
-    convesGaivota(m);   // mascote no chão, entre o capitão e o baú (conves.js)
+    if (!tq) convesGaivota(m);   // mascote no chão, entre o capitão e o baú (conves.js)
     drawCannon();
+    }
+    ctx.restore();
+    if (tq) {
+        terraSombra(CAP_X(), m.deckY + 3, 46, tq); terraSombra(mascoteX(), m.deckY + 3, 24, mascoteOk(mascoteAtual()) ? tq : 0);
+        convesGaivota(m);
+    }
 
     // 3) capitão (na frente de tudo, com os pés no convés)
     if (!drawCaptainSprite(jy)) drawCaptainShape(top, jy);   // desenho de reserva enquanto as imagens carregam
@@ -949,10 +978,11 @@ for (const c of MAR_CAMADAS) { c.im = new Image(); c.im.src = 'assets/images/bar
 function drawFoam() {
     const prontas = MAR_CAMADAS.every(c => ok(c.im));
     if (!prontas) return;
-    const tw = Math.max(W * 1.25, 420);                 // largura de cada pedaço na tela
+    const tw = Math.max(W * 1.25, 420), seca = terraSuave();   // largura de cada pedaço na tela; em terra as ondas descem e somem
+    if (seca >= 1) return;
     for (const c of MAR_CAMADAS) {
         const im = c.im, th = tw * im.naturalHeight / im.naturalWidth;
-        const y = H - MAR_ALTURA - c.sobe + Math.sin(clock * 1.3 + c.fase) * c.bal;
+        const y = H - MAR_ALTURA - c.sobe + seca * 90 + Math.sin(clock * 1.3 + c.fase) * c.bal;
         const per = tw * 2, off = (((clock * c.vel) % per) + per) % per;
         for (let k = -2; ; k++) {
             const x = off + k * tw - tw;
@@ -1081,7 +1111,7 @@ function focoIlha(k) { return () => { const r = mapaPos(k); return { x: r.x, y: 
 // toques no menu e nas telas de loja / configurações
 function menuTap(x, y) {
     if (state === 'menu') {
-        if (conqTocouBotao(x, y)) { trocaTela('conquistas', 'fade', null, { mudo: true }); sfx('conquistas'); return; }   // troféu (conquistas.js)
+        if (conqTocouBotao(x, y)) { trocaTela('conquistas', 'fade', null, { mudo: true }); sfx('toque'); return; }   // troféu (conquistas.js)
         const alvo = mapMenuHit(x, y);   // ilha tocada no mapa (menu-mapa.js)
         if (alvo === 'play') { trocaTela('modos', 'iris', null, { foco: focoIlha('play') }); sfx('toque'); }   // abre a escolha de modo (ilhas.js)
         else if (alvo === 'shop') {   // bolinha de desenho animado fechando na ilha da Taverna (transicao.js)
@@ -1422,14 +1452,19 @@ function desenhaCreditos(P) {
 
 // ---------- botões do fim de jogo ----------
 // cartão do fim: mais alto na vitória do modo história (cabe a frase da história)
-function fimCardAltura() { return modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 270 + FIM_ESTRELAS_H + fimCardHistExtra() : 190; }
+// celular deitado: não cabe tudo empilhado, então o cartão fica largo e os botões vão para os lados dele
+function fimDeitado() { return W > H && H < 560; }
+function fimCardLargura() { return fimDeitado() ? Math.min(W - 280, modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 520 : 320) : Math.min(W * 0.8, 320); }
+function fimCardAltura() { return fimDeitado() ? Math.min(H - 118, modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 316 : 190) : modoJogo === 'historia' && ilhaResultado === 'vitoria' ? 270 + FIM_ESTRELAS_H + fimCardHistExtra() : 190; }
 // altura do letreiro do fim: sobe quando o cartão + botões (com o nome embaixo) não cabem na tela
 function fimBaseY() {
+    if (fimDeitado()) return 46;
     const precisa = 62 + fimCardAltura() + 58 + 32 + 36;
     return Math.max(H * 0.16, Math.min(H * 0.34, H - 8 - precisa));
 }
 function fimBotoes() {
     const ch = fimCardAltura(), cy = fimBaseY() + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
+    if (fimDeitado()) { const d = fimCardLargura() / 2 + 70; return { menu: { x: W / 2 - d, y: cy, r: r }, denovo: { x: W / 2 + d, y: cy, r: r } }; }
     return { menu: { x: W / 2 - 70, y: y, r: r }, denovo: { x: W / 2 + 70, y: y, r: r } };
 }
 const iconesFim = { menu: new Image(), denovo: new Image() };
@@ -1505,6 +1540,7 @@ function render() {
         else if (e.kind === 'faisca') drawFaisca(e);
         else if (e.kind === 'nota') drawNota(e);
         else if (e.kind === 'vodu') drawVodu(e);
+        else if (e.kind === 'barrilmed') drawBarrilMed(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
     drawGoldCoin();   // moeda do Modo Ouro caindo
@@ -1609,8 +1645,8 @@ function render() {
     const HO = hudOuroPos();
     drawCoin(HO.x, HO.y, 12 + coinBump * 30);
     ctx.font = '24px ' + FONTE_NUM;
-    const gw = ctx.measureText(String(shownGold)).width;
-    uiTxt(String(shownGold), HO.x + 18 + gw / 2, HO.y + 1, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
+    const txtOuro = String(shownGold * MOEDA_VALE), gw = ctx.measureText(txtOuro).width;
+    uiTxt(txtOuro, HO.x + 18 + gw / 2, HO.y + 1, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
     // vidas: coração cheio ou vazio
     const hs = 30, hgap = 6;
     const vermelhas = lives - livesOuro;                // pode ter meio coração (cura do infinito)
@@ -1666,7 +1702,7 @@ function render() {
         else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
         letreiroCentroY = null;
         // cartão de pergaminho com o resultado
-        const cw = Math.min(W * 0.8, 320), ch = fimCardAltura(), cx = W / 2, cy = fimBaseY() + 62 + ch / 2;
+        const cw = fimCardLargura(), ch = fimCardAltura(), cx = W / 2, cy = fimBaseY() + 62 + ch / 2;
         ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
         const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
         gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
@@ -1681,8 +1717,13 @@ function render() {
         else if (score > modoRecordeInicio()) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
         else uiTxt('Recorde: ' + modoRecorde(), cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         }
-        drawCoin(cx - 38, cy + ch / 2 - 34, 11);
-        uiTxt(String(gold), cx + 4, cy + ch / 2 - 33, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+        const premio = naIlha && venceu ? ilhaPremioEstrelas : 0, mx = cx - (premio ? 42 : 0), my = cy + ch / 2 - 34;
+        drawCoin(mx - 38, my, 11);
+        uiTxt(String(gold * MOEDA_VALE), mx + 4, my + 1, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+        if (premio) {   // prêmio das estrelas novas
+            uiTxt('+' + premio, cx + 40, my + 1, 20, '#B8301E', '#F4E6BC', FONTE_NUM, 4);
+            estrelaDesenha(cx + 76, my - 1, 9, true);
+        }
         // botões: casinha (menu) e seta em loop (jogar de novo)
         const FB = fimBotoes(), on = clock - overEm > FIM_ESPERA;
         ctx.save(); if (!on) ctx.globalAlpha = 0.5;

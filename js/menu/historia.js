@@ -81,68 +81,76 @@ const HIST_FINAL = [
 ];
 
 // ============================================================
-// CAPÍTULO 2: O OCEANO DOS DEUSES (RASCUNHO de 16-12-2026, só abre com ?ilhas; o capítulo está fechado em capitulos.js)
-// PENDENTE (Bíblia de 21-12-2026): reescrever antes de lançar. Faltam Baltazar, a câmara de Afrodite, a sacerdotisa e a bússola de
-// Archibald; o final cita Titãs e o navio do pai da Morgana, que não estão na Bíblia (o gancho certo é a região egípcia escondida).
+// CAPÍTULO 2: O OCEANO DOS DEUSES (texto aprovado por ele em 21-12-2026, pela Bíblia 2.2). O capítulo segue fechado em capitulos.js.
+// Só em português: as traduções (HIST_TR) entram quando o capítulo for aberto.
+// Não revelar aqui: a IA, a identidade do Viajante, o nome do homem da projeção, o medalhão, quem deu o mapa a Morgana.
 // img = arte final (assets/images/historia/), prov = arte provisória enquanto ela não chega
 // ============================================================
-const HIST_CAB_PROLOGO2 = 'O Oceano dos Deuses', HIST_CAB_LABIRINTO = 'O Labirinto', HIST_CAB_ARENA = 'A Arena', HIST_CAB_FINAL2 = 'Fim do Capítulo 2';
+const HIST_CAB_PROLOGO2 = 'O Oceano dos Deuses', HIST_CAB_CAPITA = 'A Capitã da Rosa', HIST_CAB_CAMARA = 'A Câmara', HIST_CAB_FINAL2 = 'Fim do Capítulo 2';
 const HIST_ABERTURA2 = [
-    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-1.jpg', prov: 'historia/fim-conves.jpg', fx: 0.6,
-      texto: "Semanas depois do Kraken, as Ilhas Amaldiçoadas voltaram a ter cor. Em Porto Sereno, os mesmos velhos que riram de Jasper agora pagavam rum para ouvir a história. Jasper contava tudo, menos uma parte: à noite, o disco de bronze girava sozinho em cima da mesa." },
-    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-2.jpg', prov: 'historia/mapa-deuses.jpg',
-      texto: "Girava e parava, sempre apontando para leste, para onde as cartas terminam. No miolo, o tridente brilhava. Jasper abriu o Mapa dos Deuses: dez ilhas desenhadas em volta de um mar que nenhum cartógrafo conhecia e, no centro, uma cidade afundada." },
-    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-3.jpg', prov: 'historia/prologo-aviso.jpg',
-      texto: "Desta vez ele nem pregou aviso no cais. \"Já sei a resposta\", disse ao navio. Zarpou antes do sol, com o disco no bolso e a adaga da rosa presa no cinto. Ainda não sabia de quem ela era. Desconfiava que ia descobrir." },
-    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-4.jpg', prov: 'historia/fim-3.jpg',
-      texto: "Três dias para leste, o mar mudou de cor. Ficou azul como vidro, e no fundo apareceram colunas de mármore, estátuas deitadas na areia e escadarias que desciam para lugar nenhum. O vento cheirava a oliveira e a tempestade." },
-    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-5.jpg', prov: 'historia/prologo-4.jpg',
-      texto: "Numa manhã de névoa, havia um bilhete preso no mastro, na mesma letra apressada e torta: \"Aqui os monstros têm nomes e os deuses têm memória. Não minta para nenhum dos dois. N.\" Jasper revirou o convés inteiro. Só achou pegadas molhadas, de novo." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-1.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "A luz dourada ficou para trás, e o navio saiu num mar claro como vidro. Lá embaixo, colunas de mármore e estátuas gigantes dormiam na areia. Nenhuma carta náutica do mundo mostrava aquele lugar." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-2.jpg', prov: 'historia/fim-3.jpg',
+      texto: "Baltazar passou a mão pela amurada, desconfiado. \"Uma vida inteira no mar, e nunca vi onda pedir licença.\" Era verdade. Ali, até o vento parecia obedecer a alguém." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-3.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "Jasper abriu o Mapa dos Deuses. Dez marcas cercavam o oceano, as mesmas gravuras do disco, todas apagadas. \"Dez guardiões\", disse ele. \"Dez motivos para voltar\", disse Baltazar. Nenhum dos dois virou o leme." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-4.jpg', prov: 'historia/prologo-aviso.jpg',
+      texto: "Ao amanhecer, havia uma folha presa no mastro. Dez anotações curtas, na mesma letra apressada e torta do primeiro mapa. Nenhum bote por perto, nenhuma vela no horizonte. Baltazar passou a noite seguinte acordado, de costas para o mastro." },
+    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-5.jpg', prov: 'historia/fim-conves-2.jpg',
+      texto: "Foi nessa noite que ele mostrou a bússola. \"Era de Archibald. Foi a única coisa que ficou no convés.\" A agulha não se mexia desde então. \"Guardo para devolver\", disse o velho, e fechou a mão." },
     { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-6.jpg', prov: 'historia/fim-vela.jpg',
-      texto: "Naquela tarde, uma vela vermelha surgiu no horizonte. Grande, rápida, com uma rosa pintada no pano. Seguiu o navio de Jasper por uma hora inteira, sempre na mesma distância, como quem mede um rival. Depois virou de bordo e sumiu." },
-    { cab: HIST_CAB_PROLOGO2, img: 'cap2-prologo-7.jpg', prov: 'historia/fim-5.jpg',
-      texto: "Jasper levou a mão à adaga sem perceber. \"Grandes tesouros exigem grandes sacrifícios\", murmurou, como sempre. Mas ficou olhando o ponto onde a vela tinha sumido, pensando que talvez houvesse mais alguém atrás do mesmo tesouro." }
+      texto: "A primeira ilha surgiu com o sol. Na praia, um navio de vela vermelha estava parado de frente para o vento. O vento era forte. A vela não se mexia." }
 ];
-// abre ao vencer o Minotauro pela 1ª vez: o primeiro encontro com a Morgana
-const HIST_LABIRINTO = [
-    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-1.jpg', prov: 'ilhas/chegada-fantasma.jpg',
-      texto: "No coração do labirinto, Jasper ouviu passos que não eram do Minotauro. Leves, rápidos, decididos. Antes que pudesse se virar, sentiu o frio de uma lâmina encostada no pescoço." },
-    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-2.jpg', prov: 'historia/fim-vela.jpg',
-      texto: "Ela tinha a idade dele, chapéu vermelho e olhos de quem nunca perdeu uma aposta. Olhou para o cinto de Jasper e sorriu de canto. \"Você está com a minha adaga.\" \"Achei na areia\", disse Jasper. \"Achado não é roubado.\" \"Aqui é\", respondeu ela." },
-    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-3.jpg', prov: 'historia/fim-vela.jpg',
-      texto: "Chamava-se Morgana, capitã da Rosa Rubra. Tinha navio, tripulação e pressa. Também procurava o Mapa dos Deuses, e não parecia disposta a dividir. \"Volte para casa, garoto das cartas. Este mar não é para amadores.\" Jasper ficou surpreso: a fama dele tinha chegado antes dele." },
-    { cab: HIST_CAB_LABIRINTO, img: 'cap2-labirinto-4.jpg', prov: 'ilhas/chegada-fantasma.jpg',
-      texto: "O rugido do Minotauro sacudiu as paredes. Morgana baixou a espada, sem pressa nenhuma. \"Ele é todo seu. Eu já tenho o que vim buscar.\" E sumiu por um corredor que não estava ali um segundo antes. Jasper ficou com a adaga, o monstro e uma certeza: tinha acabado de conhecer a rival mais irritante dos sete mares." }
+// abre ao vencer a Medusa pela 1ª vez: Morgana entra na história
+const HIST_CAPITA = [
+    { cab: HIST_CAB_CAPITA, img: 'cap2-capita-1.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "\"Essa adaga é minha.\" A espada parou a um palmo do pescoço de Jasper. Quem a segurava usava um tricórnio vermelho com uma rosa e tinha o olhar firme de quem não repete um aviso." },
+    { cab: HIST_CAB_CAPITA, img: 'cap2-capita-2.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "Chamava-se Morgana. Tinha perdido a adaga na Praia do Tesouro, fugindo do caranguejo. \"Eu não fugi. Recuei\", corrigiu ela. Jasper devolveu a adaga pelo cabo. \"Eu o venci.\" Morgana olhou para Baltazar. \"Ele é sempre assim?\" \"Piora\", disse o velho." },
+    { cab: HIST_CAB_CAPITA, img: 'cap2-capita-3.jpg', prov: 'historia/fim-vela.jpg',
+      texto: "A Medusa tinha transformado em pedra o navio dela, com tudo o que havia a bordo. Morgana encostou a mão no casco frio e ficou em silêncio. Sempre tinha navegado sozinha. Agora, nem isso." },
+    { cab: HIST_CAB_CAPITA, img: 'cap2-capita-4.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "Só um mapa se salvou, dentro do casaco dela. Viera de um desconhecido. Levava às Ilhas Amaldiçoadas, como o de Jasper, mas nenhum símbolo era igual, e um deles marcava outra passagem, escondida. \"Segui a marca e saí aqui\", disse Morgana. \"Não me pergunte como.\" Baltazar olhou para os dois mapas e não gostou de nenhum." },
+    { cab: HIST_CAB_CAPITA, img: 'cap2-capita-5.jpg', prov: 'historia/fim-conves-2.jpg',
+      texto: "\"Há lugar no meu navio\", disse Jasper. \"Não recebo ordens\", avisou ela, e subiu. No instante em que pisou no convés ao lado dele, a agulha da bússola de Archibald estremeceu. Baltazar viu. Fechou a mão e não contou a ninguém." }
 ];
-// abre ao vencer Ares pela 1ª vez: lutaram juntos, e ela deixa a adaga com ele (decisão dele)
-const HIST_ARENA = [
-    { cab: HIST_CAB_ARENA, img: 'cap2-arena-1.jpg', prov: 'modos/modo-dificil.jpg',
-      texto: "\"Só um sai daqui com o Mapa\", trovejou Ares, jogando duas espadas na areia. \"Lutem.\" Jasper olhou para Morgana. Morgana olhou para Jasper. Por um instante, o único som da arena foi o vento passando entre os escudos quebrados." },
-    { cab: HIST_CAB_ARENA, img: 'cap2-arena-2.jpg', prov: 'modos/modo-dificil.jpg',
-      texto: "Morgana chutou a espada para longe. \"Eu escolho os meus inimigos.\" Jasper sorriu e fez o mesmo. Juntos, se viraram para o deus da guerra. Ares, pela primeira vez em mil anos, pareceu feliz." },
-    { cab: HIST_CAB_ARENA, img: 'cap2-arena-3.jpg', prov: 'historia/fim-conves.jpg', fx: 0.6,
-      texto: "Depois da luta, sentaram na beira da arena, cansados demais para discutir. \"Você luta melhor do que fala\", disse ela. \"E você fala menos do que luta\", disse ele. Não era um elogio. Mas também não era o contrário." },
-    { cab: HIST_CAB_ARENA, img: 'cap2-arena-4.jpg', prov: 'historia/fim-vela.jpg',
-      texto: "Jasper tirou a adaga do cinto e a estendeu pelo cabo. Era a coisa certa a fazer. Morgana ficou um tempo olhando a rosa entalhada. Depois fechou a mão dele em volta do cabo. \"Fique com ela, Jasper. Você lutou ao meu lado quando podia ter lutado contra mim. Isso eu não esqueço.\"" }
+// abre ao vencer Afrodite pela 1ª vez: a sacerdotisa e a bússola de Archibald
+const HIST_CAMARA = [
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-1.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "Atrás da estátua de Afrodite havia uma escada que descia no escuro. Baltazar olhou para os degraus e se sentou na entrada. \"Vão vocês. Alguém precisa saber onde procurar os corpos.\"" },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-2.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "De repente, o mármore acabou. Dali para baixo a pedra era escura, lisa e morna, sem nenhuma marca de ferramenta. \"Isto não foi feito pelos deuses\", disse Morgana. \"Eles só construíram por cima.\"" },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-3.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "No fundo havia uma câmara redonda. No centro, descalça, uma mulher de manto marfim e cabelo branco trançado como uma coroa. Tinha os olhos fechados. Quando Jasper e Morgana entraram lado a lado, ela os abriu." },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-4.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "\"Dois rios que nunca deviam se encontrar\", disse ela. \"E, mesmo assim, aqui está o mar.\" Em volta deles, a poeira parou no ar. Uma gota ficou suspensa entre o teto e o chão. Durou um instante. A sacerdotisa não teve medo. Teve esperança." },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-5.jpg', prov: 'historia/fim-conves-2.jpg',
+      texto: "Baltazar desceu reclamando da escada e se calou no último degrau. Na parede havia um símbolo gravado. Ele tirou a bússola do bolso, com a mão trêmula. O mesmo símbolo estava na tampa. \"Archibald passou a vida procurando isto.\"" },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-6.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "A sacerdotisa tocou a bússola e disse uma única palavra, numa língua que o mundo esqueceu. Nenhum deles a conhecia. Todos entenderam: \"Despertar.\" A agulha girou, e a câmara se encheu de luz." },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-7.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "A luz formou pedaços de uma cidade impossível, que se desfaziam no ar. No meio deles, a sacerdotisa discutia com um homem diante de uma máquina. \"Você não sabe o que está abrindo.\" \"Sei o que vamos perder se eu não abrir.\" A mão dele desceu, e a imagem se partiu." },
+    { cab: HIST_CAB_CAMARA, img: 'cap2-camara-8.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "\"Quem é ele?\", perguntou Morgana. A sacerdotisa demorou a responder. \"Alguém que queria salvar todos.\" Olhou para a bússola até a luz se apagar. \"Meu nome é Ilara. Fui lançada para longe do meu tempo, e já esperei o bastante. Vou com vocês enquanto o caminho for o mesmo.\"" }
 ];
 const HIST_FINAL2 = [
-    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-1.jpg', prov: 'ilhas/chegada-kraken.jpg',
-      texto: "\"Você acha que eu guardava o Mapa por orgulho?\", disse Poseidon, com a voz de mil marés. O tridente estava caído na areia, e o deus parecia, pela primeira vez, cansado. \"Eu o guardava por medo.\"" },
-    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-2.jpg', prov: 'historia/mapa-deuses.jpg',
-      texto: "Ele tocou o disco de bronze com a ponta do dedo. O Mapa dos Deuses se acendeu inteiro, e marcas novas surgiram nas bordas, onde antes só havia mar: correntes, portões, montanhas acorrentadas. \"Antes de nós existiram os Titãs. Nós os prendemos. E alguém está procurando as prisões.\"" },
-    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-3.jpg', prov: 'historia/prologo-4.jpg',
-      texto: "\"Quem?\", perguntou Jasper. Poseidon não respondeu. Olhou para as sombras da cidade afundada, onde, por um instante, Jasper teve a impressão de ver um chapéu baixo e um casaco gasto. Quando piscou, não havia ninguém." },
-    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-4.jpg', prov: 'historia/fim-vela.jpg',
-      texto: "Na superfície, a Rosa Rubra esperava ao lado do navio de Jasper. Morgana olhava o Mapa por cima do ombro dele. Perto de uma das marcas novas, uma prisão no meio do gelo, havia um nome escrito à mão, quase apagado. Ela ficou pálida. \"Era o navio do meu pai.\"" },
-    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-5.jpg', prov: 'historia/fim-vela.jpg',
-      texto: "Ela não pediu o Mapa. Só olhou por muito tempo, como quem decora um caminho. Depois ajeitou o chapéu e voltou a ser a capitã de sempre. \"Ainda vamos nos cruzar, Jasper. Cuide bem da minha adaga até lá.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-1.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "A porta atrás do trono se abriu com um gemido longo. Do outro lado, as paredes estavam cobertas de sinais, do chão até onde a luz alcançava. Eram os mesmos sinais do labirinto e da câmara." },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-2.jpg', prov: 'ilhas/chegada-kraken.jpg',
+      texto: "\"Já estavam aqui quando chegamos\", disse Poseidon. \"Construímos por cima e juramos não perguntar.\" \"Por quê?\", quis saber Jasper. O senhor dos mares demorou. \"Porque tivemos medo da resposta.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-3.jpg', prov: 'historia/fim-passagem.jpg',
+      texto: "A sacerdotisa passou os dedos pela parede, como quem reencontra uma carta antiga. \"Meu povo não guardou tudo no mesmo lugar. Uma parte dorme debaixo da água.\" Parou no último sinal. \"A outra dorme debaixo do sol.\"" },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-4.jpg', prov: 'historia/mapa-deuses.jpg',
+      texto: "As dez marcas brilharam juntas, e o Mapa dos Deuses se redesenhou. As ondas viraram dunas. No centro surgiu um sol enterrado na areia. A agulha da bússola de Archibald virou para o mesmo lado e parou." },
+    { cab: HIST_CAB_FINAL2, img: 'cap2-fim-5.jpg', prov: 'historia/fim-conves-2.jpg',
+      texto: "\"Areia\", resmungou Baltazar. \"Uma vida inteira no mar para terminar na areia.\" Mas foi o primeiro a soltar as amarras. \"Se Archibald seguiu esse símbolo, é para lá que eu vou.\"" },
     { cab: HIST_CAB_FINAL2, img: 'cap2-fim-6.jpg', prov: 'historia/fim-conves.jpg', fx: 0.6,
-      texto: "A vela vermelha se afastou rumo ao norte. Jasper ficou no convés até ela virar um ponto. \"Grandes tesouros exigem grandes sacrifícios\", disse, como sempre. Mas no fim da frase a voz falhou, e ele não soube explicar por quê." },
+      texto: "Naquela noite, Jasper e Morgana ficaram na proa. \"Você ainda pode voltar\", disse ela. \"Você também.\" Nenhum dos dois se mexeu. Ao redor deles, a chuva fina parou no ar por um instante. Eles não notaram. A sacerdotisa, sim." },
     { cab: HIST_CAB_FINAL2, img: 'cap2-fim-7.jpg', prov: 'historia/fim-4.jpg',
-      texto: "Lá longe, numa rocha que não estava em mapa nenhum, alguém de chapéu baixo viu os dois navios se separarem. \"Ainda não\", murmurou o Viajante, e sumiu na névoa. Em breve: Capítulo 3." }
+      texto: "De longe, uma figura de chapéu contou quatro pessoas no convés. Ficou ali, em silêncio, até as velas sumirem na névoa. Quando o vento mudou, o rochedo estava vazio. O REINO DO SOL ESQUECIDO AGUARDA SOB A AREIA." }
 ];
 // livros que abrem no mapa ao vencer certas ilhas pela 1ª vez
-const HIST_LIVROS_MEIO = { tartaruga: HIST_SOBREVIVENTE, bruxa: HIST_BRUXA, minotauro: HIST_LABIRINTO, ares: HIST_ARENA };
+const HIST_LIVROS_MEIO = { tartaruga: HIST_SOBREVIVENTE, bruxa: HIST_BRUXA, medusa: HIST_CAPITA, afrodite: HIST_CAMARA };
 
 // lugar = nome da região; nota = anotação do Viajante na carta (em vermelho no pergaminho); antes = pergaminho;
 // depois = cartão de vitória (diário de bordo do Jasper). Cada ilha guarda 1 dos 10 fragmentos do disco de bronze.
@@ -188,53 +196,53 @@ const HIST_ILHAS = {
         antes: "Todas as pistas descem para o mesmo lugar. No Abismo Sem Fundo, onde só pérolas gigantes iluminam a escuridão, o Kraken guarda a última peça do disco. Daqui não existe volta fácil.",
         depois: "Diário de bordo. Vencemos o Kraken. Vou escrever de novo para acreditar: vencemos o Kraken. A última peça brilha na minha mão, com um tridente no centro. Atrás do esconderijo dele, há uma parede que não foi feita pelo mar." },
     // ---------- Capítulo 2 ----------
-    medusa: { lugar: "Ilha das Górgonas",
-        nota: "Ela não olha para quem mantém os olhos no chão. E odeia isso.",
-        antes: "A ilha está cheia de estátuas: guerreiros, reis, caçadores de tesouro, todos com a mesma cara de surpresa. A Medusa não é cruel. Só cansou de receber visitas que chegam com espadas.",
-        depois: "Diário de bordo. Venci sem olhar para ela nem uma vez. Aprendi a lutar olhando para os meus pés, o que não ajuda a minha fama de pirata. Uma das estátuas segurava um mapa igual ao meu, rasgado ao meio. Quem chegou aqui antes de mim sabia para onde ia. E não chegou." },
-    minotauro: { lugar: "Labirinto Perdido",
-        nota: "As paredes mudam. Os passos dele, não. Escute.",
-        antes: "Debaixo da ilha corre um labirinto que nenhum construtor terminou. Os corredores mudam de lugar à noite, e o Minotauro conhece cada um deles. Quem entra ouve os passos dele muito antes de ver os chifres.",
-        depois: "Diário de bordo. Venci o Minotauro. Mas eu não estava sozinho no labirinto, e não falo do monstro. Ela tinha a minha idade, um chapéu vermelho e uma espada que chegou ao meu pescoço antes do meu bom-dia. Chama-se Morgana. Diz que a adaga é dela. Eu digo que achei." },
-    ciclope: { lugar: "Ilha da Forja",
-        nota: "Ele forja para os deuses e odeia visitas. Elogie o trabalho, nunca o tamanho.",
-        antes: "No alto da montanha, o Ciclope martela há séculos na mesma bigorna. Dizem que forjou raios, tridentes e correntes para prender coisas que não deviam acordar. Hoje forja uma chave, e não quer saber para quê.",
-        depois: "Diário de bordo. A Morgana chegou antes e tentou comprar a chave do Submundo com um saco de ouro. O Ciclope riu tanto que a montanha tremeu: só entrega a quem vencer. Venci. Ela disse que eu tive sorte. Eu disse que ela teve ouro. Ninguém saiu feliz, mas a chave está comigo." },
-    hidra: { lugar: "Pântano das Cabeças",
-        nota: "Cortar não basta. Fogo logo depois do corte. Sozinho, isso é difícil.",
-        antes: "No meio do pântano venenoso vive a Hidra. Cada cabeça cortada volta em dobro, e o lodo está cheio de espadas de quem descobriu isso tarde demais.",
-        depois: "Diário de bordo. Eu cortava, ela queimava, e a Hidra parou de crescer. Não combinamos nada; simplesmente aconteceu. Quando acabou, nenhum dos dois agradeceu. Ela limpou a espada no meu casaco e foi embora. Acho que foi um agradecimento." },
+    medusa: { lugar: "Ilha das Estátuas",
+        nota: "Não a olhe nos olhos. Olhe para o que reflete.",
+        antes: "Guerreiros, reis e marinheiros enchem a praia, todos de pedra. Entre eles há um navio inteiro, petrificado da quilha ao mastro. Só a vela continua vermelha.",
+        depois: "Diário de bordo. Vencemos a Medusa olhando só para o reflexo dela na lâmina da adaga. Foi então que reparei: a rosa do cabo é igual à rosa da vela do navio de pedra. Baltazar também reparou. Atrás das estátuas, alguém desembainhou uma espada." },
+    minotauro: { lugar: "Labirinto de Pedra",
+        nota: "Ele conhece todos os caminhos, menos o que você inventar.",
+        antes: "Sob o templo corre um labirinto que ninguém terminou de desenhar. O Minotauro nasceu ali dentro e nunca viu o céu. Ele não guarda a saída. Guarda o centro.",
+        depois: "Diário de bordo. Eu queria ir para a esquerda, Morgana para a direita, e discutimos em cada esquina. Foi o que nos salvou: nem o Minotauro conseguia adivinhar para onde iríamos. No centro havia só uma parede, muito mais velha que o resto, coberta de sinais que ninguém soube ler." },
+    ciclope: { lugar: "Montanha da Forja",
+        nota: "Ele só enxerga o que está na frente dele. Quase todo mundo é assim.",
+        antes: "No alto da montanha, o Ciclope trabalha numa bigorna maior que um navio. Foi ele quem forjou os raios de Zeus. Ninguém sobe ali sem ser convidado, e ele nunca convidou ninguém.",
+        depois: "Diário de bordo. No meio da luta, a bússola caiu do bolso de Baltazar. Vencido, o Ciclope a pegou com dois dedos, e achei que ia esmagá-la. Ele a examinou e devolveu com cuidado. \"Isto não saiu da minha forja. Nem da forja de nenhum deus.\" Baltazar passou o resto do dia calado." },
+    hidra: { lugar: "Pântano Negro",
+        nota: "Cortar uma cabeça é fácil. O erro é tentar sozinho.",
+        antes: "A água do pântano é escura e não faz ondas. Para cada cabeça que a Hidra perde, duas nascem no lugar. As espadas enferrujadas no lodo são de quem descobriu isso tarde demais.",
+        depois: "Diário de bordo. Eu distraía, Morgana cortava, e Baltazar queimava os pescoços reclamando do cheiro. Foi a primeira vez que lutamos como uma tripulação. Ninguém comentou. À noite havia três canecas na mesa, e Baltazar ficou muito tempo olhando para elas." },
     cerbero: { lugar: "Portões do Submundo",
-        nota: "Ele não é mau. É fiel. Mostre por que você precisa passar.",
-        antes: "Diante dos portões de ferro, três cabeças dormem em turnos. Cérbero não persegue ninguém: só impede que os vivos entrem e que os mortos saiam. É o trabalho dele, e ele faz bem feito.",
-        depois: "Diário de bordo. Venci o Cérbero e mostrei a chave do Ciclope. As três cabeças se acalmaram. A Morgana passou logo atrás, sem pedir licença. Do outro lado, sentamos numa pedra para recuperar o fôlego e, pela primeira vez, conversamos sem espadas. Ela procura o pai. Não disse mais nada. Eu também não perguntei." },
+        nota: "Ele não odeia ninguém. Só cumpre o que prometeu.",
+        antes: "Diante dos portões de ferro, três cabeças nunca dormem ao mesmo tempo. Cérbero deixa os mortos entrarem e não deixa nenhum sair. Os vivos, ele estranha.",
+        depois: "Diário de bordo. Na última investida, Morgana me puxou para longe dos dentes e rasgou a manga do meu casaco. À noite ela a costurou, torta, dizendo que um navio não pode ficar sem capitão. Foi a primeira vez que me chamou assim. Os portões continuam fechados. Só um deus pode abri-los." },
     zeus: { lugar: "Monte Olimpo",
-        nota: "Ele já decidiu que você é culpado. Prove que é teimoso.",
-        antes: "No topo do mundo, entre nuvens que nunca se desfazem, o senhor dos raios observa os mortais com desconfiança. Para Zeus, um pirata com um mapa dos deuses é um ladrão com boas desculpas.",
-        depois: "Diário de bordo. Zeus nos chamou de \"dois mortais intrometidos\". A Morgana respondeu que intrometidos são os deuses, que bagunçam o mar e deixam os outros arrumarem. Eu fiquei calado. Pela primeira vez na vida, não achei nada para dizer. Depois venci o Zeus, o que me devolveu a voz." },
+        nota: "Ele fala alto para que ninguém perceba que está preocupado.",
+        antes: "Acima das nuvens, Zeus julga os mortais antes de ouvi-los. Para ele, um pirata com o Mapa dos Deuses só pode ser um ladrão. A sentença já está pronta. Falta o raio.",
+        depois: "Diário de bordo. Zeus perdeu e não ficou furioso. Ficou quieto, o que foi pior. \"Vocês pensam que somos o começo de tudo\", disse. \"Nós também pensávamos.\" Morgana perguntou o que havia antes. O senhor dos raios olhou para o céu vazio e não respondeu." },
     hades: { lugar: "Reino dos Mortos",
-        nota: "Ele não mente. Mas cobra. Cuidado com o preço.",
-        antes: "No fundo do Submundo, Hades governa um reino silencioso. Ele guarda segredos que os outros deuses preferem esquecer, e entrega cada um deles por um preço.",
-        depois: "Diário de bordo. Hades ouviu o meu lema e riu: \"Grandes sacrifícios? Você nem sabe ainda o que vai perder, garoto.\" Pediu um preço pela resposta sobre o Mapa. Antes que eu abrisse a boca, a Morgana pagou no meu lugar. Não quis dizer o quê. Também não quis dizer por quê." },
-    ares: { lugar: "Ilha da Guerra",
-        nota: "Ele quer ver vocês brigando. Não deem esse gosto a ele.",
-        antes: "A Ilha da Guerra é uma arena sem fim, coberta de escudos quebrados. Ares não precisa de motivo para lutar. Só precisa de alguém que aceite.",
-        depois: "Diário de bordo. Ares queria que a gente lutasse um contra o outro. Lutamos juntos contra ele. Depois, a Morgana me deu a adaga. Não sei bem o que isso significa, mas sei que não vou perdê-la." },
-    afrodite: { lugar: "Oceano dos Deuses",
-        nota: "Ela vai mostrar o que você quer. Não o que você precisa.",
-        antes: "Além da última ilha, o mar brilha por dentro: jardins de coral, palácios de pérola e águas que mudam de cor com o humor da deusa. Afrodite não confia em mortais que se metem nos assuntos dos deuses, e conhece jeitos melhores de afundá-los do que tempestades.",
-        depois: "Diário de bordo. Afrodite encheu o mar de ilusões e me mostrou \"o maior tesouro da minha vida\". Eu vi uma coisa. Não vou escrever o que foi. Quando acordei, a deusa ria, olhando para mim e depois para a Morgana. \"Mortais\", disse. \"Sempre os últimos a saber.\" Não entendi. Não quero entender." },
-    poseidon: { lugar: "Reino das Profundezas",
-        nota: "Ele não é seu inimigo. Ele tem medo. Escute antes de lutar.",
-        antes: "No fundo do oceano, entre colunas maiores que montanhas, fica a cidade de Poseidon. O senhor dos mares guarda o Mapa dos Deuses há mil anos, e não pretende entregá-lo a um pirata qualquer.",
-        depois: "Diário de bordo. Venci Poseidon. Ele não estava protegendo o Mapa de mim. Estava protegendo o mundo do que o Mapa mostra." },
+        nota: "Ele não mente. Pergunte só o que aguentar ouvir.",
+        antes: "Com Zeus vencido, os portões do Submundo se abriram. Hades governa um reino onde nada muda. Cada morto está anotado no seu livro, e ele conhece todos pelo nome.",
+        depois: "Diário de bordo. Baltazar pediu um nome só. Hades virou as páginas sem pressa. \"Archibald não está entre os mortos.\" Depois mostrou o livro. \"Mas há páginas arrancadas, e nem eu sei quem estava nelas.\" Baltazar chorou. Eu e Morgana olhamos para o outro lado, por respeito." },
+    ares: { lugar: "Arena da Guerra",
+        nota: "Ele vai pedir que vocês lutem entre si. A resposta é de vocês.",
+        antes: "A areia da arena está coberta de espadas gastas. Ares não quer tesouro nem tributo. Quer ver uma boa luta, e acredita que a melhor de todas é entre dois amigos.",
+        depois: "Diário de bordo. Ares prometeu caminho livre a quem de nós dois vencesse o outro. Morgana jogou a espada na areia antes de mim. Lutamos juntos contra ele. Na volta, ela me entregou a adaga da rosa. \"Fique com ela. Assim eu sei onde encontrar.\"" },
+    afrodite: { lugar: "Jardins de Espuma",
+        nota: "(Riscada com tanta força que o papel rasgou.)",
+        antes: "Num jardim cercado de espuma, Afrodite recebe os visitantes com um sorriso e nenhuma resposta. Ela sabe mais do que diz. E olha para o céu antes de cada frase, como quem teme ser ouvida.",
+        depois: "Diário de bordo. Vencida, Afrodite chegou bem perto de nós. \"Não posso dizer onde ela está\", sussurrou. \"Alguma coisa escuta.\" Depois falou alto, como se fosse para outra pessoa: \"Visitem o meu templo antes de partir. A estátua é ainda mais bonita vista de trás.\"" },
+    poseidon: { lugar: "Cidade Submersa",
+        nota: "Ele não guarda um tesouro. Guarda uma porta.",
+        antes: "Todas as marcas do Mapa cercam o mesmo ponto. Na cidade submersa, entre colunas maiores que montanhas, Poseidon espera com o tridente na mão. Nenhum navio desceu até ali e voltou.",
+        depois: "Diário de bordo. Vencemos Poseidon, e o oceano inteiro ficou em silêncio, como se prendesse a respiração. A décima marca se acendeu. \"Eu não protegia isto de vocês\", disse ele, baixando o tridente. \"Protegia vocês disto.\" Atrás do trono há uma sala que ele nunca deixou ninguém abrir." },
 };
 function histIlha(i) { return HIST_ILHAS[ILHAS[i].chefe] || { lugar: '', nota: '', antes: '', depois: '' }; }
 
 // ---------- estado ----------
 let histAberturaVista = (() => { try { return localStorage.getItem('pirateHistAbertura') === '1'; } catch (e) { return false; } })();
 let histFinalPendente = false;   // venceu a última ilha agora: mostra o final ao chegar no mapa
-let histMeioPendente = null;     // venceu a Bruxa, o Minotauro ou Ares agora: o livro dela abre ao chegar no mapa (ilhas.js liga)
+let histMeioPendente = null;     // venceu a Tartaruga, a Bruxa, a Medusa ou Afrodite agora: o livro dela abre ao chegar no mapa (ilhas.js liga)
 let histAbertura2Vista = (() => { try { return localStorage.getItem('pirateHistAbertura2') === '1'; } catch (e) { return false; } })();
 let histAbrirIlha = -1;          // "Próxima ilha" na tela de vitória: abre o pergaminho dessa ilha ao chegar no mapa
 let histPerg = null;             // pergaminho aberto no mapa: { i, t }
@@ -524,10 +532,11 @@ function histNoMapa() {
 // ============================================================
 function histAbreIlha(i) { histPerg = { i: i, t: 0 }; sfx('folha'); }
 function histPergGeom() {
-    const w = Math.min(W * 0.9, 400), h = Math.min(H * 0.82, 620);
-    const x = (W - w) / 2, y = (H - h) / 2 + 10;
+    const deit = W > H && H < 560;   // celular deitado: papel largo, senão a letra fica minúscula
+    const w = Math.min(W * 0.9, deit ? 620 : 400), h = Math.min(H * (deit ? 0.9 : 0.82), 620);
+    const x = (W - w) / 2, y = (H - h) / 2 + (deit ? 6 : 10);
     return { x: x, y: y, w: w, h: h, close: { x: x + w - 12, y: y - 4, r: 20 },
-             bt: { x: x + w * 0.18, y: y + h * 0.86, w: w * 0.64, h: Math.min(52, h * 0.085) } };
+             deit: deit, bt: deit ? { x: x + w * 0.54, y: y + h - 58, w: w * 0.4, h: 42 } : { x: x + w * 0.18, y: y + h * 0.86, w: w * 0.64, h: Math.min(52, h * 0.085) } };
 }
 function histPergTap(x, y) {
     const P = histPergGeom(), i = histPerg.i;
@@ -558,14 +567,14 @@ function histPergDesenha(dt) {
     rrect(P.x, P.y, P.w, P.h, 18); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8; rrect(P.x + 7, P.y + 7, P.w - 14, P.h - 14, 13); ctx.stroke();
     // ilha + retrato do chefe
-    const im = ilhaImg(i), ih = P.h * 0.22, cxp = P.x + P.w / 2;
+    const im = ilhaImg(i), ih = P.h * (P.deit ? 0.2 : 0.22), cxp = P.x + P.w / 2;
     if (ilhasOk(im)) { const s = ih / im.naturalHeight, w = Math.min(im.naturalWidth * s, P.w * 0.6), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cxp - w / 2 + P.w * 0.08, P.y + 18 + (ih - h) / 2, w, h); }
     const c = CONQ_CHEFES.find(x => x.id === ILHAS[i].chefe), ms = Math.min(P.w * 0.3, ih * 1.05);
     if (c && typeof conqDesenhaChefe === 'function') conqDesenhaChefe(P.x + P.w * 0.2, P.y + 18 + ih * 0.5, ms, c, true);
     if (vencida) histPeca(P.x + P.w * 0.84, P.y + 18 + ih * 0.55, ih * 0.36, i);
     // número, lugar e chefe
-    let y = P.y + 18 + ih + 26;
-    let ts = Math.min(P.w * 0.085, 30);
+    let y = P.y + 18 + ih + (P.deit ? 18 : 26);
+    let ts = Math.min(P.w * 0.085, P.deit ? 26 : 30);
     ctx.font = ts + 'px ' + FONTE_TXT;
     const tw = ctx.measureText(H_.lugar).width;
     if (tw > P.w * 0.84) ts *= P.w * 0.84 / tw;
@@ -576,10 +585,10 @@ function histPergDesenha(dt) {
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(P.x + P.w * 0.22, y); ctx.lineTo(P.x + P.w * 0.78, y); ctx.stroke();
     // texto de antes (diminui a letra até caber)
-    const qr = Math.min(26, P.w * 0.07);   // raio do disquinho de bronze
-    const areaW = P.w * 0.82, top = y + 12, quemY = P.bt.y - Math.min(40, P.h * 0.07) - qr * 0.6, areaH = quemY - 22 - qr * 0.9 - top;
+    const qr = P.deit ? 19 : Math.min(26, P.w * 0.07);   // raio do disquinho de bronze
+    const areaW = P.w * (P.deit ? 0.88 : 0.82), top = y + 12, quemY = P.deit ? P.bt.y + P.bt.h / 2 : P.bt.y - Math.min(40, P.h * 0.07) - qr * 0.6, areaH = quemY - 22 - qr * 0.9 - top;
     // primeiro a anotação do Viajante na carta (itálico, tinta vermelha), depois o texto do lugar
-    let fs = Math.min(P.w * 0.056, 21), linhas, notaL = [], lh, gap, altura;
+    let fs = Math.min(P.w * 0.056, P.deit ? 19 : 21), linhas, notaL = [], lh, gap, altura;
     for (let k = 0; k < 14; k++) {
         lh = fs * 1.32; gap = H_.nota ? lh * 0.45 : 0;
         if (H_.nota) { ctx.font = 'italic ' + fs + 'px ' + FONTE_LIVRO; notaL = livroLinhas(H_.nota, areaW); }
@@ -600,12 +609,12 @@ function histPergDesenha(dt) {
     ctx.font = fs + 'px ' + FONTE_LIVRO; ctx.fillStyle = '#3a2410';
     linhas.forEach((l, n) => ctx.fillText(l, tx, ty + n * lh));
     // fragmento do disco que está nesta ilha (dourado e brilhando se já foi achado)
-    const qs = Math.min(19, P.w * 0.05);
+    const qs = Math.min(P.deit ? 16 : 19, P.w * 0.05);
     ctx.font = qs + 'px ' + FONTE_TXT;
     const rot = capAtual === 1 ? 'Símbolo do Mapa' : 'Fragmento do disco', num = (i + 1) + '/' + ILHAS.length;
     const w1 = ctx.measureText(typeof tr === 'function' ? tr(rot) : rot).width;
     ctx.font = qs + 'px ' + FONTE_NUM; const w2 = ctx.measureText(num).width;
-    const ic = qr * 2.3, lx = cxp - (ic + w1 + qs * 0.4 + w2) / 2;
+    const ic = qr * 2.3, lx = P.deit ? P.x + P.w * 0.06 : cxp - (ic + w1 + qs * 0.4 + w2) / 2;
     histDisco(lx + qr, quemY, qr, histTemPeca, vencida ? i : -1);
     if (!vencida) {   // contorno pulsando na peça que falta
         const a0 = -Math.PI / 2 + i * Math.PI * 2 / 10, a1 = a0 + Math.PI * 2 / 10;
@@ -824,7 +833,9 @@ const CHEGADA = {
     musico:     { tinta: 'rgba(80,35,115,0.28)',   clima: 'notas' },
     baleia:     { tinta: 'rgba(200,230,255,0.25)', clima: 'neve' },
     bruxa:      { tinta: 'rgba(45,75,25,0.32)',    clima: 'vagalumes' },
-    kraken:     { tinta: 'rgba(15,8,35,0.40)',     clima: 'chuva' }
+    kraken:     { tinta: 'rgba(15,8,35,0.40)',     clima: 'chuva' },
+    medusa:     { tinta: 'rgba(255,190,120,0.10)', clima: 'nevoa' },
+    minotauro:  { tinta: 'rgba(120,140,170,0.14)', clima: 'nevoa' }
 };
 const CHEGADA_LARG = 560;      // largura da ilha no horizonte (pixels da imagem do mar, que tem 941)
 const CHEGADA_AFUNDA = 0.2;    // quanto da ilha fica abaixo da linha do horizonte
@@ -898,11 +909,14 @@ function chegadaClima() {
 // ---------- Tutorial da 1ª ilha (2026-12-15) ----------
 // Só na 1ª vez ('pirateTutorial'): o 1º barril para no alto, uma mãozinha desenha o símbolo dele no meio da tela
 // e nada mais nasce até o jogador estourar esse barril.
-const TUT_Y = 0.3;          // altura (fração da tela) onde o 1º barril para e espera
+const TUT_Y = 0.3;          // altura (fração da tela) onde o 1º barril para e espera (mínimo 148 px: no celular deitado o texto fica embaixo da barra da ilha)
 const TUT_TRACO = 1.6;      // segundos que a mãozinha leva para desenhar o símbolo
 const TUT_PAUSA = 0.8;      // pausa antes de repetir
 let tut = null, tutBravoT = -9;
+const TUT_DEDO_X = 0.324;   // onde fica a ponta do dedo na largura da arte
+const tutMaoImg = new Image();
 function tutFeito() { try { return localStorage.getItem('pirateTutorial') === '1'; } catch (e) { return true; } }
+if (!tutFeito()) tutMaoImg.src = 'assets/images/interface/mao-tutorial.png';   // só quem ainda vai ver o tutorial baixa
 function tutTick(dt) {
     if (modoJogo !== 'historia' || ilhaAtual !== 0 || tutFeito()) { tut = null; return false; }
     if (tut && !enemies.includes(tut.alvo)) {
@@ -918,7 +932,7 @@ function tutTick(dt) {
         if (!e) return false;   // deixa nascer o 1º barril
         tut = { alvo: e, t: 0, mostra: false };
     }
-    if (!tut.mostra && tut.alvo.y >= H * TUT_Y) { tut.mostra = true; tut.t = 0; tut.y = tut.alvo.y; sfx('tutorialDica'); }
+    if (!tut.mostra && tut.alvo.y >= Math.max(H * TUT_Y, 148)) { tut.mostra = true; tut.t = 0; tut.y = tut.alvo.y; sfx('tutorialDica'); }
     if (tut.mostra) { tut.t += dt; tut.alvo.y = tut.y; }   // segura o barril parado (o 'parada' é zerado pelo musico.js)
     return true;   // segura os outros barris
 }
@@ -955,8 +969,11 @@ function tutDesenha() {
     }
     // mãozinha (o dedo fica na ponta do traço)
     if (ciclo < TUT_TRACO + 0.4) {
-        ctx.font = '46px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-        ctx.fillText('👆', ponta.x + 6, ponta.y - 4);
+        if (tutMaoImg.complete && tutMaoImg.naturalWidth) {   // mão do Jasper, inclinada como quem desenha
+            const h = Math.min(125, H * 0.17), w = h * tutMaoImg.naturalWidth / tutMaoImg.naturalHeight;
+            ctx.save(); ctx.translate(ponta.x, ponta.y); ctx.rotate(-0.35);
+            ctx.drawImage(tutMaoImg, -w * TUT_DEDO_X, -h * 0.02, w, h); ctx.restore();
+        }
     }
     uiTxt('em qualquer lugar da tela', W / 2, cy + box / 2 + 34, tam * 0.8, '#F6EBC8', '#2a1a10', FONTE_TXT, 5);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

@@ -41,8 +41,8 @@ const ILHAS_CAP1 = [
 // nome = nome do chefe (letreiros e cartão); prov = chefe do Cap. 1 que luta no lugar dele
 // enquanto a luta própria não fica pronta (arte e mecânica chegam um chefe por vez).
 const ILHAS_CAP2 = [
-    { chefe: 'medusa',    nome: 'Medusa',    prov: 'sereia',    barris: 50, dific: 500 },
-    { chefe: 'minotauro', nome: 'Minotauro', prov: 'baleia',    barris: 55, dific: 530 },
+    { chefe: 'medusa',    nome: 'Medusa',    barris: 50, dific: 500 },
+    { chefe: 'minotauro', nome: 'Minotauro', barris: 55, dific: 530 },
     { chefe: 'ciclope',   nome: 'Ciclope',   prov: 'tartaruga', barris: 55, dific: 560 },
     { chefe: 'hidra',     nome: 'Hidra',     prov: 'tubarao',   barris: 60, dific: 590 },
     { chefe: 'cerbero',   nome: 'Cérbero',   prov: 'fantasma',  barris: 60, dific: 620 },
@@ -106,7 +106,7 @@ const ILHAS_TESTE = /[?&](ilhas|boss)/.test(location.search);
 const ilhasImgs = {};
 function ilhasLoad(nome) { const im = new Image(); im.src = 'assets/images/ilhas/' + nome; return im; }
 ilhasImgs.fundo = ilhasLoad('ilhas-fundo.jpg');
-for (const il of ILHAS_CAP1.concat(CAPITULOS[1].pronto ? ILHAS_CAP2 : [])) ilhasImgs[il.chefe] = ilhasLoad('ilha-' + il.chefe + '.png');
+for (const il of ILHAS_CAP1.concat(CAPITULOS[1].pronto || ILHAS_TESTE ? ILHAS_CAP2 : [])) ilhasImgs[il.chefe] = ilhasLoad('ilha-' + il.chefe + '.png');
 const ilhaProvisoria = new Image(); ilhaProvisoria.src = 'assets/images/menu/ilha-jogar.png';   // enquanto a ilha do chefe não chega
 const ilhasOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -217,7 +217,7 @@ function ilhaFimChefe(b) {
     if (!v.includes(ILHAS[ilhaAtual].chefe)) {
         v.push(ILHAS[ilhaAtual].chefe);
         try { localStorage.setItem('pirateIlhas', JSON.stringify(v)); } catch (e) { }
-        if (HIST_LIVROS_MEIO[ILHAS[ilhaAtual].chefe]) histMeioPendente = ILHAS[ilhaAtual].chefe;   // Aviso da Bruxa, O Labirinto, A Arena (historia.js)
+        if (HIST_LIVROS_MEIO[ILHAS[ilhaAtual].chefe]) histMeioPendente = ILHAS[ilhaAtual].chefe;   // livros do meio do capítulo (historia.js)
         if (ilhaAtual + 1 < ILHAS.length) { ilhasNova = ilhaAtual + 1; ilhasNovaT = 0; }   // a próxima destrava com festa no mapa
         else { ilhasNova = -1; histFinalPendente = true; }   // venceu a última: o livro do final abre no mapa (historia.js)
     }
@@ -226,7 +226,7 @@ function ilhaFimChefe(b) {
 }
 // ---------- Estrelas da ilha (2026-12-15) ----------
 // corações VERMELHOS no fim da ilha: 3 = 3 estrelas, 2 = 2, 1 = 1 (o dourado do Rum de Vida não conta). Guarda a melhor de cada ilha.
-let ilhaEstrelasGanhas = 0, ilhaEstrelasMelhorou = false;
+let ilhaEstrelasGanhas = 0, ilhaEstrelasMelhorou = false, ilhaPremioEstrelas = 0;
 function ilhasEstrelas() {
     try { const o = JSON.parse(localStorage.getItem('pirateEstrelas') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
 }
@@ -235,6 +235,8 @@ function ilhasEstrelasTotal() { const o = ilhasEstrelas(); return ILHAS.reduce((
 function ilhaGuardaEstrelas(n) {
     const o = ilhasEstrelas(), id = ILHAS[ilhaAtual].chefe, antes = o[id] || 0;
     ilhaEstrelasGanhas = n; ilhaEstrelasMelhorou = antes > 0 && n > antes;
+    ilhaPremioEstrelas = Math.max(0, n - antes) * PREMIO_ESTRELA;   // só estrela nova paga (game.js)
+    if (ilhaPremioEstrelas) { wallet += ilhaPremioEstrelas; save('pirateGold', wallet); }
     if (n > antes) { o[id] = n; try { localStorage.setItem('pirateEstrelas', JSON.stringify(o)); } catch (e) { } }
     for (let k = 0; k < n; k++) setTimeout(() => { sfx('estrela'); vibra(20); }, (ESTRELA_ESPERA + k * ESTRELA_PASSO) * 1000);
     setTimeout(() => sfx('almaLibertada'), (ESTRELA_ESPERA + n * ESTRELA_PASSO + 0.25) * 1000);   // peça nova encaixando no disco (cartão de vitória)

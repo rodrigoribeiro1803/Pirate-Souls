@@ -436,10 +436,14 @@ let livroPag = 0;              // página (chefe) aberta
 const LIVRO_CAPS = CAPITULOS.length;                                  // capítulos da saga (fichinhas em cima do livro)
 const LIVRO_FEM = ['medusa', 'hidra', 'afrodite'];
 const livroChefesNovos = {};
+// arte e fundo dos chefes novos no livro (só baixam quando a página deles existe)
+const LIVRO_ARTE_NOVA = { medusa: ['chefes/medusa/medusa-parada.png', 'fundos/fundo-medusa-base.jpg'],
+    minotauro: ['chefes/minotauro/minotauro-parado.png', 'fundos/fundo-minotauro-base.jpg'] };
+function livroArteNova(p) { const i = new Image(); i.src = 'assets/images/' + p; return i; }
 function livroChefeDe(il) {   // chefe de capítulo novo, montado a partir da ilha (arte: quando existir, pôr img/fundo aqui)
   if (livroChefesNovos[il.chefe]) return livroChefesNovos[il.chefe];
   const Hd = typeof HIST_ILHAS !== 'undefined' ? HIST_ILHAS[il.chefe] || {} : {};
-  return livroChefesNovos[il.chefe] = { id: il.chefe, nome: il.nome || il.chefe, fem: LIVRO_FEM.includes(il.chefe), im: null, bg: null, historia: Hd.antes || '' };
+  return livroChefesNovos[il.chefe] = { id: il.chefe, nome: il.nome || il.chefe, fem: LIVRO_FEM.includes(il.chefe), im: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][0]) : null, bg: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][1]) : null, historia: Hd.antes || '' };
 }
 function livroEntradas() {
   const out = CONQ_CHEFES.map(c => ({ cap: 0, c: c, feita: conqTem('chefe-' + c.id) }));

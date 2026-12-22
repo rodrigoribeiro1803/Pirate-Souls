@@ -195,6 +195,7 @@ function convesCorda(m) {
     ctx.drawImage(im, x - w, m.deckY + 6 - h, w, h);
 }
 
+const mascoteX = () => { const s = terraSuave(); return ((W / 2 - CONVES_ESQ + PET_VAO.cap + chestPos().x - PET_VAO.bau) / 2 + PET_VAO.x) * (1 - s) + (CAP_X() + 122) * s; };   // em terra fica ao lado do Jasper
 // mascote no chão, entre o capitão e o baú; de vez em quando faz graça (e leva susto quando o capitão leva dano)
 function convesGaivota(m) {
     const id = mascoteAtual(), M = MASCOTES[id];
@@ -207,7 +208,7 @@ function convesGaivota(m) {
     if (capPose === 'dano' && capT > 0.5 && gaivotaAsas <= 0) { gaivotaAsas = 0.6; gaivotaGrita(); }   // susto junto com o capitão
     const pose = gaivotaAsas > 0 ? 2 : 1, im = MASCOTE_IMG[id + '-' + pose];
     const h = GAIVOTA_H * (M.esc || 1), w = h * im.naturalWidth / im.naturalHeight;   // esc: tamanho do bicho (1 = gaivota)
-    const cp = chestPos(), px = (CAP_X() + PET_VAO.cap + cp.x - PET_VAO.bau) / 2 + PET_VAO.x, py = cp.base + PET_VAO.y;   // no chão do convés, no vão entre o capitão e o baú
+    const cp = chestPos(), px = mascoteX(), py = cp.base + PET_VAO.y;   // no chão do convés, no vão entre o capitão e o baú
     const resp = gaivotaAsas > 0 ? 1 : 1 + Math.sin(clock * 2.6) * 0.015;
     ctx.save(); ctx.translate(px, py); ctx.scale(-1, resp);              // olhando para a esquerda (para o capitão)
     const chao = M.chao ? M.chao[pose - 1] * h / im.naturalHeight : 0;   // desce o que sobra embaixo dos pés
