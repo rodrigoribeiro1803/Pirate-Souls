@@ -169,6 +169,7 @@ const Som = (() => {
         orangotangoFala: () => { },              // orangotango dos Mascotes ao ser tocado: só toca se existir assets/audio/sfx/orangotangoFala.mp3 (senão boing)
         garcaFala: () => { },                    // garça da Alfaiataria ao ser tocada: só toca se existir assets/audio/sfx/garcaFala.mp3 (senão boing)
         castorFala: () => { },                   // castor do Estaleiro ao ser tocado: só toca se existir assets/audio/sfx/castorFala.mp3 (senão boing)
+        espadarteFala: () => { },                // mestre da Espadaria ao ser tocado: só toca se existir assets/audio/sfx/espadarteFala.mp3 (senão boing)
         modoOuroFim: () => { },                  // acabou o Modo Ouro / Rum de Ouro: só toca se existir assets/audio/sfx/modoOuroFim.mp3
         camaraLenta: () => { },                  // Rum de Tempo começou: só toca se existir assets/audio/sfx/camaraLenta.mp3
         camaraLentaFim: () => { },               // Rum de Tempo acabou: só toca se existir assets/audio/sfx/camaraLentaFim.mp3
@@ -704,7 +705,7 @@ const Som = (() => {
 
     // ---------- som ambiente (arquivos que você traz) ----------
     // assets/audio/ambiente-<nome>.mp3 toca em loop, baixinho, por baixo da música (troca suave entre telas).
-    // Nomes usados: mapa, taverna, arsenal, mascotes, alfaiataria, estaleiro e mar (o mar também toca nos chefes).
+    // Nomes usados: mapa, taverna, arsenal, mascotes, alfaiataria, estaleiro, espadaria e mar (o mar também toca nos chefes).
     // Se o arquivo não existir, simplesmente não toca nada.
     const ambs = {};               // nome -> AudioBuffer | 'carregando' | 'nao'
     let ambTocando = null, ambNo = null;

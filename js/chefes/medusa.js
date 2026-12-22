@@ -2,6 +2,8 @@
 //  MEDUSA (Capítulo 2, Ilha das Estátuas) — luta em terra (terra.js)
 //  - fica de olhos fechados; os barris da ilha descem e cada um estourado tira 1 de vida dela
 //  - de tempos em tempos os olhos brilham (aviso) e se abrem: o OLHAR PETRIFICA alguns barris
+//  - PARRY: no aviso aparece um símbolo na frente dos olhos dela. Desenhado a tempo, a adaga devolve o olhar e ELA vira pedra:
+//    por alguns segundos cada acerto na estátua tira mais vida. Não desenhou: os barris viram pedra, como sempre
 //  - barril de pedra: o 1º acerto quebra a casca (volta a ser madeira), o 2º estoura
 //  - FASE 2 (metade da vida): olha mais vezes e petrifica mais barris
 //  Artes: assets/images/chefes/medusa/ (as 3 poses têm a mesma moldura: encaixam uma na outra)
@@ -9,11 +11,14 @@
 // ======================================================
 
 // ---------- Ajustes ----------
-const MEDUSA_HP = 26;                  // vida (cada barril estourado tira 1)
+const MEDUSA_HP = 40;                  // vida (cada barril estourado tira 1; cada acerto na estátua tira MEDUSA_DANO_PEDRA)
+const MEDUSA_DANO_PEDRA = 2;           // dano de cada acerto com ela petrificada
+const MEDUSA_PEDRA = [3.6, 3.1];       // segundos petrificada (fase 1, fase 2)
+const MEDUSA_TRINCA = 3;               // acertos na estátua até as rachaduras grandes aparecerem
 const MEDUSA_SPAWN = [1.45, 1.15];     // segundos entre barris (fase 1, fase 2)
 const MEDUSA_MAX_TELA = 7;             // máximo de barris na tela
 const MEDUSA_OLHAR = [6.5, 4.6];       // segundos entre um olhar e outro (fase 1, fase 2)
-const MEDUSA_AVISO = 1.1;              // segundos de aviso antes de abrir os olhos
+const MEDUSA_AVISO = [2.1, 1.7];       // segundos de aviso antes de abrir os olhos = tempo para desenhar o parry (fase 1, fase 2)
 const MEDUSA_ABERTO = 1.0;             // segundos de olhos abertos
 const MEDUSA_PETRIFICA = [2, 4];       // quantos barris viram pedra por olhar (fase 1, fase 2)
 const MEDUSA_FASE2 = 0.5;              // fração da vida em que a fase 2 começa
@@ -30,6 +35,7 @@ function medusaCarrega() {
   if (MED.parada) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of ['parada', 'petrificando', 'dano']) MED[k] = cria('chefes/medusa/medusa-' + k + '.png');
+  for (const k of ['pedra-1', 'pedra-2']) MED[k] = cria('chefes/medusa/medusa-' + k + '.png');
   MED.pedra = cria('chefes/medusa/barril-pedra.png');
   MED.madeira = cria('inimigos/barris/barril-medusa.png');
   MED.fundo = cria('fundos/fundo-medusa-base.jpg');
@@ -39,10 +45,12 @@ const medOk = im => !!im && im.complete && im.naturalWidth > 0;
 // ---------- Estado ----------
 let medRaios = [];     // raios do olhar até os barris
 let medClarao = 0;     // clarão na tela quando os olhos abrem
-function medusaReset() { medRaios = []; medClarao = 0; }
+let medReflexo = null; // o olhar indo até a adaga e voltando para ela { t }
+function medusaReset() { medRaios = []; medReflexo = null; medClarao = 0; }
 function medusaInit(b) {
   medusaCarrega(); terraCarrega();
-  b.pose = 'parado'; b.poseT = 0; b.fase2 = false; b.spawnIn = 0.6; b.olharIn = 4.2;
+  b.pose = 'parado'; b.poseT = 0; b.fase2 = false; b.spawnIn = 0.6; b.olharIn = 3.4;
+  b.alvo = null; b.acertos = 0; b.vezes = 0;
 }
 
 // ela fica de pé no piso do templo
@@ -58,6 +66,11 @@ function medusaOlho(k) { const g = medusaGeom(); return { x: g.x + (MED_OLHOS[k]
 // ---------- lógica ----------
 function medusaTick(dt) {
   medClarao = Math.max(0, medClarao - dt);
+  if (medReflexo && (medReflexo.t += dt) > 0.6) medReflexo = null;
+  if (boss && boss.kind === 'medusa') {
+    if (boss.phase !== 'fight') boss.alvo = null;
+    else if (boss.alvo) { boss.alvo.t += dt; Object.assign(boss.alvo, medusaAlvoPos(boss)); }
+  }
   for (const r of medRaios) r.t += dt;
   medRaios = medRaios.filter(r => r.t < 0.45);
   for (const e of enemies) if (e.kind === 'barrilmed' && e.petT < 1) e.petT = Math.min(1, e.petT + dt / 0.35);
@@ -75,14 +88,57 @@ function medusaFight(b, dt) {
   const f = b.fase2 ? 1 : 0;
   if (b.pose === 'parado') {
     b.olharIn -= dt;
-    if (b.olharIn <= 0) { b.pose = 'preparando'; b.poseT = 0; sfx('medusaAviso'); }
+    if (b.olharIn <= 0) {
+      b.pose = 'preparando'; b.poseT = 0; sfx('medusaAviso'); medusaNovoAlvo(b);
+      if (b.vezes++ === 0) medusaLetra('Devolva o olhar!', '#FFE27A');
+    }
   } else {
     b.poseT += dt;
-    if (b.pose === 'preparando' && b.poseT >= MEDUSA_AVISO) { b.pose = 'olhar'; b.poseT = 0; medusaPetrifica(MEDUSA_PETRIFICA[f]); }
+    if (b.pose === 'preparando' && b.poseT >= MEDUSA_AVISO[f] && !(b.alvo && b.alvo.doomed && b.poseT < MEDUSA_AVISO[f] + 0.5)) { b.pose = 'olhar'; b.poseT = 0; b.alvo = null; medusaPetrifica(MEDUSA_PETRIFICA[f]); }
     else if (b.pose === 'olhar' && b.poseT >= MEDUSA_ABERTO) { b.pose = 'parado'; b.olharIn = MEDUSA_OLHAR[f]; }
+    else if (b.pose === 'reflete' && b.poseT >= 0.34) {                  // o olhar voltou: ela vira pedra
+      b.pose = 'pedra'; b.poseT = 0; b.acertos = 0; medusaNovoAlvo(b);
+      medClarao = 0.35; impacto(0.3, [40, 30, 80]); sfx('medusaOlhar'); medusaPoeira(medusaPeito(), 10); capReact('comemorando', 0.7);
+      medusaLetra('Medusa petrificada!', '#E6E1D2');
+    } else if (b.pose === 'pedra' && b.poseT >= MEDUSA_PEDRA[f] && !(b.alvo && b.alvo.doomed && b.poseT < MEDUSA_PEDRA[f] + 0.5)) medusaLiberta(b, f);
   }
+  if (b.pose === 'reflete' || b.pose === 'pedra') return;                // petrificada não manda barris
   b.spawnIn -= dt;
   if (b.spawnIn <= 0) { b.spawnIn = MEDUSA_SPAWN[f]; if (enemies.length < MEDUSA_MAX_TELA) medusaBarril(); }
+}
+// ---------- parry: devolver o olhar ----------
+function medusaPeito() { const g = medusaGeom(); return { x: g.x, y: g.pe - g.h * 0.55 }; }
+function medusaLetra(texto, cor) { const g = medusaGeom(); floaters.push({ x: Math.min(W - 100, Math.max(100, g.x)), y: Math.max(terraLado() ? 185 : 150, g.pe - g.h - 14), t: 0, text: texto, col: cor }); }
+// o símbolo fica na frente dos olhos (aviso) ou no peito da estátua
+function medusaAlvoPos(b) { const g = medusaGeom(); return b.pose === 'preparando' || b.pose === 'reflete' ? { x: g.x + (0.452 - 0.5) * g.w, y: g.pe - g.h * 0.80 } : { x: g.x + 0.02 * g.w, y: g.pe - g.h * 0.52 }; }
+function medusaNovoAlvo(b) { const l = SYMBOLS.filter(s => !b.alvo || s !== b.alvo.sym); b.alvo = Object.assign({ kind: 'alvoChefe', sym: l[Math.floor(Math.random() * l.length)], doomed: false, t: 0 }, medusaAlvoPos(b)); }
+function medusaAlvo(sym) { const b = boss; return b.phase === 'fight' && b.alvo && !b.alvo.doomed && b.alvo.sym === sym ? b.alvo : null; }
+// o golpe chegou nela (popEnemy do game.js)
+function medusaGolpe(t) {
+  const b = boss;
+  if (b.phase !== 'fight' || t !== b.alvo) return;
+  if (b.pose === 'preparando') {
+    b.alvo = null; b.pose = 'reflete'; b.poseT = 0; medReflexo = { t: 0 };
+    sfx('contraAtaque'); capReact('golpe', 0.5);
+  } else if (b.pose === 'pedra') {
+    b.acertos++; sfx('pedraQuebra'); medusaPoeira(t, 7); medusaLascas(t, 7);
+    score += 1; scoreBump = 0.18; ganhaOuro(1); coins.push({ sx: t.x, sy: t.y, t: 0 });
+    bossDamage(MEDUSA_DANO_PEDRA);
+    if (b.phase === 'fight') medusaNovoAlvo(b);
+  }
+}
+// a pedra se parte e ela volta a lutar
+function medusaLiberta(b, f) {
+  b.alvo = null; b.pose = 'parado'; b.olharIn = MEDUSA_OLHAR[f]; b.spawnIn = 0.4;
+  sfx('pedraQuebra'); shake = Math.max(shake, 0.2);
+  const g = medusaGeom();
+  for (let i = 0; i < 5; i++) medusaLascas({ x: g.x + (Math.random() - 0.5) * g.w * 0.5, y: g.pe - g.h * (0.15 + i * 0.17) }, 6);
+}
+function medusaLascas(p, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = 80 + Math.random() * 190;
+    debris.push({ x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, rot: 0, vr: 0, dw: 4 + Math.random() * 7, dh: 0, col: i % 3 ? '#B9B4A6' : '#8D897E', round: true, life: 0.7, t: 0 });
+  }
 }
 // os olhos se abrem: os barris mais perto dela viram pedra (os que já têm golpe a caminho escapam)
 function medusaPetrifica(n) {
@@ -128,26 +184,32 @@ function medusaDesenha() {
   let alpha = 1, x = g.x;
   if (b.phase === 'entry') alpha = bossEase((b.t - 1.0) / 0.9);
   const fim = b.phase === 'dying' || b.phase === 'out' ? (b.phase === 'out' ? 2.6 + b.outT : b.dyingT) : 0;
-  let pose = b.pose === 'olhar' ? 'petrificando' : 'parada';
-  if (fim || (b.hurt > 0 && b.pose !== 'olhar')) pose = 'dano';
+  const estatua = b.pose === 'pedra' && !fim;
+  let pose = b.pose === 'olhar' || b.pose === 'reflete' ? 'petrificando' : 'parada';
+  if (fim || (b.hurt > 0 && b.pose !== 'olhar' && b.pose !== 'reflete')) pose = 'dano';
   if (fim) alpha = Math.max(0, 1 - Math.max(0, fim - 1.4) / 1.2);
   if (b.pose === 'preparando') x += Math.sin(clock * 45) * 1.5;      // treme: aviso
   if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * Math.min(1, b.hurt / 0.25);
-  const im = medOk(MED[pose]) ? MED[pose] : MED.parada;
-  if (!medOk(im)) return;
+  let im = medOk(MED[pose]) ? MED[pose] : MED.parada;
+  if (estatua) {
+    const p = 'pedra-' + (b.acertos >= MEDUSA_TRINCA || b.poseT > MEDUSA_PEDRA[b.fase2 ? 1 : 0] - 0.7 ? 2 : 1);
+    im = medOk(MED[p]) ? MED[p] : medusaCinza();                      // (reserva: a pose de dano em cinza)
+    if (b.poseT > MEDUSA_PEDRA[b.fase2 ? 1 : 0] - 0.7) x += Math.sin(clock * 60) * 1.6;   // vai se soltar
+  }
+  if (!im.getContext && !medOk(im)) return;
   ctx.save();
   ctx.globalAlpha = alpha;
   terraSombra(g.x + g.w * 0.02, g.pe - 4, g.w * 0.34, 0.7);
-  const resp = 1 + Math.sin(b.t * 2.2) * 0.008;                      // respira (os pés ficam no chão)
+  const resp = estatua ? 1 : 1 + Math.sin(b.t * 2.2) * 0.008;                      // respira (os pés ficam no chão)
   ctx.translate(x, g.pe); ctx.scale(1, resp);
   ctx.drawImage(im, -g.w / 2, -g.h, g.w, g.h);
   if (fim) {                                                        // vencida pelo próprio reflexo: vira pedra e se desfaz
     ctx.globalAlpha = alpha * Math.min(1, fim / 1.1);
-    ctx.drawImage(medusaCinza(), -g.w / 2, -g.h, g.w, g.h);
+    ctx.drawImage(medOk(MED['pedra-2']) ? MED['pedra-2'] : medusaCinza(), -g.w / 2, -g.h, g.w, g.h);
     if (fim > 1.4 && Math.random() < 0.6) debris.push({ x: g.x + (Math.random() - 0.5) * g.w * 0.6, y: g.pe - Math.random() * g.h, vx: (Math.random() - 0.5) * 50, vy: -20, g: 200, rot: 0, vr: 0, dw: 4 + Math.random() * 6, dh: 0, col: 'rgba(190,186,176,0.85)', round: true, life: 0.8, t: 0 });
   }
   ctx.restore();
-  if (b.phase === 'fight' && b.pose !== 'parado') medusaBrilho(b);
+  if (b.phase === 'fight' && b.pose !== 'parado' && b.pose !== 'pedra') medusaBrilho(b);
 }
 let medCinzaCv = null;
 function medusaCinza() {   // a pose de dano em pedra (feita uma vez só)
@@ -162,7 +224,7 @@ function medusaCinza() {   // a pose de dano em pedra (feita uma vez só)
 }
 // olhos: brilho crescendo no aviso, forte com eles abertos
 function medusaBrilho(b) {
-  const f = b.pose === 'preparando' ? Math.min(1, b.poseT / MEDUSA_AVISO) * (0.75 + 0.25 * Math.sin(b.poseT * 22)) : 1 - 0.4 * b.poseT / MEDUSA_ABERTO;
+  const f = b.pose === 'preparando' ? Math.min(1, b.poseT / MEDUSA_AVISO[b.fase2 ? 1 : 0]) * (0.75 + 0.25 * Math.sin(b.poseT * 22)) : Math.max(0.3, 1 - 0.4 * b.poseT / MEDUSA_ABERTO);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 2; k++) {
     const p = medusaOlho(k), r = medusaGeom().w * (0.06 + 0.08 * f), g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
@@ -175,6 +237,8 @@ function medusaBrilho(b) {
 function medusaFX() {
   if (medClarao > 0) { ctx.fillStyle = 'rgba(255,232,150,' + 0.2 * medClarao / 0.35 + ')'; ctx.fillRect(0, 0, W, H); }
   if (!boss || boss.kind !== 'medusa') return;
+  medusaReflexoFX();
+  medusaAlvoFX(boss);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   for (const r of medRaios) {
     const a = 1 - r.t / 0.45;
@@ -186,6 +250,34 @@ function medusaFX() {
     }
   }
   ctx.restore();
+}
+// o olhar vai até a lâmina, brilha nela e volta para os olhos
+function medusaReflexoFX() {
+  const r = medReflexo; if (!r) return;
+  const m = { x: CAP_X() + 62, y: shipMetrics().deckY - 54 }, a = r.t < 0.34 ? 1 : 1 - (r.t - 0.34) / 0.26, vai = Math.min(1, r.t / 0.12), volta = Math.min(1, Math.max(0, (r.t - 0.14) / 0.16));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const raio = (x0, y0, x1, y1, w) => {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    ctx.strokeStyle = 'rgba(255,200,60,' + 0.45 * a + ')'; ctx.lineWidth = w * 3.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,250,210,' + 0.95 * a + ')'; ctx.lineWidth = w; ctx.stroke();
+  };
+  for (let k = 0; k < 2; k++) {
+    const p = medusaOlho(k);
+    raio(p.x, p.y, p.x + (m.x - p.x) * vai, p.y + (m.y - p.y) * vai, 3);
+    if (volta > 0) raio(m.x, m.y, m.x + (p.x - m.x) * volta, m.y + (p.y - m.y) * volta, 7);
+  }
+  if (vai >= 1) {
+    const R = 46, g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, R);
+    g.addColorStop(0, 'rgba(255,252,225,' + a + ')'); g.addColorStop(1, 'rgba(255,200,60,0)');
+    ctx.fillStyle = g; ctx.fillRect(m.x - R, m.y - R, R * 2, R * 2);
+  }
+  ctx.restore();
+}
+// símbolo do parry (com o anel do tempo) ou da estátua
+function medusaAlvoFX(b) {
+  if (b.phase !== 'fight' || !b.alvo) return;
+  if (b.pose === 'preparando') chefeAnel(b.alvo, Math.min(1, b.poseT / MEDUSA_AVISO[b.fase2 ? 1 : 0]));
+  chefeAlvo(b.alvo);
 }
 function drawBarrilMed(e) {
   const sc = easeBack(Math.max(0, e.born) / 0.3);
@@ -205,15 +297,16 @@ function drawBarrilMed(e) {
 CHEFES_NOVOS.medusa = {
   nome: 'Medusa', aviso: 'Não olhe nos olhos dela!', vencido: 'Medusa derrotada!', tema: 'pedra', som: 'medusaEntra',
   hp: MEDUSA_HP, terra: true, carrega: medusaCarrega, reset: medusaReset, init: medusaInit, geom: medusaGeom, tick: medusaTick, fight: medusaFight,
+  alvo: medusaAlvo, acerto: medusaGolpe,
   desenha: medusaDesenha, fx: medusaFX, fundoOk: () => medOk(MED.fundo), fundo: (t, e) => terraFundo(MED.fundo, MED_FOGO, t, e)
 };
 
 // ---------- Traduções ----------
 const MED_TR = {
-  en: { 'Não olhe nos olhos dela!': "Don't look into her eyes!", 'Medusa derrotada!': 'Medusa defeated!', 'Virou pedra!': 'Turned to stone!', 'Olhar mais forte!': 'Stronger gaze!' },
-  es: { 'Não olhe nos olhos dela!': '¡No la mires a los ojos!', 'Medusa derrotada!': '¡Medusa derrotada!', 'Virou pedra!': '¡Se volvió piedra!', 'Olhar mais forte!': '¡Mirada más fuerte!' },
-  it: { 'Não olhe nos olhos dela!': 'Non guardarla negli occhi!', 'Medusa derrotada!': 'Medusa sconfitta!', 'Virou pedra!': 'Diventato pietra!', 'Olhar mais forte!': 'Sguardo più forte!' },
-  fr: { 'Não olhe nos olhos dela!': 'Ne la regarde pas dans les yeux !', 'Medusa derrotada!': 'Méduse vaincue !', 'Virou pedra!': 'Changé en pierre !', 'Olhar mais forte!': 'Regard plus puissant !' },
-  ja: { 'Não olhe nos olhos dela!': '彼女の目を見るな！', 'Medusa derrotada!': 'メデューサを倒した！', 'Virou pedra!': '石になった！', 'Olhar mais forte!': '視線が強まった！' }
+  en: { 'Não olhe nos olhos dela!': "Don't look into her eyes!", 'Medusa derrotada!': 'Medusa defeated!', 'Virou pedra!': 'Turned to stone!', 'Olhar mais forte!': 'Stronger gaze!', 'Devolva o olhar!': 'Reflect the gaze!', 'Medusa petrificada!': 'Medusa petrified!' },
+  es: { 'Não olhe nos olhos dela!': '¡No la mires a los ojos!', 'Medusa derrotada!': '¡Medusa derrotada!', 'Virou pedra!': '¡Se volvió piedra!', 'Olhar mais forte!': '¡Mirada más fuerte!', 'Devolva o olhar!': '¡Devuelve la mirada!', 'Medusa petrificada!': '¡Medusa petrificada!' },
+  it: { 'Não olhe nos olhos dela!': 'Non guardarla negli occhi!', 'Medusa derrotada!': 'Medusa sconfitta!', 'Virou pedra!': 'Diventato pietra!', 'Olhar mais forte!': 'Sguardo più forte!', 'Devolva o olhar!': 'Rifletti lo sguardo!', 'Medusa petrificada!': 'Medusa pietrificata!' },
+  fr: { 'Não olhe nos olhos dela!': 'Ne la regarde pas dans les yeux !', 'Medusa derrotada!': 'Méduse vaincue !', 'Virou pedra!': 'Changé en pierre !', 'Olhar mais forte!': 'Regard plus puissant !', 'Devolva o olhar!': 'Renvoie le regard !', 'Medusa petrificada!': 'Méduse pétrifiée !' },
+  ja: { 'Não olhe nos olhos dela!': '彼女の目を見るな！', 'Medusa derrotada!': 'メデューサを倒した！', 'Virou pedra!': '石になった！', 'Olhar mais forte!': '視線が強まった！', 'Devolva o olhar!': '視線を跳ね返せ！', 'Medusa petrificada!': 'メデューサが石化した！' }
 };
 for (const l in MED_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], MED_TR[l]);

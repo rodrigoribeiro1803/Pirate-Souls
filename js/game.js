@@ -468,7 +468,7 @@ function update(dt) {
     if (capQueue) { capQueue.at -= dt; if (capQueue.at <= 0) { capReact(capQueue.pose, capQueue.secs); capQueue = null; } }
     balls.forEach(b => b.t += dt);
     for (const b of balls) {
-        if (!b.done && b.t >= b.dur) { b.done = true; popEnemy(b.target); rumVigorEncadeia(b.target); }   // a bola chegou: estoura
+        if (!b.done && b.t >= b.dur) { b.done = true; espadaImpacto(b.target.x, b.target.y); popEnemy(b.target); rumVigorEncadeia(b.target); }   // a bola chegou: estoura
     }
     balls = balls.filter(b => !b.done);
 
@@ -727,6 +727,7 @@ function drawCaptainSprite(jy) {
         ctx.save();
         ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
         if (capPose === 'dano' && capT > 0 && !over) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
+        if (terraVira()) ctx.scale(-1, 1);   // chefe atrás dele (terra.js)
         const gu = capPose === 'golpe' && capT > 0 && !over ? 1 - capT / capDur : -1, golpe = gu >= 0 ? terraPoseGolpe(gu) : null;   // golpe com a lâmina (terra.js)
         if (golpe) ctx.translate(terraAvanco(gu), 0);
         ctx.drawImage(golpe || CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
@@ -1637,10 +1638,11 @@ function render() {
         ctx.restore();
     }
 
+    espadaDesenhaImpactos();   // o elemento da espada explode no alvo (espadas.js)
     drawGoldOverlay();   // tela dourada do Modo Ouro
     rumDesenhaEfeitos();   // câmera lenta do Rum de Tempo (rum.js)
-    ghosts.forEach(g => drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)));
-    drawStroke(current, '#E0B341', 1);
+    ghosts.forEach(g => { if (!espadaTraco(g.pts, Math.max(g.a, 0))) drawStroke(g.pts, '#E0B341', Math.max(g.a, 0)); });   // a espada equipada muda o traço (espadas.js)
+    if (!espadaTraco(current, 1)) drawStroke(current, '#E0B341', 1);
 
     const HO = hudOuroPos();
     drawCoin(HO.x, HO.y, 12 + coinBump * 30);

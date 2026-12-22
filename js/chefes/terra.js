@@ -48,17 +48,50 @@ let terraArma = 'adaga';
 function terraCarrega(arma) {
   terraArma = arma || 'adaga';
   for (const id of GOLPE_ROUPAS) if ((id === capitaoEquip || id === 'classico') && !GOLPE_IMG[terraArma + ':' + id]) GOLPE_IMG[terraArma + ':' + id] = [1, 3].map(n => { const i = new Image(); i.src = 'assets/images/' + (CAPITAES[id].pasta || 'capitao/roupas/' + id + '/') + GOLPE_ARMA[terraArma] + n + '.png'; return i; });
+  if (terraArma === 'espada' && espadaEquip !== 'classico') terraCarregaMao();
+}
+// espada elemental na mão: pose do golpe de mão vazia (capitao-mao-1/-3.png) + a imagem da espada da loja, montadas uma vez só
+const GOLPE_MAO = {           // onde está a mão (px do quadro 418x277): [pose 1, pose 3] (scripts/espada_mao.py). ROUPA NOVA: pôr aqui
+  classico: [[146.8, 95], [262.4, 182.7]], explorador: [[149, 93], [261.9, 183]], almirante: [[146.6, 97.7], [262, 183.7]], fantasma: [[141, 94], [266.3, 183.4]],
+  esqueleto: [[144.7, 97.8], [261.7, 183.9]], corsario: [[147.3, 94.4], [265.2, 182.7]], rei: [[143.3, 99.9], [257.5, 184.5]]
+};
+const GOLPE_ESPADA_TAM = 150; // comprimento da espada no quadro (px)
+const MAO_IMG = {}, GOLPE_PRONTO = {};   // roupa -> [pose 1, pose 3] sem espada; 'espada:roupa' -> as duas telas montadas
+function terraCarregaMao() {
+  const id = capitaoEquip;
+  if (GOLPE_MAO[id] && !MAO_IMG[id]) MAO_IMG[id] = [1, 3].map(n => { const i = new Image(); i.src = 'assets/images/' + (CAPITAES[id].pasta || 'capitao/roupas/' + id + '/') + 'capitao-mao-' + n + '.png'; return i; });
+}
+function terraEspadaNaMao() {
+  const roupa = capitaoAtual(), ch = espadaEquip + ':' + roupa;
+  if (GOLPE_PRONTO[ch]) return GOLPE_PRONTO[ch];
+  const M = MAO_IMG[roupa], esp = tavCatImgs['taverna/espada-' + espadaEquip + '.png'], ok = i => i && i.complete && i.naturalWidth;
+  if (!M || !M.every(ok) || !ok(esp)) return null;
+  return GOLPE_PRONTO[ch] = M.map((corpo, p) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), z = 2, k = GOLPE_ESPADA_TAM / esp.naturalWidth, m = GOLPE_MAO[roupa][p];
+    c.width = 418 * z; c.height = 277 * z; g.scale(z, z); g.imageSmoothingQuality = 'high';
+    const espada = corte => {                                      // o punho (29% do comprimento) cai na mão; corte = de onde a espada aparece
+      const w = esp.naturalWidth, h = esp.naturalHeight, x0 = w * corte;
+      g.save(); g.translate(m[0], m[1]); g.rotate((p ? 31 : -35) * Math.PI / 180); g.scale(k, k); g.drawImage(esp, x0, 0, w - x0, h, x0 - w * 0.29, -h / 2, w - x0, h); g.restore();
+    };
+    if (!p) espada(0);                                             // armando: a espada fica atrás do punho
+    g.drawImage(corpo, 0, 0, 418, 277);
+    if (p) espada(0.27);                                           // cortando: guarda e lâmina na frente
+    return c;
+  });
 }
 // imagem do golpe agora (u = 0 a 1): arma o braço (1) e corta em diagonal (3), sempre com a MESMA mão. null = a roupa ainda não tem
 // (a pose 2 das folhas saiu com a adaga na outra mão: não é usada)
 function terraPoseGolpe(u) {
+  if (terraArma === 'espada' && espadaEquip !== 'classico') { const e = terraEspadaNaMao(); if (e) return e[u < GOLPE_VIRA ? 0 : 1]; }   // (ainda baixando: usa a espada comum)
   const q = GOLPE_IMG[terraArma + ':' + capitaoAtual()];
   return q && q.every(i => i.complete && i.naturalWidth) ? q[u < GOLPE_VIRA ? 0 : 1] : null;
 }
 // o corpo recua um pouco ao armar e avança no corte (px)
 function terraAvanco(u) { return u < GOLPE_VIRA ? -5 * u / GOLPE_VIRA : 12 * (1 - (u - GOLPE_VIRA) / (1 - GOLPE_VIRA)); }
 // de onde sai o corte: do arco que a lâmina faz na frente dele
-function terraMao() { return { x: CAP_X() + 70, y: shipMetrics().deckY - 78 }; }
+// o chefe passou para trás do Jasper (tela deitada): ele se vira (olhaTras do chefe em CHEFES_NOVOS)
+function terraVira() { const n = boss && CHEFES_NOVOS[boss.kind]; return !!(n && n.olhaTras && n.olhaTras(boss)); }
+function terraMao() { return { x: CAP_X() + (terraVira() ? -70 : 70), y: shipMetrics().deckY - 78 }; }
 
 // o golpe (cannonShoot do game.js chama no lugar do canhão)
 function terraGolpe(targets) {
@@ -78,6 +111,7 @@ const TERRA_TRACO_RESERVA = [{ x: -0.5, y: 0.35 }, { x: -0.1, y: -0.1 }, { x: 0.
 function terraDesenhaCorte(b) {
   if (b.t < 0) return;
   const u = Math.min(1, b.t / b.dur), pts = b.corte || TERRA_TRACO_RESERVA;
+  const E = ESPADAS[espadaEquip], enf = ESPADA_ENFEITE[espadaEquip];   // cor da espada equipada (espadas.js)
   ctx.save();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (let k = 3; k >= 0; k--) {                       // o corte e 3 rastros atrás dele
@@ -85,10 +119,15 @@ function terraDesenhaCorte(b) {
     const x = b.m.x + (b.target.x - b.m.x) * e, y = b.m.y + (b.target.y - b.m.y) * e, esc = CORTE_TAM * (0.35 + 0.65 * v);
     ctx.save(); ctx.translate(x, y);
     ctx.globalAlpha = k ? 0.16 * (4 - k) : 1;
+    if (k && enf && espadaArte(espadaEquip)) {          // com arte, o rastro é uma sombra só da própria arte
+      if (k === 1) espadaFaixa(espadaArte(espadaEquip), pts.map(p => ({ x: p.x * esc, y: p.y * esc })), 0.35, ARTE_ALT * 0.8);
+      ctx.restore(); continue;
+    }
+    if (!k && enf) { const P = pts.map(p => ({ x: p.x * esc, y: p.y * esc })), A = espadaArte(espadaEquip); if (A) espadaFaixa(A, P, 1, ARTE_ALT * 0.8); else espadaRisca(E, enf, P, 1, ESPADA_PASSO[espadaEquip]); ctx.restore(); continue; }   // espada elemental
     terraCaminho(pts, esc);
-    ctx.strokeStyle = 'rgba(255,190,70,0.45)'; ctx.lineWidth = 15; ctx.stroke();
-    ctx.strokeStyle = '#FFD773'; ctx.lineWidth = 7; ctx.stroke();
-    if (!k) { ctx.strokeStyle = '#FFFDF0'; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.strokeStyle = E.aura; ctx.lineWidth = 15; ctx.stroke();
+    ctx.strokeStyle = E.cor; ctx.lineWidth = 7; ctx.stroke();
+    if (!k) { ctx.strokeStyle = E.miolo; ctx.lineWidth = 3; ctx.stroke(); }
     ctx.restore();
   }
   ctx.restore();
@@ -127,5 +166,22 @@ function terraFundo(im, fogo, t, entry) {
     }
     ctx.globalAlpha = Math.min(1, entry * 2.2);
   }
+  ctx.restore();
+}
+
+// ---------- parry: símbolo no próprio chefe (minotauro.js, medusa.js) ----------
+// anel que fecha em volta do símbolo: o tempo que resta (u = 0 a 1)
+function chefeAnel(a, u) {
+  if (a.t < 0.12) return;
+  ctx.save(); ctx.globalAlpha = a.doomed ? 0.3 : 0.9; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(30,16,8,0.75)'; ctx.beginPath(); ctx.arc(a.x, a.y, 39, 0, 6.29); ctx.stroke();
+  ctx.lineWidth = 3.4; ctx.strokeStyle = u < 0.6 ? '#FFD773' : '#FF5A3A'; ctx.beginPath(); ctx.arc(a.x, a.y, 39, -1.571, -1.571 + 6.283 * (1 - u)); ctx.stroke();
+  ctx.restore();
+}
+function chefeAlvo(a) {
+  const tam = 50 * easeBack(a.t / 0.25);
+  if (tam < 2) return;
+  ctx.save(); if (a.doomed) ctx.globalAlpha = 0.45;
+  drawSymbolTile(a.sym, a.x, a.y, tam);
   ctx.restore();
 }

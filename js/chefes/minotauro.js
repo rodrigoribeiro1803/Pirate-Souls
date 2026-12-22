@@ -6,7 +6,7 @@
 //  - não desenhou: a chifrada tira 1 vida do Jasper
 //  - a batida na parede derruba barris do teto (estourar barril não tira vida dele)
 //  - FASE 2 (metade da vida): investe mais rápido e às vezes o símbolo muda no meio do caminho
-//  Artes: assets/images/chefes/minotauro/ (as 4 poses estão na mesma escala)
+//  Artes: assets/images/chefes/minotauro/ (todas as poses estão na mesma escala; em pé ele corre de FRENTE, deitado corre de lado)
 //  (carregue DEPOIS do terra.js e ANTES do game.js)
 // ======================================================
 
@@ -17,6 +17,7 @@ const MINO_DESCANSO = [1.4, 0.8];      // segundos parado entre uma investida e 
 const MINO_AVISO = 1.0;                // segundos raspando o casco
 const MINO_INVESTE = [2.7, 2.0];       // segundos até alcançar o Jasper (é o tempo para desenhar)
 const MINO_TONTO = [3.8, 3.3];         // segundos tonto
+const MINO_PASSO = 13;                 // ritmo do galope (uma passada a cada PI / 13 s)
 const MINO_TROCA = 0.45;               // fase 2: chance de o símbolo mudar no meio da investida
 const MINO_BARRIS = [2, 3];            // barris que caem do teto a cada batida
 const MINO_ALTURA = 235;               // altura dele em pé, com os chifres (o Jasper tem 175)
@@ -26,6 +27,10 @@ const MINO_FOGO = [{ x: 0.214, y: 0.50 }, { x: 0.794, y: 0.50 }];   // as duas t
 const MINO_POSES = {
   parado:    { h: 640, px: 0.50, testa: { x: 0.42, y: 0.07 }, olhos: [{ x: 0.29, y: 0.19 }, { x: 0.44, y: 0.19 }] },
   investida: { h: 525, px: 0.61, testa: { x: 0.20, y: 0.10 }, olhos: [{ x: 0.203, y: 0.25 }] },
+  // de frente (tela em pé): px = focinho, para a cabeça não pular de um passo para o outro
+  'raspa-frente': { h: 560, px: 0.49, testa: { x: 0.474, y: 0.09 }, olhos: [{ x: 0.408, y: 0.237 }, { x: 0.534, y: 0.237 }] },
+  'corre-1': { h: 614, px: 0.494, testa: { x: 0.494, y: 0.03 }, olhos: [{ x: 0.423, y: 0.217 }, { x: 0.554, y: 0.217 }] },
+  'corre-2': { h: 614, px: 0.534, testa: { x: 0.534, y: 0.03 }, olhos: [{ x: 0.469, y: 0.217 }, { x: 0.597, y: 0.217 }] },
   tonto:     { h: 640, px: 0.50, testa: { x: 0.42, y: 0.07 }, olhos: [] },
   dano:      { h: 627, px: 0.60, testa: { x: 0.62, y: 0.09 }, olhos: [] }
 };
@@ -46,18 +51,23 @@ function minoReset() {}
 function minoInit(b) {
   minoCarrega(); terraCarrega('espada');
   const c = minoCasa();
-  Object.assign(b, { passo: 'parado', passoT: 0, fase2: false, alvo: null, x: c.x, pe: c.pe, esc: 1, de: null, golpe: false, cai: [], vez: 0, dur: 0, troca: false });
+  Object.assign(b, { passo: 'parado', passoT: 0, fase2: false, alvo: null, x: c.x, pe: c.pe, esc: 1, de: null, golpe: false, cai: [], vez: 0, dur: 0, troca: false, paredeDir: terraLado() > 0 });
 }
-// lugares: a casa dele, o Jasper e a parede em que ele bate (em pé: passa direto e bate na da esquerda; deitado: o golpe joga ele de volta na pedra da direita)
+// lugares: a casa dele, o Jasper e a parede em que ele bate (alterna: numa vez passa direto e bate no pilar da esquerda; na outra o golpe joga ele de volta no da direita)
 function minoAltura() { const lado = terraLado(), c = minoCasa(); return Math.max(110, Math.min(c.pe - (lado ? 82 : 122), MINO_ALTURA)); }
 function minoCasa() {
   const F = terraFundoRet(), lado = terraLado(), deck = shipMetrics().deckY;
   return lado ? { x: W / 2 + lado * 0.95, pe: deck + 14, esc: 1 } : { x: W * 0.62, pe: Math.min(F.y + F.h * MINO_PE_Y, deck - 62), esc: 1 };
 }
-function minoNoJasper() { const deck = shipMetrics().deckY; return terraLado() ? { x: CAP_X() + 120, pe: deck + 16, esc: 1.04 } : { x: CAP_X() + 108, pe: deck - 12, esc: 1.12 }; }
+function minoNoJasper() { const deck = shipMetrics().deckY; return terraLado() ? { x: CAP_X() + 120, pe: deck + 16, esc: 1.04 } : { x: CAP_X() + 92, pe: deck - 6, esc: 1.25 }; }
 function minoParede() {
-  const c = minoCasa(), deck = shipMetrics().deckY;
-  return terraLado() ? { x: Math.min(W - 70, c.x + 22), pe: deck + 20, esc: 1 } : { x: Math.max(78, W * 0.24), pe: c.pe + (deck - c.pe) * 0.18, esc: 1.04 };
+  const c = minoCasa(), deck = shipMetrics().deckY, dir = boss.paredeDir;
+  if (terraLado()) {                                    // (tela larga: ele vai até o pilar de verdade)
+    const F = terraFundoRet(), pilar = i => F.x + MINO_FOGO[i].x * F.w;
+    return { x: dir ? Math.min(W - 70, Math.max(c.x + 22, pilar(1) - 60)) : Math.max(74, Math.min(CAP_X() - 165, pilar(0) + 60)), pe: deck + 20, esc: 1 };
+  }
+  const m = Math.max(78, W * 0.24);
+  return { x: dir ? W - m : m, pe: c.pe + (deck - c.pe) * 0.18, esc: 1.04 };
 }
 function minoGeom() {
   const h = minoAltura() * boss.esc;
@@ -65,7 +75,12 @@ function minoGeom() {
 }
 function minoPose(b) {
   if (b.phase === 'dying' || b.phase === 'out' || (b.hurt > 0 && b.passo === 'tonto')) return 'dano';
-  if (b.passo === 'desvia' && terraLado()) return 'dano';
+  if (b.passo === 'desvia' && b.paredeDir) return 'dano';
+  if (!terraLado()) {
+    if (b.passo === 'raspa') return 'raspa-frente';
+    if (b.passo === 'investe') return Math.floor(b.passoT * MINO_PASSO / Math.PI) % 2 ? 'corre-2' : 'corre-1';   // uma perna em cada passada
+    if (b.passo === 'acerta') return 'corre-1';
+  }
   return { raspa: 'investida', investe: 'investida', desvia: 'investida', acerta: 'investida', tonto: 'tonto' }[b.passo] || 'parado';
 }
 // ponto da arte (fração) na tela
@@ -86,7 +101,7 @@ function minoTick(dt) {
   if (!b || b.kind !== 'minotauro') return;
   if (b.phase === 'entry') { const c = minoCasa(); b.x = c.x; b.pe = c.pe; }   // (a tela pode girar)
   if (b.phase !== 'fight') { b.alvo = null; return; }
-  if (b.alvo) { b.alvo.t += dt; const p = minoPonto(b, b.passo === 'tonto' ? 'tonto' : 'investida', MINO_POSES[b.passo === 'tonto' ? 'tonto' : 'investida'].testa); b.alvo.x = p.x; b.alvo.y = p.y; }
+  if (b.alvo) { b.alvo.t += dt; const pose = b.passo === 'tonto' ? 'tonto' : minoPose(b), p = minoPonto(b, pose, MINO_POSES[pose].testa); b.alvo.x = p.x; b.alvo.y = p.y; }
 }
 function minoFight(b, dt) {
   const f = b.fase2 ? 1 : 0;
@@ -117,13 +132,13 @@ function minoFight(b, dt) {
       minoVai(b, 'acerta');
     }
   } else if (b.passo === 'desvia') {
-    const u = Math.min(1, b.passoT / (terraLado() ? 0.42 : 0.32));
-    minoEntre(b, minoParede(), u); if (terraLado()) b.pe -= Math.sin(u * Math.PI) * 34;
+    const u = Math.min(1, b.passoT / (b.paredeDir ? 0.42 : 0.32));
+    minoEntre(b, minoParede(), u); if (b.paredeDir) b.pe -= Math.sin(u * Math.PI) * 34;
     if (u >= 1) minoBate(b, f);
   } else if (b.passo === 'tonto') {
     const p = minoParede(); b.x = p.x; b.pe = p.pe; b.esc = p.esc;
     if (Math.random() < dt * 7) minoPoeira(b.x + (Math.random() - 0.5) * 50, b.pe - minoAltura() * (0.6 + Math.random() * 0.4), 1, true);
-    if (b.passoT >= MINO_TONTO[f] && !(b.alvo && b.alvo.doomed && b.passoT < MINO_TONTO[f] + 0.5)) { b.alvo = null; minoVai(b, 'recua'); }
+    if (b.passoT >= MINO_TONTO[f] && !(b.alvo && b.alvo.doomed && b.passoT < MINO_TONTO[f] + 0.5)) { b.alvo = null; b.paredeDir = !b.paredeDir; minoVai(b, 'recua'); }
   } else if (b.passo === 'acerta') {
     if (b.passoT >= 0.35) minoVai(b, 'recua');
   } else if (b.passo === 'recua') {                                          // salta de volta para o lugar dele
@@ -136,7 +151,7 @@ function minoFight(b, dt) {
 function minoBate(b, f) {
   minoVai(b, 'tonto'); minoNovoAlvo(b);
   sfx('minotauroBate'); impacto(0.4, [60, 40, 90]);
-  const dir = terraLado() ? -1 : 1, x = Math.min(W - 8, Math.max(8, b.x - dir * minoAltura() * 0.42)), y = b.pe - minoAltura() * 0.62;
+  const dir = b.paredeDir ? -1 : 1, x = Math.min(W - 8, Math.max(8, b.x - dir * minoAltura() * 0.42)), y = b.pe - minoAltura() * 0.62;
   for (let i = 0; i < 12; i++) debris.push({ x: x, y: y + (Math.random() - 0.5) * 70, vx: dir * (40 + Math.random() * 240), vy: -80 - Math.random() * 220, rot: 0, vr: 0, dw: 5 + Math.random() * 9, dh: 0, col: i % 2 ? '#8E938F' : '#6C726F', round: true, life: 0.8, t: 0 });
   minoPoeira(x + dir * 20, y, 8);
   const n = MINO_BARRIS[f], ini = Math.random();
@@ -189,15 +204,16 @@ function minoDesenha() {
   if (fim) { alpha = Math.max(0, 1 - Math.max(0, fim - 1.4) / 1.1); giro = 0.14 * bossEase(fim / 1.2); }
   if (b.phase === 'fight') {
     if (b.passo === 'raspa') x += Math.sin(b.passoT * 26) * 2.5 + 10 * Math.min(1, b.passoT / MINO_AVISO);   // toma impulso
-    if (b.passo === 'investe' || b.passo === 'desvia') { pe -= Math.abs(Math.sin(b.passoT * 13)) * 9; giro = Math.sin(b.passoT * 13) * 0.025; }   // galope
+    if (b.passo === 'investe' || b.passo === 'desvia') { pe -= Math.abs(Math.sin(b.passoT * MINO_PASSO)) * 9; giro = Math.sin(b.passoT * MINO_PASSO) * 0.025; }   // galope
     if (b.passo === 'tonto') giro = Math.sin(b.passoT * 3.4) * 0.085;                                              // balança em cima dos cascos
     if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * Math.min(1, b.hurt / 0.25);
   }
+  const frente = pose.startsWith('corre');
   ctx.save();
   ctx.globalAlpha = alpha;
   terraSombra(b.x, chao - 4, minoAltura() * 0.33 * b.esc, 0.7);
   if (b.phase === 'fight' && (b.passo === 'desvia' || (b.passo === 'investe' && b.passoT > b.dur * 0.35))) {      // rastro da corrida
-    for (let k = 2; k >= 1; k--) { ctx.globalAlpha = 0.13 * (3 - k); minoSprite(pose, x + k * 22, pe - (terraLado() ? 0 : k * 9), b.esc * (1 - k * 0.02), giro); }
+    for (let k = 2; k >= 1; k--) { ctx.globalAlpha = 0.13 * (3 - k); minoSprite(pose, x + k * (frente ? 3 : 22), pe - (terraLado() ? 0 : k * 9), b.esc * (1 - k * 0.02), giro); }
     ctx.globalAlpha = alpha;
   }
   if (pose === 'parado') {                                                                                          // respira (os pés ficam no chão)
@@ -210,8 +226,9 @@ function minoDesenha() {
 function minoOlhos(b) {
   const f = b.passo === 'raspa' ? Math.min(1, b.passoT / MINO_AVISO) : 0.8;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (const o of MINO_POSES.investida.olhos) {
-    const p = minoPonto(b, 'investida', o), r = minoAltura() * b.esc * 0.075 * f + 1, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+  const pose = minoPose(b);
+  for (const o of MINO_POSES[pose].olhos) {
+    const p = minoPonto(b, pose, o), r = minoAltura() * b.esc * 0.075 * f + 1, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
     g.addColorStop(0, 'rgba(255,190,70,' + 0.75 * f + ')'); g.addColorStop(1, 'rgba(255,90,20,0)');
     ctx.fillStyle = g; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
   }
@@ -221,25 +238,16 @@ function minoOlhos(b) {
 function minoFX() {
   const b = boss;
   if (!b || b.kind !== 'minotauro' || b.phase !== 'fight' || !b.alvo) return;
-  const a = b.alvo, tam = 50 * easeBack(a.t / 0.25);
-  if (tam < 2) return;
-  if (b.passo === 'investe') {                                              // anel que fecha: o tempo que resta
-    const u = Math.min(1, b.passoT / b.dur);
-    ctx.save(); ctx.globalAlpha = a.doomed ? 0.3 : 0.9; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(30,16,8,0.75)'; ctx.beginPath(); ctx.arc(a.x, a.y, 39, 0, 6.29); ctx.stroke();
-    ctx.lineWidth = 3.4; ctx.strokeStyle = u < 0.6 ? '#FFD773' : '#FF5A3A'; ctx.beginPath(); ctx.arc(a.x, a.y, 39, -1.571, -1.571 + 6.283 * (1 - u)); ctx.stroke();
-    ctx.restore();
-  }
-  ctx.save(); if (a.doomed) ctx.globalAlpha = 0.45;
-  drawSymbolTile(a.sym, a.x, a.y, tam);
-  ctx.restore();
+  if (b.passo === 'investe') chefeAnel(b.alvo, Math.min(1, b.passoT / b.dur));
+  chefeAlvo(b.alvo);
 }
 
 CHEFES_NOVOS.minotauro = {
   nome: 'Minotauro', aviso: 'Rebata a investida!', vencido: 'Minotauro derrotado!', tema: 'pedra', som: 'minotauroEntra',
   hp: MINO_HP, terra: true, carrega: minoCarrega, reset: minoReset, init: minoInit, geom: minoGeom, tick: minoTick, fight: minoFight,
   alvo: minoAlvo, acerto: minoAcerto, imune: b => !b.golpe,                  // só os golpes na testa, com ele tonto, tiram vida
-  desenha: minoDesenha, fx: minoFX, fundoOk: () => minoOk(MINO.fundo), fundo: (t, e) => terraFundo(MINO.fundo, MINO_FOGO, t, e)
+  desenha: minoDesenha, fx: minoFX, olhaTras: b => !!terraLado() && b.phase !== 'entry' && b.x < CAP_X() - 40,   // deitado e caído no pilar da esquerda: o Jasper se vira para ele
+  fundoOk: () => minoOk(MINO.fundo), fundo: (t, e) => terraFundo(MINO.fundo, MINO_FOGO, t, e)
 };
 
 // ---------- Traduções ----------

@@ -54,7 +54,7 @@ const TAV_FALAS = [
 // vendedor: x = meio, y = linha dos pés, h = altura (pixels do fundo); falas[0] é a saudação ao entrar na sala.
 // icone = imagem (em assets/images/) da bolinha da loja na fileira embaixo da placa; amb = som ambiente da sala (assets/audio/ambiente-<amb>.mp3)
 // prov = fundo provisório enquanto a arte da sala não chega (outro fundo com filtro de cor)
-const TAV_ORDEM = [-2, -1, 0, 1, 2];   // da esquerda para a direita
+const TAV_ORDEM = [-2, -1, 0, 1, 2, 3];   // da esquerda para a direita
 const TAV_ICONE_TAVERNA = 'taverna/rum-misterio.png';
 const TAV_SALAS = {
     '-2': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg', icone: 'barco/gaivota-1.png', amb: 'mascotes',
@@ -110,6 +110,19 @@ const TAV_SALAS = {
                 'Um navio é tão forte quanto a sua quilha.',
                 'Escolha com calma. Um bom navio leva você até o fim do mapa.',
                 'Tenho plantas de navios de todos os mares.'
+            ] } },
+    '3':  { nome: 'Espadaria', fundo: 'espadaria-fundo.jpg', icone: 'taverna/espada-classico.png', amb: 'espadaria',
+            centroX: 392, centroYDeitado: 625,   // tela deitada: a câmera desce para os botões das salas não cobrirem o quadro
+            // as espadas que ainda não são suas ficam no quadro, 3 por vez; comprou uma, a próxima ocupa o lugar (tavVagaEspada). Tocar numa abre o livro na página dela
+            alvos: Object.keys(ESPADAS).filter(id => id !== 'classico').map(id => ({ cat: 'espadas', item: id, vaga: true, img: 'espada-' + id + '.png', x: 286, y: 0, w: 168, base: 0.5, semBrilho: true, sombra: { dx: 1, dy: 3, blur: 3, a: 0.35 } }))
+                .concat([{ cat: 'espadas', placa: 'Espadas', zona: { x: 193, y: 543, w: 188, h: 156 } }]),
+            vendedor: { parado: 'espadarte-parado.png', acenando: 'espadarte-acenando.png', som: 'espadarteFala', x: 508, y: 915, h: 345, falas: [
+                'Bem-vindo à Espadaria. Aqui nenhuma lâmina é igual à outra.',
+                'Uma espada não faz o capitão. Mas anuncia a chegada dele.',
+                'O corte é o mesmo em todas. O rastro é que conta quem você é.',
+                'Esta cicatriz? Foi a última vez que baixei a guarda.',
+                'Afio cada lâmina ao nascer do sol. Nunca faltei um dia.',
+                'Firme o pulso, capitão. O resto a lâmina ensina.'
             ] } }
 };
 const tavImgs = {};
@@ -122,7 +135,7 @@ for (const k in TAV_SALAS) {
 }
 // bolinhas da fileira embaixo da placa (uma por loja)
 // ícone próprio da loja: assets/images/taverna/icones/loja-<nome>.png (enquanto não existe, usa a imagem de um item)
-const TAV_ICONE_PROPRIO = { '-2': 'mascotes', '-1': 'alfaiataria', '0': 'taverna', '1': 'arsenal', '2': 'estaleiro' };
+const TAV_ICONE_PROPRIO = { '-2': 'mascotes', '-1': 'alfaiataria', '0': 'taverna', '1': 'arsenal', '2': 'estaleiro', '3': 'espadaria' };
 const tavIcoImgs = {};
 for (const s of TAV_ORDEM) for (const f of [tavIcone(s), 'taverna/icones/loja-' + TAV_ICONE_PROPRIO[s] + '.png'])
     if (!tavIcoImgs[f]) { tavIcoImgs[f] = new Image(); tavIcoImgs[f].src = 'assets/images/' + f; }
@@ -164,12 +177,12 @@ function tavEnfeiteRect(e) {
     return { x: q.x - w / 2, y: q.y - h + 10 * q.k, w: w, h: h, k: q.k };   // afunda um pouco no tampo
 }
 
-let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs' | 'armas' | 'mascotes'
+let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs' | 'armas' | 'mascotes' | 'espadas'
 let tavFala = TAV_FALAS[0], tavFalaT = 0, tavAceno = 0;   // tavAceno: tempo do aceno (só quando você aperta para comprar)
 let tavAviso = null;               // { txt, t } mensagem rápida (comprou / sem ouro)
 let tavUltimoT = null;
 let tavFalaSala = 0;                 // de que sala é quem está falando (o balão só aparece nela)
-let tavSala = 0, tavDesliza = null;    // sala aberta (-2 mascotes, -1 alfaiataria, 0 taverna, 1 arsenal, 2 estaleiro) e animação { de, para, dir, t }
+let tavSala = 0, tavDesliza = null;    // sala aberta (-2 mascotes, -1 alfaiataria, 0 taverna, 1 arsenal, 2 estaleiro, 3 espadaria) e animação { de, para, dir, t }
 const TAV_DESLIZA_T = 0.62;          // duração da troca de sala (s)
 const TAV_PARALLAX = 1.3;            // vendedores e itens andam 30% mais que o fundo (profundidade)
 const TAV_MOLA = 1.1;                // quanto passa do ponto no fim e volta (0 = sem mola)
@@ -214,12 +227,12 @@ function tavAbre() { tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = n
 
 const TAV_ZOOM = 1.25;                  // aproxima um pouco (corta parte do chão)
 const TAV_CENTRO = { x: 400, y: 560 };  // ponto do fundo que fica no meio da tela
-let tavCentroX = TAV_CENTRO.x;           // cada sala pode olhar um pouco mais para um lado (centroX em TAV_SALAS)
-function tavCamera(s) { tavCentroX = (TAV_SALAS[s] && TAV_SALAS[s].centroX) || TAV_CENTRO.x; }
+let tavCentroX = TAV_CENTRO.x, tavCentroYDeitado = TAV_CENTRO.y;           // cada sala pode olhar um pouco mais para um lado (centroX em TAV_SALAS)
+function tavCamera(s) { tavCentroX = (TAV_SALAS[s] && TAV_SALAS[s].centroX) || TAV_CENTRO.x; tavCentroYDeitado = (TAV_SALAS[s] && TAV_SALAS[s].centroYDeitado) || TAV_CENTRO.y; }
 function tavTx(px, py) {
     const sc = Math.max(W / TAV_W, H / TAV_H) * TAV_ZOOM;
     // não deixa aparecer a borda da imagem
-    let cx = tavCentroX, cy = TAV_CENTRO.y;
+    let cx = tavCentroX, cy = W > H ? tavCentroYDeitado : TAV_CENTRO.y;
     const mx = W / 2 / sc, my = H / 2 / sc;
     cx = Math.max(mx, Math.min(TAV_W - mx, cx)); cy = Math.max(my, Math.min(TAV_H - my, cy));
     return { x: W / 2 + (px - cx) * sc, y: H / 2 + (py - cy) * sc, k: sc };
@@ -272,6 +285,16 @@ function tavAlvos() {
     };
 }
 
+// a história das Espadas da Essência (historia.js): na 1ª visita à Espadaria o livro abre sozinho; depois fica o livrinho embaixo do X
+const TAV_LIVRO_ESPADAS = () => ({ x: W - 34, y: 92, r: 20 });
+function tavLivroEspadas() { return tavSala === 3 && !tavSub && !tavDesliza && histEspadasVista; }
+let tavEspadasT = 0;
+function tavHistoriaEspadas(dt) {
+    if (tavSala !== 3 || tavSub || tavDesliza || histEspadasVista || transOcupada()) { tavEspadasT = 0; return; }
+    HIST_ESPADAS.forEach(histImg);   // vai baixando as artes
+    tavEspadasT += dt;
+    if (tavEspadasT > 0.8 && (histImg(HIST_ESPADAS[0]) || tavEspadasT > 3)) { tavEspadasT = 0; histEspadasAbre(); }
+}
 function tavDesenha() {
     const dt = tavUltimoT === null ? 0 : Math.min(0.1, Math.max(0, clock - tavUltimoT));
     tavUltimoT = clock;
@@ -310,6 +333,8 @@ function tavDesenha() {
     tavOuro();
     uiBotaoFechar(W - 34, 40, 20);
     if (!tavSub) tavDesenhaIcones();
+    if (tavLivroEspadas()) histDesenhaBotaoLivro(TAV_LIVRO_ESPADAS());
+    tavHistoriaEspadas(dt);
 
     if (tavSub) tavDesenhaSub();
     if (tavAviso) {
@@ -351,11 +376,15 @@ function tavVendedorRect(s) {
     const q = tavTx(v.x, v.y), h = v.h * q.k, w = h * im.naturalWidth / im.naturalHeight;
     return { x: q.x - w / 2, y: q.y - h, w: w, h: h, k: q.k, im: im, pe: q };
 }
+// em que gancho do quadro está a espada (0 a 2; -1 = já comprada ou esperando vaga)
+const TAV_GANCHOS = [570, 621, 672];
+function tavVagaEspada(id) { const k = Object.keys(ESPADAS).filter(e => !tavTem('espadas', e)).indexOf(id); return k < TAV_GANCHOS.length ? k : -1; }
 // retângulo de um item à venda da sala (null se a imagem não existe)
 function tavSalaAlvoRect(a) {
     if (a.zona) { const q = tavTx(a.zona.x, a.zona.y); return { x: q.x, y: q.y, w: a.zona.w * q.k, h: a.zona.h * q.k, zona: true }; }
     const im = tavImgs[a.img]; if (!tavOk(im)) return null;
-    const q = tavTx(a.x, a.y), w = a.w * q.k, h = w * im.naturalHeight / im.naturalWidth, rot = a.rot || 0;
+    const vaga = a.vaga ? tavVagaEspada(a.item) : 0; if (vaga < 0) return null;
+    const q = tavTx(a.x, a.vaga ? TAV_GANCHOS[vaga] : a.y), w = a.w * q.k, h = w * im.naturalHeight / im.naturalWidth, rot = a.rot || 0;
     // caixa em volta da imagem já inclinada (para tocar e para a plaquinha)
     const bw = Math.abs(w * Math.cos(rot)) + Math.abs(h * Math.sin(rot)), bh = Math.abs(w * Math.sin(rot)) + Math.abs(h * Math.cos(rot));
     return { x: q.x - bw / 2, y: q.y - bh * (a.base != null ? a.base : 0.5), w: bw, h: bh, im: im, cx: q.x, cy: q.y, iw: w, ih: h, rot: rot, base: a.base };
@@ -643,6 +672,8 @@ const TAV_CATALOGO = {
         img: CAPITAES[id].retrato || 'capitao/roupas/' + id + '/retrato.png' })) },
     mascotes: { titulo: 'Mascotes', itens: Object.keys(MASCOTES).map(id => ({
         id: id, mascote: id, nome: MASCOTES[id].nome, preco: MASCOTES[id].preco, img: 'barco/' + id + '-1.png', texto: MASCOTES[id].texto })) },
+    espadas: { titulo: 'Espadas', itens: Object.keys(ESPADAS).map(id => ({   // só mudam o traço e o corte (espadas.js)
+        id: id, espada: id, nome: ESPADAS[id].nome, preco: ESPADAS[id].preco, img: 'taverna/espada-' + id + '.png', texto: ESPADAS[id].texto })) },
     armas: { titulo: 'Armas', itens: [
         { id: 'arpao', arma: 'arpao', nome: ARMAS.arpao.nome, preco: ARMAS.arpao.preco, img: ARMAS.arpao.img,
           texto: 'A cada ' + ARPAO_CADA + ' segundos, o arpão atravessa o mar e estoura todos os inimigos na linha do mais perto do navio.' },
@@ -703,6 +734,7 @@ function tavBotaoEstado(cat, it) {
     if (it.navio && tavTem(cat, it.id)) return navioAtual() === it.navio ? { txt: 'Navegando', pode: false, feito: true } : { txt: 'Navegar', pode: true, feito: false };   // um navio por vez
     if (it.mascote && tavTem(cat, it.id)) return mascoteEquip === it.mascote ? { txt: 'No navio', pode: false, feito: true } : { txt: 'Levar', pode: true, feito: false };   // mascotes: um no navio por vez
     if (it.arma && tavTem(cat, it.id)) return armaEquip === it.arma ? { txt: 'Equipado', pode: false, feito: true } : { txt: 'Equipar', pode: true, feito: false };   // armas: uma equipada por vez
+    if (it.espada && tavTem(cat, it.id)) return espadaEquip === it.espada ? { txt: 'Em uso', pode: false, feito: true } : { txt: 'Usar', pode: true, feito: false };   // uma espada por vez
     if (cat !== 'runs' && tavTem(cat, it.id)) return { txt: 'Adquirido', pode: false, feito: true };
     return { txt: 'Comprar', preco: it.preco, pode: wallet >= it.preco, feito: false };
 }
@@ -745,6 +777,10 @@ function tavPagina(cat, i, G) {
         rumDesenhaGarrafa(it.rum, cx, fy + fr * 0.95, fr * 1.9, false);
     } else if (it.navio && it.navio !== 'classico') {
         navioMiniatura(it.navio, cx, fy, fr);                    // garrafa do navio, ou miniatura do convés (conves.js)
+    } else if (it.espada) {                                      // a espada e, embaixo, o traço que ela deixa
+        const im = tavCatImgs[it.img];
+        if (tavOk(im)) { const w = Math.min(R.w * 0.84, fr * 2.6), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cx - w / 2, fy - fr * 0.42 - h / 2, w, h); }
+        espadaAmostra(it.espada, cx, fy + fr * 0.55, Math.min(R.w * 0.6, fr * 2.1));
     } else {
         const im = tavCatImgs[it.img];
         if (tavOk(im)) {
@@ -883,6 +919,7 @@ function tavCompra(cat, it) {
     if (it.emBreve || E.feito || E.txt === 'Em breve') { sfx('erro'); return; }
     if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); tavAvisa(it.nome + ' equipado!', '#F2C14E'); return; }   // já é sua: só equipa
     if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); tavAvisa(it.nome + ' vai no navio!', '#F2C14E'); return; }
+    if (it.espada && tavTem(cat, it.id)) { espadaEquipa(it.espada); sfx('toque'); tavAvisa('Jasper trocou de espada!', '#F2C14E'); return; }
     if (it.capitao && tavTem(cat, it.id)) { capitaoEquipa(it.capitao); sfx('toque'); tavAvisa('Jasper trocou de roupa!', '#F2C14E'); return; }
     if (it.navio && tavTem(cat, it.id)) { navioEquipa(it.navio); sfx('toque'); tavAvisa('Agora você navega no ' + it.nome + '!', '#F2C14E'); return; }
     if (wallet < it.preco) {
@@ -890,7 +927,7 @@ function tavCompra(cat, it) {
     }
     wallet -= it.preco; save('pirateGold', wallet);
     if (it.rum) { rumEstoque[it.rum]++; rumSalva(it.rum); tavAvisa('+1 ' + it.nome, '#F2C14E'); }
-    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); if (it.navio) navioEquipa(it.navio); if (it.capitao) capitaoEquipa(it.capitao); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
+    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); if (it.navio) navioEquipa(it.navio); if (it.capitao) capitaoEquipa(it.capitao); if (it.espada) espadaEquipa(it.espada); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
     sfx('compra'); tavDiz('Ótima escolha, capitão!', true);
 }
 
@@ -923,13 +960,15 @@ function tavTap(x, y) {
     if (Math.hypot(x - (W - 34), y - 40) < 30) { trocaTela('menu', 'iris', null, { focoNovo: focoIlha('shop') }); sfx('toque'); sfx('portaTavernaFecha'); return; }   // bolinha abre de volta na ilha da Taverna (transicao.js)
     if (tavDesliza) return;
     for (const b of tavIconesGeom()) if (Math.hypot(x - b.x, y - b.y) < b.r + 6) { if (b.s !== tavSala) tavIrPara(b.s); return; }   // bolinhas das lojas
+    const LE = TAV_LIVRO_ESPADAS();
+    if (tavLivroEspadas() && Math.hypot(x - LE.x, y - LE.y) < LE.r + 8) { histEspadasAbre(); sfx('toque'); return; }   // reler a história das espadas
     const S = tavSetas();
     if (Math.hypot(x - S.esq.x, y - S.esq.y) < S.esq.r + 14) { tavIrSala(-1); return; }
     if (Math.hypot(x - S.dir.x, y - S.dir.y) < S.dir.r + 14) { tavIrSala(1); return; }
     if (tavSala !== 0) {                // salas vizinhas: itens à venda abrem o livro; tocar no vendedor faz ele falar
         for (const a of TAV_SALAS[tavSala].alvos || []) {
             const R = a.clica === false ? null : tavSalaAlvoRect(a);   // clica: false = só enfeite (o arpão da parede; as armas abrem pelas espadas)
-            if (R && inRect(x, y, { x: R.x, y: R.y - 10, w: R.w, h: R.h + 40 })) { tavSub = a.cat; tavPag = 0; tavVira = null; sfx('livroAbre'); return; }
+            if (R && inRect(x, y, a.vaga ? { x: R.x, y: R.cy - R.iw * 0.15, w: R.w, h: R.iw * 0.3 } : { x: R.x, y: R.y - 10, w: R.w, h: R.h + 40 })) { tavSub = a.cat; tavPag = a.item ? TAV_CATALOGO[a.cat].itens.findIndex(it => it.id === a.item) : 0; tavVira = null; sfx('livroAbre'); return; }
         }
         for (const e of TAV_SALAS[tavSala].enfeites || []) {   // bicho de enfeite: o vendedor avisa que não vende
             const R = tavSalaEnfeiteRect(e);

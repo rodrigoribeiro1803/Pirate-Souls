@@ -10,6 +10,7 @@
 // - O Sobrevivente: ao vencer a Tartaruga pela 1ª vez, abre um livro de 3 páginas (Baltazar sobe a bordo).
 // - Aviso da Bruxa: ao vencer a Bruxa pela 1ª vez, abre um livro de 4 páginas ao voltar ao mapa.
 // - Final: ao vencer o Kraken pela 1ª vez, abre o livro do final (8 páginas) ao voltar ao mapa.
+// - As Espadas da Essência: na 1ª visita à Espadaria abre um livro de 4 páginas (relido no livrinho do canto da loja).
 // - O livrinho no canto do mapa relê tudo o que já foi desbloqueado (prólogo, aviso, final).
 // - SEM LAMPIÕES (regra da Bíblia). O Viajante aparece sem nunca revelar quem é.
 //
@@ -49,6 +50,18 @@ const HIST_SOBREVIVENTE = [
       texto: "Chamava-se Baltazar. Anos antes, tinha vindo com uma expedição inteira. Certa noite, a tripulação desapareceu: nenhum grito, nenhum sinal de luta, as canecas ainda cheias sobre a mesa. Só ele ficou. \"Entre eles havia um amigo, Archibald\", disse. E não falou mais." },
     { cab: HIST_CAB_SOBREVIVENTE, img: 'sobrevivente-3.jpg', fx: 0.61, prov: 'historia/prologo-6.jpg',
       texto: "\"Venha comigo\", disse Jasper. Baltazar olhou para o navio, para o mapa e, por fim, para o rapaz. \"Você vai acabar nos matando.\" Pegou o casaco e subiu a bordo. \"Alguém precisa estar lá para dizer que avisou.\"" },
+];
+// livro que abre na 1ª visita à Espadaria: a origem das Espadas da Essência, contada como lenda (texto aprovado por ele, 22-12-2026)
+const HIST_CAB_ESPADAS = 'As Espadas da Essência';
+const HIST_ESPADAS = [
+    { cab: HIST_CAB_ESPADAS, img: 'espadas-1.jpg',
+      texto: "Muito antes do primeiro porto, houve um povo que estudava as forças do mundo. Aprendeu a ouvir o fogo, o mar, a pedra e o vento. E descobriu como prender cada força dentro de uma lâmina. Foram oito. A lenda as chama de Espadas da Essência." },
+    { cab: HIST_CAB_ESPADAS, img: 'espadas-2.jpg',
+      texto: "Os séculos passaram e aquele povo foi esquecido. As espadas se espalharam pelo mundo, de mão em mão, de naufrágio em naufrágio. Quem as encontrava via apenas uma lâmina velha. Nenhuma delas despertava." },
+    { cab: HIST_CAB_ESPADAS, img: 'espadas-3.jpg',
+      texto: "Um velho mestre espadarte passou a vida procurando por elas. Reuniu as oito na sua Espadaria e poliu cada uma, noite após noite, à espera de um sinal. \"Nenhuma acendeu na minha mão\", contou ele a Jasper." },
+    { cab: HIST_CAB_ESPADAS, img: 'espadas-4.jpg',
+      texto: "Então Jasper se aproximou, e as oito lâminas brilharam de uma vez. O mestre olhou para a espada que o rapaz trazia na cintura. \"Não é você que elas reconhecem. É ela. Essa espada é a chave.\" E baixou a voz. \"Quem lhe deu isso?\" Jasper não respondeu." },
 ];
 // livro que abre ao vencer a Bruxa pela 1ª vez
 const HIST_BRUXA = [
@@ -515,6 +528,17 @@ function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da
 function histRelerAbertura() { trocaTela('historia', 'fade', () => histLivroAbre(histLivroCompleto(), () => trocaTela('ilhas', 'fade'), true)); }
 function histLivroAbre(pags, fim, relendo) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim, relendo: !!relendo }; histUltimo = 0; }
 
+// livro das Espadas da Essência: abre sozinho na 1ª visita à Espadaria; depois, no livrinho do canto da loja (taverna.js)
+let histEspadasVista = (() => { try { return localStorage.getItem('pirateHistEspadas') === '1'; } catch (e) { return false; } })();
+function histEspadasAbre() {
+    const relendo = histEspadasVista;
+    trocaTela('historia', 'fade', () => histLivroAbre(HIST_ESPADAS, () => {
+        histEspadasVista = true;
+        try { localStorage.setItem('pirateHistEspadas', '1'); } catch (e) { }
+        trocaTela('shop', 'fade');   // volta para a mesma sala
+    }, relendo));
+}
+
 // chamado pelo ilhasDesenha: coisas que esperam o mapa terminar de aparecer
 function histNoMapa() {
     if (transOcupada()) return;
@@ -648,8 +672,8 @@ function histBotaoMadeira(Bt, txt, aberto, treme) {
 
 // botão do livrinho no canto do mapa das ilhas (reler a história desbloqueada)
 function histBotaoLivro() { return { x: W - 38, y: 42, r: 24 }; }
-function histDesenhaBotaoLivro() {
-    const b = histBotaoLivro();
+function histDesenhaBotaoLivro(b) {
+    b = b || histBotaoLivro();
     uiRedondo(b.x, b.y, b.r, false);
     ctx.save(); ctx.translate(b.x, b.y);
     ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; ctx.fillStyle = '#F6EBC8';
@@ -720,7 +744,8 @@ function histDesenha() {
     let cabTam = Math.min(W * 0.09, 36);
     ctx.font = cabTam + 'px ' + FONTE_TXT;
     const cabW = ctx.measureText(typeof tr === 'function' ? tr(cabTxt) : cabTxt).width + 8;
-    if (cabW > W * 0.92) cabTam *= W * 0.92 / cabW;
+    const cabMax = Math.min(W * 0.92, 2 * (G.close.x - G.close.r - 6 - W / 2));   // não encosta no X
+    if (cabW > cabMax) cabTam *= cabMax / cabW;
     uiTxt(cabTxt, W / 2, Math.max(36, B.y - 34), cabTam, '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
     // capa de couro
     ctx.save();
@@ -982,6 +1007,11 @@ function tutDesenha() {
 
 const HIST_TR = {
  en: {
+  "As Espadas da Essência": "The Swords of Essence",
+  "Muito antes do primeiro porto, houve um povo que estudava as forças do mundo. Aprendeu a ouvir o fogo, o mar, a pedra e o vento. E descobriu como prender cada força dentro de uma lâmina. Foram oito. A lenda as chama de Espadas da Essência.": "Long before the first harbor, there was a people who studied the forces of the world. They learned to listen to fire, sea, stone and wind. And they discovered how to bind each force inside a blade. There were eight. Legend calls them the Swords of Essence.",
+  "Os séculos passaram e aquele povo foi esquecido. As espadas se espalharam pelo mundo, de mão em mão, de naufrágio em naufrágio. Quem as encontrava via apenas uma lâmina velha. Nenhuma delas despertava.": "Centuries passed, and that people was forgotten. The swords scattered across the world, from hand to hand, from shipwreck to shipwreck. Those who found them saw only an old blade. None of them ever awoke.",
+  "Um velho mestre espadarte passou a vida procurando por elas. Reuniu as oito na sua Espadaria e poliu cada uma, noite após noite, à espera de um sinal. \"Nenhuma acendeu na minha mão\", contou ele a Jasper.": "An old swordfish master spent his life searching for them. He gathered all eight in his Swordsmith shop and polished each one, night after night, waiting for a sign. \"Not one ever lit up in my hand,\" he told Jasper.",
+  "Então Jasper se aproximou, e as oito lâminas brilharam de uma vez. O mestre olhou para a espada que o rapaz trazia na cintura. \"Não é você que elas reconhecem. É ela. Essa espada é a chave.\" E baixou a voz. \"Quem lhe deu isso?\" Jasper não respondeu.": "Then Jasper stepped closer, and all eight blades shone at once. The master looked at the sword the young man wore at his belt. \"It isn't you they recognize. It's that. That sword is the key.\" And he lowered his voice. \"Who gave you this?\" Jasper did not answer.",
   "Pular": "Skip",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Days later, he came upon the remains of an ancient shipwreck. In the hold, dry as if the sea respected it, lay a map with ten islands marked in red ink. Beside each one, a short note in a hurried, crooked hand. It seemed to be waiting for him.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "When the ship set course for the islands, the sky went dark all at once. The waves rose without wind, and the compass spun without finding north. This was no ordinary storm.",
@@ -1059,6 +1089,11 @@ const HIST_TR = {
   "Fechou!": "Shut!"
  },
  es: {
+  "As Espadas da Essência": "Las Espadas de la Esencia",
+  "Muito antes do primeiro porto, houve um povo que estudava as forças do mundo. Aprendeu a ouvir o fogo, o mar, a pedra e o vento. E descobriu como prender cada força dentro de uma lâmina. Foram oito. A lenda as chama de Espadas da Essência.": "Mucho antes del primer puerto, hubo un pueblo que estudiaba las fuerzas del mundo. Aprendió a escuchar el fuego, el mar, la piedra y el viento. Y descubrió cómo encerrar cada fuerza dentro de una hoja. Fueron ocho. La leyenda las llama Espadas de la Esencia.",
+  "Os séculos passaram e aquele povo foi esquecido. As espadas se espalharam pelo mundo, de mão em mão, de naufrágio em naufrágio. Quem as encontrava via apenas uma lâmina velha. Nenhuma delas despertava.": "Pasaron los siglos y aquel pueblo fue olvidado. Las espadas se dispersaron por el mundo, de mano en mano, de naufragio en naufragio. Quien las encontraba veía solo una hoja vieja. Ninguna de ellas despertaba.",
+  "Um velho mestre espadarte passou a vida procurando por elas. Reuniu as oito na sua Espadaria e poliu cada uma, noite após noite, à espera de um sinal. \"Nenhuma acendeu na minha mão\", contou ele a Jasper.": "Un viejo maestro pez espada pasó la vida buscándolas. Reunió las ocho en su Espadería y pulió cada una, noche tras noche, a la espera de una señal. \"Ninguna se encendió en mi mano\", le contó a Jasper.",
+  "Então Jasper se aproximou, e as oito lâminas brilharam de uma vez. O mestre olhou para a espada que o rapaz trazia na cintura. \"Não é você que elas reconhecem. É ela. Essa espada é a chave.\" E baixou a voz. \"Quem lhe deu isso?\" Jasper não respondeu.": "Entonces Jasper se acercó, y las ocho hojas brillaron a la vez. El maestro miró la espada que el muchacho llevaba al cinto. \"No es a ti a quien reconocen. Es a ella. Esa espada es la llave.\" Y bajó la voz. \"¿Quién te dio esto?\" Jasper no respondió.",
   "Pular": "Saltar",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Días después, encontró los restos de un antiguo naufragio. En la bodega, seco como si el mar lo respetara, había un mapa con diez islas marcadas en tinta roja. Junto a cada una, una nota breve, con letra apresurada y torcida. Parecía estar esperándolo.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "Cuando el barco puso rumbo a las islas, el cielo se oscureció de golpe. Las olas se alzaron sin viento y la brújula giró sin encontrar el norte. No era una tormenta común.",
@@ -1136,6 +1171,11 @@ const HIST_TR = {
   "Fechou!": "¡Se cerró!"
  },
  it: {
+  "As Espadas da Essência": "Le Spade dell'Essenza",
+  "Muito antes do primeiro porto, houve um povo que estudava as forças do mundo. Aprendeu a ouvir o fogo, o mar, a pedra e o vento. E descobriu como prender cada força dentro de uma lâmina. Foram oito. A lenda as chama de Espadas da Essência.": "Molto prima del primo porto, ci fu un popolo che studiava le forze del mondo. Imparò ad ascoltare il fuoco, il mare, la pietra e il vento. E scoprì come racchiudere ogni forza dentro una lama. Furono otto. La leggenda le chiama Spade dell'Essenza.",
+  "Os séculos passaram e aquele povo foi esquecido. As espadas se espalharam pelo mundo, de mão em mão, de naufrágio em naufrágio. Quem as encontrava via apenas uma lâmina velha. Nenhuma delas despertava.": "I secoli passarono e quel popolo fu dimenticato. Le spade si sparsero per il mondo, di mano in mano, di naufragio in naufragio. Chi le trovava vedeva soltanto una vecchia lama. Nessuna di loro si risvegliava.",
+  "Um velho mestre espadarte passou a vida procurando por elas. Reuniu as oito na sua Espadaria e poliu cada uma, noite após noite, à espera de um sinal. \"Nenhuma acendeu na minha mão\", contou ele a Jasper.": "Un vecchio maestro pesce spada passò la vita a cercarle. Le riunì tutte e otto nella sua Spaderia e lucidò ognuna, notte dopo notte, in attesa di un segno. \"Nessuna si è accesa nella mia mano\", raccontò a Jasper.",
+  "Então Jasper se aproximou, e as oito lâminas brilharam de uma vez. O mestre olhou para a espada que o rapaz trazia na cintura. \"Não é você que elas reconhecem. É ela. Essa espada é a chave.\" E baixou a voz. \"Quem lhe deu isso?\" Jasper não respondeu.": "Allora Jasper si avvicinò, e le otto lame brillarono tutte insieme. Il maestro guardò la spada che il ragazzo portava alla cintura. \"Non è te che riconoscono. È lei. Quella spada è la chiave.\" E abbassò la voce. \"Chi te l'ha data?\" Jasper non rispose.",
   "Pular": "Salta",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Giorni dopo trovò i resti di un antico naufragio. Nella stiva, asciutta come se il mare la rispettasse, c'era una mappa con dieci isole segnate in inchiostro rosso. Accanto a ciascuna, una breve nota, in una grafia frettolosa e storta. Sembrava che lo stesse aspettando.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "Quando la nave fece rotta verso le isole, il cielo si oscurò di colpo. Le onde si alzarono senza vento e la bussola girò senza trovare il nord. Non era una tempesta qualunque.",
@@ -1213,6 +1253,11 @@ const HIST_TR = {
   "Fechou!": "Chiusa!"
  },
  fr: {
+  "As Espadas da Essência": "Les Épées de l'Essence",
+  "Muito antes do primeiro porto, houve um povo que estudava as forças do mundo. Aprendeu a ouvir o fogo, o mar, a pedra e o vento. E descobriu como prender cada força dentro de uma lâmina. Foram oito. A lenda as chama de Espadas da Essência.": "Bien avant le premier port, il y eut un peuple qui étudiait les forces du monde. Il apprit à écouter le feu, la mer, la pierre et le vent. Et il découvrit comment enfermer chaque force dans une lame. Elles furent huit. La légende les appelle les Épées de l'Essence.",
+  "Os séculos passaram e aquele povo foi esquecido. As espadas se espalharam pelo mundo, de mão em mão, de naufrágio em naufrágio. Quem as encontrava via apenas uma lâmina velha. Nenhuma delas despertava.": "Les siècles passèrent et ce peuple fut oublié. Les épées se dispersèrent à travers le monde, de main en main, de naufrage en naufrage. Ceux qui les trouvaient ne voyaient qu'une vieille lame. Aucune d'elles ne s'éveillait.",
+  "Um velho mestre espadarte passou a vida procurando por elas. Reuniu as oito na sua Espadaria e poliu cada uma, noite após noite, à espera de um sinal. \"Nenhuma acendeu na minha mão\", contou ele a Jasper.": "Un vieux maître espadon passa sa vie à les chercher. Il réunit les huit dans son Armurerie et polit chacune d'elles, nuit après nuit, dans l'attente d'un signe. « Aucune ne s'est allumée dans ma main », raconta-t-il à Jasper.",
+  "Então Jasper se aproximou, e as oito lâminas brilharam de uma vez. O mestre olhou para a espada que o rapaz trazia na cintura. \"Não é você que elas reconhecem. É ela. Essa espada é a chave.\" E baixou a voz. \"Quem lhe deu isso?\" Jasper não respondeu.": "Alors Jasper s'approcha, et les huit lames brillèrent d'un seul coup. Le maître regarda l'épée que le garçon portait à la ceinture. « Ce n'est pas toi qu'elles reconnaissent. C'est elle. Cette épée est la clé. » Et il baissa la voix. « Qui t'a donné ça ? » Jasper ne répondit pas.",
   "Pular": "Passer",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "Quelques jours plus tard, il trouva les restes d'un ancien naufrage. Dans la cale, sèche comme si la mer la respectait, reposait une carte où dix îles étaient marquées à l'encre rouge. À côté de chacune, une courte note, d'une écriture pressée et tordue. Elle semblait l'attendre.",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "Quand le navire mit le cap sur les îles, le ciel s'assombrit d'un seul coup. Les vagues se dressèrent sans vent et la boussole tourna sans trouver le nord. Ce n'était pas une tempête ordinaire.",
@@ -1290,6 +1335,11 @@ const HIST_TR = {
   "Fechou!": "Fermée !"
  },
  ja: {
+  "As Espadas da Essência": "エッセンスの剣",
+  "Muito antes do primeiro porto, houve um povo que estudava as forças do mundo. Aprendeu a ouvir o fogo, o mar, a pedra e o vento. E descobriu como prender cada força dentro de uma lâmina. Foram oito. A lenda as chama de Espadas da Essência.": "最初の港ができるよりはるか昔、世界の力を研究する民がいた。彼らは火と海、石と風の声を聞くことを学んだ。そして、それぞれの力を一本の剣に封じる方法を見つけた。剣は八本。伝説はそれを「エッセンスの剣」と呼ぶ。",
+  "Os séculos passaram e aquele povo foi esquecido. As espadas se espalharam pelo mundo, de mão em mão, de naufrágio em naufrágio. Quem as encontrava via apenas uma lâmina velha. Nenhuma delas despertava.": "何世紀もの時が流れ、その民は忘れ去られた。剣は人の手から手へ、難破船から難破船へと、世界中に散らばった。見つけた者の目には、ただの古い剣にしか見えなかった。目覚める剣は一本もなかった。",
+  "Um velho mestre espadarte passou a vida procurando por elas. Reuniu as oito na sua Espadaria e poliu cada uma, noite após noite, à espera de um sinal. \"Nenhuma acendeu na minha mão\", contou ele a Jasper.": "カジキの老師匠は、生涯をかけて剣を探しつづけた。八本すべてを自分の刀剣店に集め、兆しを待ちながら、夜ごと一本ずつ磨いた。「わしの手の中で光った剣は、一本もなかった」と、彼はジャスパーに語った。",
+  "Então Jasper se aproximou, e as oito lâminas brilharam de uma vez. O mestre olhou para a espada que o rapaz trazia na cintura. \"Não é você que elas reconhecem. É ela. Essa espada é a chave.\" E baixou a voz. \"Quem lhe deu isso?\" Jasper não respondeu.": "そのときジャスパーが近づくと、八本の剣がいっせいに輝いた。師匠は、若者が腰に差した剣を見た。「剣が認めたのは、おまえではない。その剣だ。それこそが鍵なのだ」そして声をひそめた。「だれにもらった？」ジャスパーは答えなかった。",
   "Pular": "スキップ",
   "Dias depois, encontrou os restos de um antigo naufrágio. No porão, seco como se o mar o respeitasse, havia um mapa com dez ilhas marcadas em tinta vermelha. Ao lado de cada uma, uma anotação curta, numa letra apressada e torta. Parecia estar à espera dele.": "数日後、彼は古い難破船の残骸を見つけた。海が遠慮したかのように乾いた船倉に、一枚の地図があった。赤いインクで十の島がしるされ、そのひとつひとつに、急いだようなゆがんだ字で短い書きこみがある。まるで、彼を待っていたかのようだった。",
   "Quando o navio tomou o rumo das ilhas, o céu escureceu de uma vez. As ondas se ergueram sem vento e a bússola girou sem encontrar o norte. Não era uma tempestade comum.": "船が島々へ針路をとると、空がいっぺんに暗くなった。風もないのに波が立ちあがり、羅針盤は北を見失って回りつづけた。ただの嵐ではなかった。",
