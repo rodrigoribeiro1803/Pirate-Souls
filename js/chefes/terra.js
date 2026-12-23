@@ -139,7 +139,7 @@ function terraFundoRet() {
   return { x: (W - iw * s) / 2, y: (H - ih * s) / 2, w: iw * s, h: ih * s };
 }
 // fundo com as duas tochas acesas (fogo = posição delas na arte, em fração)
-function terraFundo(im, fogo, t, entry) {
+function terraFundo(im, fogo, t, entry, cor) {   // cor 'azul' = fogo frio (Portões do Submundo)
   const e = bossEase(entry), F = terraFundoRet(), k = 1 + (1 - e) * 0.12;
   ctx.save();
   if (entry < 1) ctx.globalAlpha *= Math.min(1, entry * 2.2);
@@ -149,9 +149,9 @@ function terraFundo(im, fogo, t, entry) {
   for (let i = 0; i < 2; i++) {
     const x = F.x + fogo[i].x * F.w, y = F.y + fogo[i].y * F.h, r = F.w * (0.24 + 0.02 * Math.sin(t * 9 + i * 2) + 0.015 * Math.sin(t * 23 + i));
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,170,60,0.34)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+    g.addColorStop(0, cor ? 'rgba(80,215,235,0.30)' : 'rgba(255,170,60,0.34)'); g.addColorStop(1, cor ? 'rgba(30,140,190,0)' : 'rgba(255,120,30,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    ctx.fillStyle = 'rgba(255,200,110,0.8)';                        // fagulhas subindo
+    ctx.fillStyle = cor ? 'rgba(170,240,250,0.8)' : 'rgba(255,200,110,0.8)';                        // fagulhas subindo
     for (let j = 0; j < 4; j++) {
       const u = (t * 0.45 + j * 0.27 + i * 0.13) % 1;
       ctx.globalAlpha = (1 - u) * 0.8 * Math.min(1, entry); ctx.beginPath();

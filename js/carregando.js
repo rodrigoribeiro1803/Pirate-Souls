@@ -17,7 +17,7 @@ const CARGA = { total: 0, prontas: 0, contando: true, t0: performance.now(), fim
 // Antes do chefe entrar, o aviso "Algo se aproxima..." espera as imagens dele (cargaChefePronto).
 const CARGA_JUNTAS = 4;    // downloads ao mesmo tempo na fila de fundo
 const CARGA_ESPERA_CHEFE = 20;   // segundos no máximo esperando as imagens do chefe
-const CARGA_CHEFES = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 'enguia', 'musico', 'baleia', 'bruxa', 'kraken', 'medusa', 'minotauro', 'ciclope'];   // ordem das ilhas
+const CARGA_CHEFES = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 'enguia', 'musico', 'baleia', 'bruxa', 'kraken', 'medusa', 'minotauro', 'ciclope', 'hidra', 'cerbero'];   // ordem das ilhas
 const CARGA_PETS = ['arara', 'cachorro', 'coruja', 'gaivota', 'gato', 'macaco', 'papagaio', 'rato', 'tucano'];
 const CARGA_FILA = [];     // imagens esperando: { im, url, pri }
 let CARGA_BAIXANDO = 0;

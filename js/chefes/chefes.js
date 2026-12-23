@@ -97,7 +97,7 @@ function rollBossAt(from) {
   return from + BOSS_MIN + Math.floor(Math.random() * (BOSS_MAX - BOSS_MIN + 1));
 }
 
-const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa', 'medusa', 'minotauro', 'ciclope'];
+const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa', 'medusa', 'minotauro', 'ciclope', 'hidra', 'cerbero'];
 // chefes do Capítulo 2 em diante: cada um se registra no próprio arquivo (ex.: medusa.js) com
 // nome, aviso, vencido, tema, som, hp, terra (luta a pé: terra.js), carrega, reset, init, geom, tick, fight, desenha, fx, fundoOk e fundo
 // opcionais: alvo(sym) e acerto(t) = símbolo no próprio chefe; imune(b) = quando os acertos não tiram vida dele (minotauro.js)

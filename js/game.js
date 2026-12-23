@@ -8,10 +8,12 @@ const NITIDEZ_MAX = 2;   // (1.5 deixava as animações lentas andando aos pulin
 function telaDpr() { return Math.min(NITIDEZ_MAX, window.devicePixelRatio || 1); }
 function resize() {
     const dpr = telaDpr();
-    W = window.innerWidth;
-    H = window.innerHeight;
+    const M = telaMede();   // sempre em pé (tela.js)
+    W = M.w;
+    H = M.h;
     canvas.width = W * dpr;
     canvas.height = H * dpr;
+    telaPoe(canvas, W, H);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener('resize', resize);

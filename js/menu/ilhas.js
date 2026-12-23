@@ -44,8 +44,8 @@ const ILHAS_CAP2 = [
     { chefe: 'medusa',    nome: 'Medusa',    barris: 50, dific: 500 },
     { chefe: 'minotauro', nome: 'Minotauro', barris: 55, dific: 530 },
     { chefe: 'ciclope',   nome: 'Ciclope',   barris: 55, dific: 560 },
-    { chefe: 'hidra',     nome: 'Hidra',     prov: 'tubarao',   barris: 60, dific: 590 },
-    { chefe: 'cerbero',   nome: 'Cérbero',   prov: 'fantasma',  barris: 60, dific: 620 },
+    { chefe: 'hidra',     nome: 'Hidra',     barris: 60, dific: 590 },
+    { chefe: 'cerbero',   nome: 'Cérbero',   barris: 60, dific: 620 },
     { chefe: 'zeus',      nome: 'Zeus',      prov: 'enguia',    barris: 65, dific: 650 },
     { chefe: 'hades',     nome: 'Hades',     prov: 'musico',    barris: 65, dific: 680 },
     { chefe: 'ares',      nome: 'Ares',      prov: 'bruxa',     barris: 70, dific: 710 },
@@ -181,7 +181,7 @@ function ilhaProgressoDesenha() {
     // marcos dos 3 confrontos com Guardiões: escudinhos (dourados depois de vencidos)
     if (temSub) { const n = SUB_ONDAS.length, feitos = subFeito ? n : subOnda; for (let i = 0; i < n; i++) ilhaProgEscudo(bx + bw * (i + 1) / (n + 1), by + bh / 2, 10, i < feitos); }
     // fim: retrato da Lenda do Oceano da ilha
-    const c = typeof CONQ_CHEFES !== 'undefined' && CONQ_CHEFES.find(x => x.id === ILHAS[ilhaAtual].chefe);
+    const c = typeof CONQ_CHEFES !== 'undefined' && (CONQ_CHEFES.find(x => x.id === ILHAS[ilhaAtual].chefe) || (LIVRO_ARTE_NOVA[ILHAS[ilhaAtual].chefe] && livroChefeDe(ILHAS[ilhaAtual])));   // (Cap. 2 em diante: conquistas.js)
     const ex = bx + bw + 4, ey = by + bh / 2;
     if (c && typeof conqDesenhaChefe === 'function') conqDesenhaChefe(ex, ey, 42, c, true);
     else { ctx.fillStyle = '#7a1c14'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }

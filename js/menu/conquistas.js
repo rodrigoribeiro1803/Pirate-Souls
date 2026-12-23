@@ -437,14 +437,16 @@ const LIVRO_CAPS = CAPITULOS.length;                                  // capítu
 const LIVRO_FEM = ['medusa', 'hidra', 'afrodite'];
 const livroChefesNovos = {};
 // arte e fundo dos chefes novos no livro (só baixam quando a página deles existe)
-const LIVRO_ARTE_NOVA = { medusa: ['chefes/medusa/medusa-parada.png', 'fundos/fundo-medusa-base.jpg'],
-    minotauro: ['chefes/minotauro/minotauro-parado.png', 'fundos/fundo-minotauro-base.jpg'],
-    ciclope: ['chefes/ciclope/ciclope-parado.png', 'fundos/fundo-ciclope-base.jpg'] };
+const LIVRO_ARTE_NOVA = { medusa: ['chefes/medusa/medusa-parada.png', 'fundos/fundo-medusa-base.jpg', 0.5, 0.17, 0.3],
+    minotauro: ['chefes/minotauro/minotauro-parado.png', 'fundos/fundo-minotauro-base.jpg', 0.4, 0.19, 0.26],
+    ciclope: ['chefes/ciclope/ciclope-parado.png', 'fundos/fundo-ciclope-base.jpg', 0.55, 0.13, 0.2],
+    hidra: ['chefes/hidra/hidra-inteira.png', 'fundos/fundo-hidra-base.jpg', 0.39, 0.13, 0.17],
+    cerbero: ['chefes/cerbero/parado.png', 'fundos/fundo-cerbero-base.jpg', 0.31, 0.19, 0.2] };   // [arte, fundo, rosto: x, y e raio em fração da largura/altura]
 function livroArteNova(p) { const i = new Image(); i.src = 'assets/images/' + p; return i; }
 function livroChefeDe(il) {   // chefe de capítulo novo, montado a partir da ilha (arte: quando existir, pôr img/fundo aqui)
   if (livroChefesNovos[il.chefe]) return livroChefesNovos[il.chefe];
   const Hd = typeof HIST_ILHAS !== 'undefined' ? HIST_ILHAS[il.chefe] || {} : {};
-  return livroChefesNovos[il.chefe] = { id: il.chefe, nome: il.nome || il.chefe, fem: LIVRO_FEM.includes(il.chefe), im: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][0]) : null, bg: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][1]) : null, historia: Hd.antes || '' };
+  return livroChefesNovos[il.chefe] = { id: il.chefe, nome: il.nome || il.chefe, fem: LIVRO_FEM.includes(il.chefe), im: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][0]) : null, bg: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][1])  : null, cx: (LIVRO_ARTE_NOVA[il.chefe] || [])[2], cy: (LIVRO_ARTE_NOVA[il.chefe] || [])[3], r: (LIVRO_ARTE_NOVA[il.chefe] || [])[4], historia: Hd.antes || '' };
 }
 function livroEntradas() {
   const out = CONQ_CHEFES.map(c => ({ cap: 0, c: c, feita: conqTem('chefe-' + c.id) }));

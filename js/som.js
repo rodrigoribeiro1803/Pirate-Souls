@@ -410,6 +410,58 @@ const Som = (() => {
             tom(c, o, t, { type: 'sine', f: [180, 60], dur: 0.3, vol: 0.4 });
             tom(c, o, t + 0.12, { type: 'sawtooth', f: [140, 90, 70], dur: 0.9, vol: 0.22, lp: 600, vib: [4, 10] });
         },
+        sapoPula: (c, o, t) => {                 // coaxo grave e o salto na água
+            tom(c, o, t, { type: 'sawtooth', f: [75, 110, 70], dur: 0.22, vol: 0.2, lp: 600, vib: [26, 14] });
+            ruido(c, o, t + 0.1, { tipo: 'bandpass', f: [700, 1500], dur: 0.25, vol: 0.12 });
+        },
+        // Hidra (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        hidraEntra: (c, o, t) => {               // três rugidos juntos
+            [70, 92, 118].forEach((f, i) => tom(c, o, t + i * 0.12, { type: 'sawtooth', f: [f, f * 1.7, f * 0.8], dur: 1.3, vol: 0.18, lp: 900, vib: [8 + i * 2, 7] }));
+            ruido(c, o, t, { tipo: 'bandpass', f: [1600, 600], dur: 1.4, vol: 0.18 });
+        },
+        hidraAviso: (c, o, t) => ruido(c, o, t, { tipo: 'highpass', f: [3200, 5200], dur: 0.55, vol: 0.16 }),   // chiado antes do bote
+        hidraBote: (c, o, t) => {                // o pescoço dispara
+            ruido(c, o, t, { tipo: 'bandpass', f: [500, 1900], dur: 0.35, vol: 0.24 });
+            tom(c, o, t, { type: 'sawtooth', f: [130, 260], dur: 0.35, vol: 0.16, lp: 1000, vib: [14, 12] });
+        },
+        hidraMorde: (c, o, t) => {               // dentes fechando
+            tom(c, o, t, { type: 'sine', f: [160, 45], dur: 0.25, vol: 0.42 });
+            ruido(c, o, t, { tipo: 'highpass', f: [2400], dur: 0.06, vol: 0.24 });
+        },
+        hidraCorta: (c, o, t) => {               // lâmina passando e a cabeça caindo no chão
+            ruido(c, o, t, { tipo: 'highpass', f: [2500, 6000], dur: 0.18, vol: 0.22 });
+            tom(c, o, t + 0.55, { type: 'sine', f: [120, 38], dur: 0.35, vol: 0.4 });
+        },
+        hidraQueima: (c, o, t) => {              // fogo na carne molhada
+            ruido(c, o, t, { tipo: 'lowpass', f: [900, 300], dur: 0.5, vol: 0.28 });
+            ruido(c, o, t + 0.08, { tipo: 'highpass', f: [5000, 2500], dur: 0.6, vol: 0.12 });
+        },
+        hidraNasce: (c, o, t) => {               // a cabeça brota
+            tom(c, o, t, { type: 'sine', f: [70, 240], dur: 0.35, vol: 0.32 });
+            tom(c, o, t + 0.25, { type: 'sawtooth', f: [120, 210, 100], dur: 0.6, vol: 0.18, lp: 900, vib: [10, 9] });
+        },
+        morcegoAsa: (c, o, t) => ruido(c, o, t, { tipo: 'lowpass', f: [900, 260], dur: 0.22, vol: 0.2 }),   // asa de couro
+        // Cérbero (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        cerberoEntra: (c, o, t) => {             // três latidos graves e o rugido
+            [0, 0.16, 0.34].forEach((d, i) => tom(c, o, t + d, { type: 'sawtooth', f: [130 - i * 18, 190 - i * 20, 70], dur: 0.26, vol: 0.24, lp: 900, vib: [20, 12] }));
+            tom(c, o, t + 0.55, { type: 'sawtooth', f: [72, 105, 60], dur: 1.2, vol: 0.24, lp: 700, vib: [18, 9] });
+        },
+        cerberoAviso: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [62, 74, 66], dur: 0.9, vol: 0.24, lp: 520, vib: [26, 10] }),   // rosnado antes do bote
+        cerberoSalto: (c, o, t) => {             // latido e o corpo no ar
+            tom(c, o, t, { type: 'sawtooth', f: [150, 230, 90], dur: 0.28, vol: 0.26, lp: 1100, vib: [22, 14] });
+            ruido(c, o, t + 0.05, { tipo: 'bandpass', f: [400, 1100], dur: 0.4, vol: 0.16 });
+        },
+        cerberoMorde: (c, o, t) => {             // dentes fechando
+            tom(c, o, t, { type: 'sine', f: [150, 42], dur: 0.25, vol: 0.44 });
+            ruido(c, o, t, { tipo: 'highpass', f: [2600], dur: 0.06, vol: 0.24 });
+        },
+        cerberoDor: (c, o, t) => tom(c, o, t + 0.05, { type: 'sawtooth', f: [260, 340, 170], dur: 0.35, vol: 0.18, lp: 1300, vib: [12, 14] }),
+        cerberoFere: (c, o, t) => {              // corte na cabeça que dorme
+            ruido(c, o, t, { tipo: 'highpass', f: [2600, 5600], dur: 0.14, vol: 0.18 });
+            tom(c, o, t + 0.03, { type: 'sawtooth', f: [110, 80], dur: 0.22, vol: 0.18, lp: 600, vib: [20, 8] });
+        },
+        cerberoAcorda: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [140, 330, 300, 150], dur: 1.1, vol: 0.2, lp: 1000, vib: [6, 8] }),   // uivo
+        cerberoDorme: (c, o, t) => ruido(c, o, t, { tipo: 'lowpass', f: [240, 520, 200], dur: 0.9, vol: 0.2 }),   // ronco
         contraAtaque: (c, o, t) => {             // metal rebatendo
             [1480, 2210, 3120].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.98], dur: 0.4 - i * 0.09, vol: 0.12 }));
             ruido(c, o, t, { tipo: 'highpass', f: [4000], dur: 0.06, vol: 0.2 });
