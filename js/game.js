@@ -511,7 +511,7 @@ function update(dt) {
     // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
     const speed = dificVelocidade();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
-    enemies.forEach(e => { if (!e.fugindo && !e.parada && !(e.preso > 0)) e.y += speed * (e.pedra ? PEDRA_LENTA : 1) * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
+    enemies.forEach(e => { if (!e.fugindo && !e.parada && !e.puxado && !(e.preso > 0)) e.y += speed * (e.pedra ? PEDRA_LENTA : 1) * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)

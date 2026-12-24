@@ -462,6 +462,40 @@ const Som = (() => {
         },
         cerberoAcorda: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [140, 330, 300, 150], dur: 1.1, vol: 0.2, lp: 1000, vib: [6, 8] }),   // uivo
         cerberoDorme: (c, o, t) => ruido(c, o, t, { tipo: 'lowpass', f: [240, 520, 200], dur: 0.9, vol: 0.2 }),   // ronco
+        // Zeus (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        zeusEntra: (c, o, t) => {                // o raio cai e o trovão rola
+            ruido(c, o, t, { tipo: 'highpass', f: [5200, 1200], dur: 0.18, vol: 0.3 });
+            ruido(c, o, t + 0.06, { tipo: 'lowpass', f: [420, 90], dur: 1.6, vol: 0.4 });
+        },
+        zeusAviso: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [90, 180, 320], dur: 0.8, vol: 0.13, lp: 1500, vib: [46, 26] }),   // o raio se carregando na mão
+        zeusLanca: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [700, 3200], dur: 0.35, vol: 0.24 }),
+        zeusRaio: (c, o, t) => {                 // acertou o Jasper
+            ruido(c, o, t, { tipo: 'highpass', f: [4600, 1500], dur: 0.16, vol: 0.3 });
+            tom(c, o, t, { type: 'sine', f: [130, 38], dur: 0.4, vol: 0.4 });
+        },
+        zeusCarrega: (c, o, t) => tom(c, o, t + 0.05, { type: 'triangle', f: [420, 980], dur: 0.45, vol: 0.18, vib: [38, 40] }),   // a lâmina segura o raio
+        zeusDevolve: (c, o, t) => {              // os três raios saem da espada
+            [0, 0.12, 0.24].forEach(d => ruido(c, o, t + d, { tipo: 'highpass', f: [2200, 5200], dur: 0.2, vol: 0.2 }));
+            tom(c, o, t, { type: 'sawtooth', f: [220, 760], dur: 0.5, vol: 0.14, lp: 2200, vib: [40, 30] });
+        },
+        zeusDor: (c, o, t) => {
+            ruido(c, o, t, { tipo: 'lowpass', f: [900, 110], dur: 0.9, vol: 0.36 });
+            tom(c, o, t + 0.05, { type: 'sawtooth', f: [170, 120, 80], dur: 0.5, vol: 0.2, lp: 700, vib: [9, 8] });
+        },
+        nuvemPisca: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [2600, 900], dur: 0.2, vol: 0.15 }),   // estalo da nuvem
+        // Hades (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        hadesEntra: (c, o, t) => {               // sino grave e o chão do salão tremendo
+            [98, 147, 233].forEach((f, i) => tom(c, o, t, { type: 'sine', f: [f, f * 0.99], dur: 1.8 - i * 0.4, vol: 0.24 - i * 0.06 }));
+            ruido(c, o, t, { tipo: 'lowpass', f: [180, 60], dur: 1.3, vol: 0.28 });
+        },
+        hadesAbre: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [900, 2600], dur: 0.35, vol: 0.2 }),        // páginas virando
+        hadesSimbolo: (c, o, t) => tom(c, o, t, { type: 'triangle', f: [620, 660], dur: 0.22, vol: 0.16 }),       // cada símbolo sai da página
+        hadesFecha: (c, o, t) => { tom(c, o, t, { type: 'sine', f: [120, 45], dur: 0.25, vol: 0.4 }); ruido(c, o, t, { tipo: 'lowpass', f: [900, 200], dur: 0.12, vol: 0.28 }); },
+        hadesAviso: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [80, 130, 190], dur: 0.7, vol: 0.14, lp: 900, vib: [14, 10] }),   // o bidente sobe
+        hadesEscreve: (c, o, t) => { ruido(c, o, t, { tipo: 'highpass', f: [3000, 5200], dur: 0.14, vol: 0.16 }); tom(c, o, t, { type: 'triangle', f: [660, 880], dur: 0.25, vol: 0.14 }); },
+        hadesCrava: (c, o, t) => { tom(c, o, t, { type: 'sine', f: [140, 40], dur: 0.35, vol: 0.42 }); [1100, 1720].forEach(f => tom(c, o, t, { type: 'triangle', f: [f, f * 0.97], dur: 0.3, vol: 0.1 })); },
+        hadesArranca: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [1400, 4200, 2000], dur: 0.45, vol: 0.32 }),   // papel rasgando
+        hadesDor: (c, o, t) => tom(c, o, t + 0.1, { type: 'sawtooth', f: [140, 105, 70], dur: 0.5, vol: 0.2, lp: 700, vib: [9, 8] }),
         contraAtaque: (c, o, t) => {             // metal rebatendo
             [1480, 2210, 3120].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.98], dur: 0.4 - i * 0.09, vol: 0.12 }));
             ruido(c, o, t, { tipo: 'highpass', f: [4000], dur: 0.06, vol: 0.2 });
@@ -550,25 +584,32 @@ const Som = (() => {
 
     // ---------- efeitos gravados (opcional) ----------
     // Se existir  assets/audio/sfx/<nome>.mp3, ele toca no lugar do som de código.
-    const amostras = {};        // nome -> AudioBuffer | 'nao'
+    // Enquanto o arquivo ainda está baixando, o som de código NÃO toca no lugar (era o "som fino" do 1º clique ao abrir o jogo):
+    // se o arquivo chegar logo (ESPERA_AMOSTRA) ele toca; senão, aquele toque fica mudo.
+    const amostras = {};        // nome -> AudioBuffer | 'carregando' | 'nao' (não existe: usa o som de código)
+    const ESPERA_AMOSTRA = 0.3; // segundos
+    const pedidos = {};         // nome -> { t, toca } esperando o arquivo chegar
+    function amostraChegou(nome) { const p = pedidos[nome]; delete pedidos[nome]; if (p && performance.now() - p.t < ESPERA_AMOSTRA * 1000) p.toca(); }
     function carregarAmostra(nome, c) {
         if (amostras[nome] !== undefined) return;
-        amostras[nome] = 'nao';
+        amostras[nome] = 'carregando';
         (async () => {
             for (const ext of EXT) {
                 try {
                     const r = await fetch(PASTA + 'sfx/' + nome + '.' + ext);
                     if (!r.ok) continue;
-                    amostras[nome] = await c.decodeAudioData(await r.arrayBuffer());
-                    return;
+                    const dados = await r.arrayBuffer();
+                    amostras[nome] = await new Promise((ok, no) => { const p = c.decodeAudioData(dados, ok, no); if (p && p.catch) p.catch(no); });
+                    amostraChegou(nome); return;
                 } catch (e) { }
             }
+            amostras[nome] = 'nao'; amostraChegou(nome);
         })();
     }
     const vozes = {};                    // último toque de cada efeito gravado (para o calar)
     function tocarAmostra(nome, c, t, vol, destino) {
         const b = amostras[nome];
-        if (!b || b === 'nao') return false;
+        if (!b || typeof b === 'string') return false;
         const s = c.createBufferSource(); s.buffer = b;
         const g = c.createGain(); g.gain.value = vol == null ? 1 : vol;
         s.connect(g); g.connect(destino || bus); s.start(t);
@@ -619,6 +660,10 @@ const Som = (() => {
             destino = c.createGain(); destino.gain.value = VOL_EFEITOS / VOL_MUSICA; destino.connect(busMusica);
         }
         if (tocarAmostra(nome, c, agora, null, destino)) return;
+        if (amostras[nome] === 'carregando') {
+            pedidos[nome] = { t: performance.now(), toca: () => { if (!tocarAmostra(nome, c, c.currentTime, null, destino)) try { S[nome](c, destino, c.currentTime + 0.005); } catch (e) { } } };
+            return;
+        }
         try { S[nome](c, destino, agora + 0.005); } catch (e) { }
     }
     // moedas: cada uma seguida soa um pouco mais aguda (sobe a escala)
@@ -633,7 +678,7 @@ const Som = (() => {
         const k = Math.pow(2, Math.min(moedaSeq, 8) / 12 * 2);
         moedaSeq++;
         carregarAmostra('moeda', c);
-        if (amostras.moeda && amostras.moeda !== 'nao') { const sr = c.createBufferSource(); sr.buffer = amostras.moeda; sr.playbackRate.value = k; sr.connect(bus); sr.start(agora); return; }
+        if (amostras.moeda && typeof amostras.moeda !== 'string') { const sr = c.createBufferSource(); sr.buffer = amostras.moeda; sr.playbackRate.value = k; sr.connect(bus); sr.start(agora); return; }
         tom(c, bus, agora, { type: 'square', f: [1318 * k], dur: 0.07, vol: 0.1, a: 0.002, lp: 5000 });
         tom(c, bus, agora + 0.07, { type: 'square', f: [1760 * k], dur: 0.2, vol: 0.1, a: 0.002, lp: 5000 });
     }
@@ -826,7 +871,9 @@ const Som = (() => {
 
     // carrega de uma vez todos os efeitos gravados (assim o primeiro toque já usa o arquivo)
     function precarregar() { const c = criar(); if (c) Object.keys(S).forEach(n => carregarAmostra(n, c)); }
-    function temAmostra(nome) { const b = amostras[nome]; return !!b && b !== 'nao'; }
+    function temAmostra(nome) { const b = amostras[nome]; return !!b && typeof b !== 'string'; }
+    // os sons do primeiro clique no mapa já ficam prontos antes de qualquer toque
+    try { const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(1, 1, 44100); ['toque', 'portaTaverna'].forEach(n => carregarAmostra(n, oc)); } catch (e) { }
 
     return { ambiente, temAmostra, tocar, calar, moeda, musica, volumeMusica, volume, destravar };
 })();

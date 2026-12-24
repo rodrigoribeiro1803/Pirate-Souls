@@ -46,8 +46,8 @@ const ILHAS_CAP2 = [
     { chefe: 'ciclope',   nome: 'Ciclope',   barris: 55, dific: 560 },
     { chefe: 'hidra',     nome: 'Hidra',     barris: 60, dific: 590 },
     { chefe: 'cerbero',   nome: 'Cérbero',   barris: 60, dific: 620 },
-    { chefe: 'zeus',      nome: 'Zeus',      prov: 'enguia',    barris: 65, dific: 650 },
-    { chefe: 'hades',     nome: 'Hades',     prov: 'musico',    barris: 65, dific: 680 },
+    { chefe: 'zeus',      nome: 'Zeus',      barris: 65, dific: 650 },
+    { chefe: 'hades',     nome: 'Hades',     barris: 65, dific: 680 },
     { chefe: 'ares',      nome: 'Ares',      prov: 'bruxa',     barris: 70, dific: 710 },
     { chefe: 'afrodite',  nome: 'Afrodite',  prov: 'sereia',    barris: 70, dific: 740 },
     { chefe: 'poseidon',  nome: 'Poseidon',  prov: 'kraken',    barris: 80, dific: 780 }

@@ -23,8 +23,8 @@ const CER_SONO_N = [3, 2];             // acertos até a que dorme acordar
 const CER_SONO_T = [10, 7];            // ou segundos dormindo
 const CER_TROCA = 1.5;                 // uma acorda e outra adormece
 const CER_BARRIS = [1, 2];             // barris que o uivo derruba
-const CER_ALTURA = 250;                // da pata ao alto da cabeça do meio (o Jasper tem 175)
-const CER_PE_Y = 0.655;                // onde ele pisa (fração da altura da arte do fundo)
+const CER_ALTURA = 236;                // da pata ao alto da cabeça do meio (o Jasper tem 175)
+const CER_PE_Y = 0.69;                 // onde ele pisa (fração da altura da arte do fundo)
 const CER_FOGO = [{ x: 0.212, y: 0.505 }, { x: 0.793, y: 0.505 }];   // os dois braseiros (fogo azul)
 // ---------- Peças (px do quadro) ----------
 const CER_Q = { w: 777, h: 655, alto: 640, px: 345, pe: 641 };
@@ -55,7 +55,7 @@ function cerInit(b) {
   Object.assign(b, { passo: 'parado', passoT: -1.7, fase2: false, alvo: null, sono: null, dorme: 'meio', dormeT: 0, sonoN: 0, acordou: false, x: c.x, pe: c.pe, esc: 1, de: null, golpe: false, cai: [], vez: 0, dur: 0, resta: 0, cab: null });
 }
 function cerAltura() { return Math.max(140, Math.min(cerCasa().pe - 150, CER_ALTURA)); }
-function cerCasa() { const F = terraFundoRet(), deck = shipMetrics().deckY; return { x: W * 0.575, pe: Math.min(F.y + F.h * CER_PE_Y, deck - 62), esc: 1 }; }
+function cerCasa() { const F = terraFundoRet(), deck = shipMetrics().deckY; return { x: F.x + F.w * (CER_FOGO[0].x + CER_FOGO[1].x) / 2 - 6, pe: Math.min(F.y + F.h * CER_PE_Y, deck - 150), esc: 1 }; }   // no meio dos dois braseiros, à frente deles
 function cerGeom() { const h = cerAltura() * boss.esc; return { w: h * 1.1, h: h, x: boss.x, y: boss.pe - h * 0.55, pe: boss.pe, bottom: boss.pe }; }
 const cerU = b => cerAltura() * b.esc / CER_Q.alto;
 function cerPonto(b, p) { const u = cerU(b); return { x: b.x + (p[0] - CER_Q.px) * u, y: b.pe + (p[1] - CER_Q.pe) * u }; }   // ponto do quadro na tela

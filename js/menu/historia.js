@@ -863,7 +863,9 @@ const CHEGADA = {
     minotauro:  { tinta: 'rgba(120,140,170,0.14)', clima: 'nevoa' },
     ciclope:    { tinta: 'rgba(120,50,20,0.16)',   clima: 'brasas' },
     hidra:      { tinta: 'rgba(40,60,70,0.30)',    clima: 'nevoa' },
-    cerbero:    { tinta: 'rgba(50,60,90,0.28)',    clima: 'nevoa' }
+    cerbero:    { tinta: 'rgba(50,60,90,0.28)',    clima: 'nevoa' },
+    zeus:       { tinta: 'rgba(40,55,85,0.25)',    clima: 'garoa' },
+    hades:      { tinta: 'rgba(40,48,60,0.26)',    clima: 'nevoa' }
 };
 const CHEGADA_LARG = 560;      // largura da ilha no horizonte (pixels da imagem do mar, que tem 941)
 const CHEGADA_AFUNDA = 0.2;    // quanto da ilha fica abaixo da linha do horizonte

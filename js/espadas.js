@@ -315,7 +315,7 @@ const ESPADA_ARTE = {
     trevas: { larg: 578, a: 191, b: 313, ea: 40, eb: 65, cabeca: true, gira: -1.2 },
     luz: { larg: 597, a: 199, b: 330, ea: 36, eb: 60, cai: true, cabeca: true, gira: -2.6, giraFim: true }
 };
-const ARTE_ALT = 22;                                  // altura da faixa na tela (px), com as chamas
+const ARTE_ALT = 14;                                  // altura da faixa na tela (px), com as chamas
 function espadaArte(id) {                              // só baixa a arte da espada que está em uso (ou aberta na loja)
     const A = ESPADA_ARTE[id];
     if (!A) return null;
@@ -370,7 +370,7 @@ function espadaTracoArte(A, pts, alfa, alt) {
     espadaPontos(pts, 34).forEach((p, i) => {          // faíscas e lascas que se soltam do traço
         const u = (clock * 0.9 + espadaAcaso(i)) % 1, s = i % 2 ? 1 : -1, lasca = i % 4 === 3, cai = lasca || A.cai;
         ctx.globalAlpha = alfa * Math.min(1, (1 - u) * 1.8);
-        espadaPeca(A, lasca ? 3 : i % 3 === 0 ? 2 : i % 2, p.x + s * (6 + u * 12), p.y + (cai ? -10 * u + 44 * u * u : -12 - u * 34), (lasca ? 7 : 8) * (1 - u * 0.5), lasca ? u * 5 * s : 0);
+        espadaPeca(A, lasca ? 3 : i % 3 === 0 ? 2 : i % 2, p.x + s * (6 + u * 12), p.y + (cai ? -10 * u + 44 * u * u : -12 - u * 34), (lasca ? 5 : 6) * (1 - u * 0.5), lasca ? u * 5 * s : 0);
     });
 }
 // impacto com arte: clarão, explosão e fumaça, com lascas voando
@@ -386,7 +386,7 @@ function espadaImpactoArte(A, u, n) {
 
 // o traço da Espada de Jasper: uma lâmina de aço que nasce fina, engrossa e termina em ponta, com o fio claro de um lado
 // e um brilho correndo por ela
-const LAMINA_LARG = 10;                                // largura da lâmina no ponto mais grosso (px)
+const LAMINA_LARG = 5;                                 // largura da lâmina no ponto mais grosso (px)
 function espadaLamina(pts, alfa, larg) {
     let tot = 0; for (let i = 1; i < pts.length; i++) tot += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
     if (tot < 2) return;
@@ -403,7 +403,7 @@ function espadaLamina(pts, alfa, larg) {
         }
     };
     ctx.globalAlpha = alfa;
-    camada(E.contorno, 1, 3, 0, 0, 1); camada('#87929A', 1, 0, 0, 0, 1); camada('#B9C3C9', 0.55, 0, 0.2, 0, 1); camada(E.miolo, 0.2, 0, 0.36, 0.06, 0.97);
+    camada(E.contorno, 1, 2.4, 0, 0, 1); camada('#87929A', 1, 0, 0, 0, 1); camada('#B9C3C9', 0.55, 0, 0.2, 0, 1); camada(E.miolo, 0.2, 0, 0.36, 0.06, 0.97);
     camada('#FFFFFF', 0.8, 0, 0.04, brilho - 0.05, brilho + 0.03); camada('#FFFFFF', 0.6, 0, 0.04, brilho + 0.06, brilho + 0.085);
 }
 // o traço que o jogador desenha

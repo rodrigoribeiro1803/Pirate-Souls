@@ -116,11 +116,11 @@ function terraDesenhaCorte(b) {
     ctx.save(); ctx.translate(x, y);
     ctx.globalAlpha = k ? 0.16 * (4 - k) : 1;
     if (k && enf && espadaArte(espadaEquip)) {          // com arte, o rastro é uma sombra só da própria arte
-      if (k === 1) espadaFaixa(espadaArte(espadaEquip), pts.map(p => ({ x: p.x * esc, y: p.y * esc })), 0.35, ARTE_ALT * 0.8);
+      if (k === 1) espadaFaixa(espadaArte(espadaEquip), pts.map(p => ({ x: p.x * esc, y: p.y * esc })), 0.35, ARTE_ALT * 1.15);
       ctx.restore(); continue;
     }
-    if (!k && enf) { const P = pts.map(p => ({ x: p.x * esc, y: p.y * esc })), A = espadaArte(espadaEquip); if (A) espadaFaixa(A, P, 1, ARTE_ALT * 0.8); else espadaRisca(E, enf, P, 1, ESPADA_PASSO[espadaEquip]); ctx.restore(); continue; }   // espada elemental
-    if (!k || k === 1) espadaLamina(pts.map(p => ({ x: p.x * esc, y: p.y * esc })), k ? 0.35 : 1, LAMINA_LARG * 1.1);   // a lâmina de aço do Jasper e uma sombra dela
+    if (!k && enf) { const P = pts.map(p => ({ x: p.x * esc, y: p.y * esc })), A = espadaArte(espadaEquip); if (A) espadaFaixa(A, P, 1, ARTE_ALT * 1.15); else espadaRisca(E, enf, P, 1, ESPADA_PASSO[espadaEquip]); ctx.restore(); continue; }   // espada elemental
+    if (!k || k === 1) espadaLamina(pts.map(p => ({ x: p.x * esc, y: p.y * esc })), k ? 0.35 : 1, LAMINA_LARG * 1.6);   // a lâmina de aço do Jasper e uma sombra dela
     ctx.restore();
   }
   ctx.restore();
@@ -146,7 +146,7 @@ function terraFundo(im, fogo, t, entry, cor) {   // cor 'azul' = fogo frio (Port
   ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2);
   ctx.drawImage(im, F.x, F.y, F.w, F.h);
   ctx.globalCompositeOperation = 'lighter';                         // luz das tochas tremendo
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < fogo.length; i++) {
     const x = F.x + fogo[i].x * F.w, y = F.y + fogo[i].y * F.h, r = F.w * (0.24 + 0.02 * Math.sin(t * 9 + i * 2) + 0.015 * Math.sin(t * 23 + i));
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, cor ? 'rgba(80,215,235,0.30)' : 'rgba(255,170,60,0.34)'); g.addColorStop(1, cor ? 'rgba(30,140,190,0)' : 'rgba(255,120,30,0)');

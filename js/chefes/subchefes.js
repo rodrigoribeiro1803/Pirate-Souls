@@ -30,6 +30,8 @@
 //  investida = avisa a linha e desce rápido de uma vez
 //  pula      = salta de um lado para o outro, cada salto mais perto do navio; acerto joga ele para trás
 //  esconde   = desce de asas abertas mostrando o símbolo; fecha as asas, desce mais rápido e esconde o símbolo (acertar continua valendo)
+//  muda      = desce devagar; de tempos em tempos relampeja e o símbolo TROCA (o de antes ainda vale por um instante)
+//  devora    = desce devagar; abre a boca e puxa um barril próximo: se engolir, recupera 1 de vida (acertar o Guardião ou estourar o barril impede)
 //  golpe     = tentáculo do lado; de tempos em tempos prepara um golpe no navio (acertar cancela)
 const SUBCHEFES = {
     sereia:     { id: 'baiacu',      nome: 'Baiacu Inflado',      jeito: 'desce', alt: 100 },
@@ -47,7 +49,9 @@ const SUBCHEFES = {
     minotauro:  { id: 'aranha',      nome: 'Aranha do Labirinto', jeito: 'fio', alt: 128 },
     ciclope:    { id: 'ave-bronze',  nome: 'Ave de Bronze',       jeito: 'acende', alt: 122 },
     hidra:      { id: 'sapo',        nome: 'Sapo do Pântano',     jeito: 'pula', alt: 108, alt2: 121 },
-    cerbero:    { id: 'morcego',     nome: 'Morcego dos Portões', jeito: 'esconde', alt: 142 }   // as duas poses no mesmo quadro
+    cerbero:    { id: 'morcego',     nome: 'Morcego dos Portões', jeito: 'esconde', alt: 142 },  // as duas poses no mesmo quadro
+    zeus:       { id: 'nuvem',       nome: 'Nuvem da Tempestade', jeito: 'muda', alt: 134 },
+    hades:      { id: 'livro',       nome: 'Livro Devorador',     jeito: 'devora', alt: 138 }  // as duas poses no mesmo quadro
 };
 const SUB_BARRIS_MAIS_DEVAGAR = 1.3;  // durante a luta, o intervalo dos barris fica 1,3x maior (antes 1.7)
 const SUB_DESCE = 0.38;               // velocidade de descida (x a dos barris)
@@ -88,7 +92,7 @@ function subReset() {
     subs = []; subFios = []; subAtivo = false; subOnda = 0; subSegIni = 0; subFeito = false; subAviso = -1; subSpawnIn = 1;
     subAt = subDados() ? (SUB_TESTE ? 2 : subTrecho()) : Infinity;
     const D = subDados();   // já baixa as artes do Guardião no começo da ilha: numa internet lenta ele não aparece com o desenho provisório
-    if (D) { subImg('subchefes/' + D.id + '.png'); if (['desce', 'bau', 'acende', 'investida', 'golpe', 'pula', 'esconde'].includes(D.jeito)) subImg('subchefes/' + D.id + '-2.png'); }
+    if (D) { subImg('subchefes/' + D.id + '.png'); if (['desce', 'bau', 'acende', 'investida', 'golpe', 'pula', 'esconde', 'muda', 'devora'].includes(D.jeito)) subImg('subchefes/' + D.id + '-2.png'); }
 }
 function subTrecho() { return Math.max(3, Math.round(ilhaBarris() * SUB_TRECHO)); }
 // enquanto as 3 ondas não forem vencidas, o chefe não vem (chefes.js)
@@ -157,12 +161,12 @@ function subUpdate(dt) {
         s.t += dt; s.hurt = Math.max(0, s.hurt - dt); s.imune = Math.max(0, s.imune - dt);
         if (s.fase === 'entra') {
             if (s.t < 0) continue;
-            const alvoY = s.jeito === 'golpe' ? H * 0.52 : s.jeito === 'acende' ? SUB_TOPO + 40 + s.k * 30 : s.jeito === 'fio' ? subFioTopo() + s.k * 14 : SUB_TOPO + (s.n > 1 && s.jeito === 'desce' ? s.k * 25 : s.n > 1 && s.jeito === 'esconde' ? [0, 74, 22][s.k] : 0);
+            const alvoY = s.jeito === 'golpe' ? H * 0.52 : s.jeito === 'acende' ? SUB_TOPO + 40 + s.k * 30 : s.jeito === 'fio' ? subFioTopo() + s.k * 14 : SUB_TOPO + (s.n > 1 && s.jeito === 'desce' ? s.k * 25 : s.n > 1 && (s.jeito === 'esconde' || s.jeito === 'muda' || s.jeito === 'devora') ? [0, 74, 22][s.k] : 0);
             s.y += (alvoY - s.y) * Math.min(1, dt * 3);
             if (s.t > 1.6) { s.fase = 'luta'; s.t = 0; }
             continue;
         }
-        if (s.fase === 'morre' || s.fase === 'foge') continue;
+        if (s.fase === 'morre' || s.fase === 'foge') { subLarga(s); continue; }
         subMexe(s, dt);
         // tempo acabou: tira 1 vida e vai embora
         s.tempo -= dt;
@@ -195,7 +199,7 @@ function subUpdate(dt) {
 // os barris desviam de leve para o lado da plaquinha do Guardião: assim nenhum dos dois símbolos fica tampado
 function subAfastaBarris(dt) {
     for (const e of enemies) {
-        if (e.kind || e.doomed) continue;   // só barris comuns; os que já têm bala a caminho seguem reto
+        if (e.kind || e.doomed || e.puxado) continue;   // só barris comuns; os que já têm bala a caminho seguem reto
         let f = 0;
         for (const s of subs) {
             if (s.fase !== 'luta') continue;
@@ -229,6 +233,34 @@ function subMexe(s, dt) {
             s.y += vel * (s.fechado ? 1.45 : 0.75) * dt;
             s.x += (s.cx + Math.sin(s.t * 1.2 + s.k) * 20 - s.x) * Math.min(1, dt * 5);
             if (s.y > chao) { subChega(s); s.fechado = false; s.et = 0; }
+            break;
+        }
+        case 'muda':
+            s.et += dt; s.graca = Math.max(0, (s.graca || 0) - dt);
+            if (!s.pisca && s.et > SUB_MUDA_CADA + s.k * 0.5) { s.pisca = true; s.et = 0; sfx('nuvemPisca'); }
+            else if (s.pisca && s.et > SUB_MUDA_PISCA) { s.pisca = false; s.et = 0; s.velho = s.sym; s.graca = SUB_MUDA_GRACA; s.sym = subSimbolo(s.sym); }
+            s.y += vel * 0.85 * dt;
+            s.x = s.cx + Math.sin(s.t * 1.1 + s.k) * 20;
+            if (s.y > chao) subChega(s);
+            break;
+        case 'devora': {
+            s.et += dt;
+            const p = s.presa;
+            if (p && (!enemies.includes(p) || p.doomed)) { p.puxado = false; subLarga(s); }      // o jogador estourou o barril antes
+            else if (p) {
+                const bx = s.x + s.d.alt * 0.08 * s.esc, by = s.y + s.d.alt * 0.12 * s.esc, u = Math.max(0, (s.et - SUB_BOCA_AVISO) / SUB_BOCA_PUXA);
+                if (u > 0) { const q = Math.min(1, u); p.x = s.px + (bx - s.px) * q * q; p.y = s.py + (by - s.py) * q * q; }
+                if (u >= 1) {
+                    enemies = enemies.filter(e => e !== p); s.presa = null; s.et = 0; s.mordeu = 0.3; sfx('mordida');
+                    if (s.hp < s.max) { s.hp++; floaters.push({ x: s.x, y: s.y - 60, t: 0, text: '+1', col: '#FF6A5A' }); }
+                }
+            } else if (s.et > SUB_BOCA_CADA + s.k * 0.6 && s.y < chao - 90) {
+                const perto = enemies.filter(e => !e.doomed && !e.kind && !e.puxado && e.y > 60 && e.y < chao - 60 && Math.hypot(e.x - s.x, e.y - s.y) < SUB_BOCA_ALCANCE).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+                if (perto) { s.presa = perto; perto.puxado = true; s.px = perto.x; s.py = perto.y; s.et = 0; sfx('hadesAbre'); }
+            }
+            s.mordeu = Math.max(0, (s.mordeu || 0) - dt);
+            if (!s.presa) { s.y += vel * 0.85 * dt; s.x = s.cx + Math.sin(s.t * 1.2 + s.k) * 20; }
+            if (s.y > chao) { subLarga(s); subChega(s); }
             break;
         }
         case 'fio':
@@ -305,7 +337,7 @@ function subAlvo(sym) {   // com vários, mira o que está mais perto do navio
 }
 function subAlvo1(s, sym) {
     if (s.jeito === 'sequencia') return sym === s.seq[s.idx] ? s : null;
-    if (sym !== s.sym) return null;
+    if (sym !== s.sym && !(s.jeito === 'muda' && s.graca > 0 && sym === s.velho)) return null;
     if (s.jeito === 'acende' && !s.aceso) { floaters.push({ x: s.x, y: s.y - 50, t: 0, text: 'Apagada!', col: '#9FE4FF' }); sfx('erro'); return null; }
     if (s.jeito === 'bau' && s.imune > 0) { floaters.push({ x: s.x, y: s.y - 50, t: 0, text: 'Plin!', col: '#D8D8D8' }); sfx('erro'); return null; }
     return s;
@@ -334,6 +366,9 @@ function subAcerto(s) {
     subReage(s);
 }
 const SUB_ASA_ABRE = 2.1, SUB_ASA_FECHA = 1.9;     // morcego: segundos de asas abertas (símbolo à vista) e fechadas
+const SUB_MUDA_CADA = 2.4, SUB_MUDA_PISCA = 0.55, SUB_MUDA_GRACA = 0.7;   // nuvem: segundos com o mesmo símbolo, tempo do relâmpago e quanto o símbolo de antes ainda vale
+const SUB_BOCA_CADA = 2.0, SUB_BOCA_AVISO = 0.55, SUB_BOCA_PUXA = 0.75, SUB_BOCA_ALCANCE = 250;   // livro: segundos entre uma mordida e outra, boca aberta antes de puxar, tempo puxando e distância (px)
+function subLarga(s) { if (s.presa) s.presa.puxado = false; s.presa = null; s.et = 0; }   // solta o barril
 const SUB_PULO_ESPERA = 1.15, SUB_PULO_TEMPO = 0.6;   // sapo: segundos sentado e segundos no ar
 function subPula(s, x, y) { s.pulo = { x: s.x, y: s.y - (s.ar || 0), ate: y }; s.cx = x; s.estado = 'salta'; s.et = 0; sfx('sapoPula'); }
 function subRespinga(s) {
@@ -365,6 +400,8 @@ function subReage(s) {
         case 'pula': subPula(s, subFioLado(s), Math.max(SUB_TOPO * 0.8, s.y - 130)); break;
         case 'bau': s.imune = 1.6; break;
         case 'esconde': s.y = Math.max(SUB_TOPO * 0.7, s.y - 120); s.fechado = false; s.et = 0; break;   // abre as asas e mostra o próximo
+        case 'muda': s.y = Math.max(SUB_TOPO * 0.7, s.y - 120); s.pisca = false; s.et = 0; s.graca = 0; break;
+        case 'devora': subLarga(s); s.y = Math.max(SUB_TOPO * 0.7, s.y - 120); break;
         case 'acende': s.fase0 = -s.t + 0.01; break;   // apaga na hora
         case 'investida': s.estado = 'espera'; s.et = 0; s.y = Math.min(s.y, SUB_TOPO); s.x = 60 + Math.random() * (W - 120); break;
         case 'golpe': if (s.estado === 'prepara') { s.estado = 'espera'; s.golpeIn = 4.5; floaters.push({ x: s.x, y: s.y - 80, t: 0, text: 'Bloqueado!', col: '#FFE9A8' }); } break;
@@ -444,7 +481,7 @@ function subSimboloY(s) {   // plaquinha do símbolo logo abaixo do corpo
     if (s.jeito === 'some' || s.jeito === 'fio') return s.y + (s.d.alt || 120) * 0.5 + 26;
     if (s.jeito === 'pula') return s.y - (s.ar || 0) + s.d.alt * 0.5 * (s.esc || 1) + 28;
     if (s.jeito === 'investida') return s.y - 10;
-    if (s.jeito === 'esconde') return s.y + s.d.alt * 0.5 * (s.esc || 1) + 26;
+    if (s.jeito === 'esconde' || s.jeito === 'muda' || s.jeito === 'devora') return s.y + s.d.alt * 0.5 * (s.esc || 1) + 26;
     return s.y + 62;
 }
 // letreiro de chegada (atrás dos barris, junto do drawBossLetreiros)
@@ -458,7 +495,7 @@ function subLetreiros() {
 function subDesenhaCorpo(s) {
     const id = s.d.id;
     const segunda = (s.jeito === 'desce' && s.y > subChao() * 0.55) || (s.jeito === 'bau' && s.imune > 0) || (s.jeito === 'acende' && s.aceso)
-                 || (s.jeito === 'investida' && s.estado === 'vai') || (s.jeito === 'golpe' && s.estado === 'prepara') || (s.jeito === 'pula' && s.estado === 'salta') || (s.jeito === 'esconde' && s.fechado);
+                 || (s.jeito === 'investida' && s.estado === 'vai') || (s.jeito === 'golpe' && s.estado === 'prepara') || (s.jeito === 'pula' && s.estado === 'salta') || (s.jeito === 'esconde' && s.fechado) || (s.jeito === 'muda' && s.pisca) || (s.jeito === 'devora' && s.presa);
     let im = (segunda && subImg('subchefes/' + id + '-2.png')) || subImg('subchefes/' + id + '.png');
     const arte = !!im;   // arte final (senão, provisória)
     if (!im && s.d.prov) im = subImg(s.d.prov);
@@ -470,6 +507,7 @@ function subDesenhaCorpo(s) {
         if (s.jeito === 'arremessa' && id === 'macaco' && !arte) subPalmeira(h);   // a arte final já tem a palmeira
         if (s.jeito === 'pula' && !segunda) { const c = Math.max(0, Math.min(1, (s.et - SUB_PULO_ESPERA + 0.3) / 0.3)); ctx.translate(0, h / 2); ctx.scale(1 + 0.06 * c, 1 - 0.1 * c); ctx.translate(0, -h / 2); }   // abaixa antes de pular
         if (s.jeito === 'esconde') { if (segunda) ctx.scale(1, 1 + 0.05 * Math.max(0, 1 - s.et * 5)); else { const a = Math.sin(s.t * 6.5 + s.k); ctx.translate(0, a * 4); ctx.scale(1 - 0.07 * (0.5 + 0.5 * a), 1 + 0.03 * a); } }   // bate as asas
+        if (s.jeito === 'devora') { const m = s.mordeu ? Math.sin(s.mordeu / 0.3 * Math.PI) : 0; ctx.translate(0, Math.sin(s.t * 3 + s.k) * 4); ctx.rotate(s.presa ? Math.sin(s.et * 30) * 0.02 : 0); ctx.scale(1 + 0.12 * m, 1 - 0.1 * m); }   // flutua, treme de boca aberta e mastiga
         if (s.jeito === 'zigue') ctx.scale(Math.cos(s.t * 2.6) >= 0 ? 1 : -1, 1);   // rêmora vira para o lado em que nada
         if (id === 'ermitao' && !arte) subErmitao(s, w, h, im);
         else ctx.drawImage(im, -w / 2, s.jeito === 'golpe' ? -h * 0.35 : -h / 2, w, h);
@@ -571,19 +609,19 @@ function subErmitao(s, w, h, im) {   // baú do jogo como concha, com olhos e pa
 // ============================================================
 const SUB_TR = {
     en: { 'Segundo confronto!': 'Second clash!', 'Terceiro confronto!': 'Third clash!', 'Guardiões': 'Guardians', 'Guardiões x2': 'Guardians x2', 'Guardiões x3': 'Guardians x3', 'Tempo!': 'Time\'s up!', 'Primeiro confronto!': 'First clash!', 'Guardião': 'Guardian', 'Confronto principal!': 'Main clash!', 'Lenda do Oceano': 'Legend of the Ocean', 'Subchefe': 'Mini-boss', 'Subchefe à vista!': 'Mini-boss ahead!', 'Apagada!': 'Dark!', 'Bloqueado!': 'Blocked!', 'Desafinou!': 'Off-beat!',
-          'Ave de Bronze': 'Bronze Bird', 'Sapo do Pântano': 'Swamp Toad', 'Morcego dos Portões': 'Bat of the Gates', 'Baiacu Inflado': 'Puffed Pufferfish', 'Contramestre Caveira': 'Skull Bosun', 'Macaco dos Cocos': 'Coconut Monkey', 'Rêmora Dentuça': 'Bucktooth Remora', 'Ermitão do Baú': 'Chest Hermit',
+          'Ave de Bronze': 'Bronze Bird', 'Sapo do Pântano': 'Swamp Toad', 'Morcego dos Portões': 'Bat of the Gates', 'Livro Devorador': 'Devouring Tome', 'Nuvem da Tempestade': 'Storm Cloud', 'Baiacu Inflado': 'Puffed Pufferfish', 'Contramestre Caveira': 'Skull Bosun', 'Macaco dos Cocos': 'Coconut Monkey', 'Rêmora Dentuça': 'Bucktooth Remora', 'Ermitão do Baú': 'Chest Hermit',
           'Aranha do Labirinto': 'Labyrinth Spider', 'Arraia Elétrica': 'Electric Ray', 'Tambor Fantasma': 'Ghost Drum', 'Narval': 'Narwhal', 'Espantalho de Palha': 'Straw Scarecrow', 'Tentáculo Guardião': 'Guardian Tentacle', 'Serpente de Pedra': 'Stone Serpent' },
     es: { 'Segundo confronto!': '¡Segundo enfrentamiento!', 'Terceiro confronto!': '¡Tercer enfrentamiento!', 'Guardiões': 'Guardianes', 'Guardiões x2': 'Guardianes x2', 'Guardiões x3': 'Guardianes x3', 'Tempo!': '¡Tiempo!', 'Primeiro confronto!': '¡Primer enfrentamiento!', 'Guardião': 'Guardián', 'Confronto principal!': '¡Enfrentamiento principal!', 'Lenda do Oceano': 'Leyenda del Océano', 'Subchefe': 'Subjefe', 'Subchefe à vista!': '¡Subjefe a la vista!', 'Apagada!': '¡Apagada!', 'Bloqueado!': '¡Bloqueado!', 'Desafinou!': '¡Desafinó!',
-          'Ave de Bronze': 'Ave de Bronce', 'Sapo do Pântano': 'Sapo del Pantano', 'Morcego dos Portões': 'Murciélago de las Puertas', 'Baiacu Inflado': 'Pez Globo Inflado', 'Contramestre Caveira': 'Contramaestre Calavera', 'Macaco dos Cocos': 'Mono de los Cocos', 'Rêmora Dentuça': 'Rémora Dientona', 'Ermitão do Baú': 'Ermitaño del Cofre',
+          'Ave de Bronze': 'Ave de Bronce', 'Sapo do Pântano': 'Sapo del Pantano', 'Morcego dos Portões': 'Murciélago de las Puertas', 'Livro Devorador': 'Libro Devorador', 'Nuvem da Tempestade': 'Nube de la Tormenta', 'Baiacu Inflado': 'Pez Globo Inflado', 'Contramestre Caveira': 'Contramaestre Calavera', 'Macaco dos Cocos': 'Mono de los Cocos', 'Rêmora Dentuça': 'Rémora Dientona', 'Ermitão do Baú': 'Ermitaño del Cofre',
           'Aranha do Labirinto': 'Araña del Laberinto', 'Arraia Elétrica': 'Raya Eléctrica', 'Tambor Fantasma': 'Tambor Fantasma', 'Narval': 'Narval', 'Espantalho de Palha': 'Espantapájaros de Paja', 'Tentáculo Guardião': 'Tentáculo Guardián', 'Serpente de Pedra': 'Serpiente de Piedra' },
     it: { 'Segundo confronto!': 'Secondo scontro!', 'Terceiro confronto!': 'Terzo scontro!', 'Guardiões': 'Guardiani', 'Guardiões x2': 'Guardiani x2', 'Guardiões x3': 'Guardiani x3', 'Tempo!': 'Tempo!', 'Primeiro confronto!': 'Primo scontro!', 'Guardião': 'Guardiano', 'Confronto principal!': 'Scontro principale!', 'Lenda do Oceano': 'Leggenda dell\'Oceano', 'Subchefe': 'Sottocapo', 'Subchefe à vista!': 'Sottocapo in vista!', 'Apagada!': 'Spenta!', 'Bloqueado!': 'Bloccato!', 'Desafinou!': 'Stonato!',
-          'Ave de Bronze': 'Uccello di Bronzo', 'Sapo do Pântano': 'Rospo della Palude', 'Morcego dos Portões': 'Pipistrello dei Cancelli', 'Baiacu Inflado': 'Pesce Palla Gonfio', 'Contramestre Caveira': 'Nostromo Teschio', 'Macaco dos Cocos': 'Scimmia dei Cocchi', 'Rêmora Dentuça': 'Remora Dentona', 'Ermitão do Baú': 'Paguro del Forziere',
+          'Ave de Bronze': 'Uccello di Bronzo', 'Sapo do Pântano': 'Rospo della Palude', 'Morcego dos Portões': 'Pipistrello dei Cancelli', 'Livro Devorador': 'Libro Divoratore', 'Nuvem da Tempestade': 'Nube della Tempesta', 'Baiacu Inflado': 'Pesce Palla Gonfio', 'Contramestre Caveira': 'Nostromo Teschio', 'Macaco dos Cocos': 'Scimmia dei Cocchi', 'Rêmora Dentuça': 'Remora Dentona', 'Ermitão do Baú': 'Paguro del Forziere',
           'Arraia Elétrica': 'Razza Elettrica', 'Tambor Fantasma': 'Tamburo Fantasma', 'Narval': 'Narvalo', 'Espantalho de Palha': 'Spaventapasseri di Paglia', 'Tentáculo Guardião': 'Tentacolo Guardiano' },
     fr: { 'Segundo confronto!': 'Deuxième affrontement !', 'Terceiro confronto!': 'Troisième affrontement !', 'Guardiões': 'Gardiens', 'Guardiões x2': 'Gardiens x2', 'Guardiões x3': 'Gardiens x3', 'Tempo!': 'Temps écoulé !', 'Primeiro confronto!': 'Premier affrontement !', 'Guardião': 'Gardien', 'Confronto principal!': 'Affrontement principal !', 'Lenda do Oceano': 'Légende de l\'Océan', 'Subchefe': 'Sous-boss', 'Subchefe à vista!': 'Sous-boss en vue !', 'Apagada!': 'Éteinte !', 'Bloqueado!': 'Bloqué !', 'Desafinou!': 'Fausse note !',
-          'Ave de Bronze': 'Oiseau de Bronze', 'Sapo do Pântano': 'Crapaud du Marais', 'Morcego dos Portões': 'Chauve-souris des Portes', 'Baiacu Inflado': 'Poisson-Globe Gonflé', 'Contramestre Caveira': 'Maître d\'Équipage Crâne', 'Macaco dos Cocos': 'Singe aux Noix de Coco', 'Rêmora Dentuça': 'Rémora Dentue', 'Ermitão do Baú': 'Bernard du Coffre',
+          'Ave de Bronze': 'Oiseau de Bronze', 'Sapo do Pântano': 'Crapaud du Marais', 'Morcego dos Portões': 'Chauve-souris des Portes', 'Livro Devorador': 'Livre Dévoreur', 'Nuvem da Tempestade': 'Nuage d\'Orage', 'Baiacu Inflado': 'Poisson-Globe Gonflé', 'Contramestre Caveira': 'Maître d\'Équipage Crâne', 'Macaco dos Cocos': 'Singe aux Noix de Coco', 'Rêmora Dentuça': 'Rémora Dentue', 'Ermitão do Baú': 'Bernard du Coffre',
           'Arraia Elétrica': 'Raie Électrique', 'Tambor Fantasma': 'Tambour Fantôme', 'Narval': 'Narval', 'Espantalho de Palha': 'Épouvantail de Paille', 'Tentáculo Guardião': 'Tentacule Gardien' },
     ja: { 'Segundo confronto!': '2回目の対決！', 'Terceiro confronto!': '3回目の対決！', 'Guardiões': 'ガーディアンたち', 'Guardiões x2': 'ガーディアン x2', 'Guardiões x3': 'ガーディアン x3', 'Tempo!': '時間切れ！', 'Primeiro confronto!': '最初の対決！', 'Guardião': '番人', 'Confronto principal!': '決戦！', 'Lenda do Oceano': '海の伝説', 'Subchefe': '中ボス', 'Subchefe à vista!': '中ボスあらわる！', 'Apagada!': '光ってない！', 'Bloqueado!': 'ふせいだ！', 'Desafinou!': 'リズムがずれた！',
-          'Ave de Bronze': '青銅の鳥', 'Sapo do Pântano': '沼のヒキガエル', 'Morcego dos Portões': '門のコウモリ', 'Baiacu Inflado': 'ふくれフグ', 'Contramestre Caveira': 'ドクロ甲板長', 'Macaco dos Cocos': 'ヤシの実ザル', 'Rêmora Dentuça': '出っ歯コバンザメ', 'Ermitão do Baú': '宝箱ヤドカリ',
+          'Ave de Bronze': '青銅の鳥', 'Sapo do Pântano': '沼のヒキガエル', 'Morcego dos Portões': '門のコウモリ', 'Livro Devorador': '貪り食う書', 'Nuvem da Tempestade': '嵐の雲', 'Baiacu Inflado': 'ふくれフグ', 'Contramestre Caveira': 'ドクロ甲板長', 'Macaco dos Cocos': 'ヤシの実ザル', 'Rêmora Dentuça': '出っ歯コバンザメ', 'Ermitão do Baú': '宝箱ヤドカリ',
           'Arraia Elétrica': 'デンキエイ', 'Tambor Fantasma': 'おばけ太鼓', 'Narval': 'イッカク', 'Espantalho de Palha': 'わらのかかし', 'Tentáculo Guardião': '番人の触手' }
 };
 for (const l in SUB_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], SUB_TR[l]);

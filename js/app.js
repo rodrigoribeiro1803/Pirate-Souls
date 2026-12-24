@@ -7,12 +7,12 @@
     if (location.protocol === 'file:') return;   // aberto direto do computador: sem app
 
     const TEXTOS = {
-        pt: ['Nova versão disponível!', 'Atualizar'],
-        en: ['New version available!', 'Update'],
-        es: ['¡Nueva versión disponible!', 'Actualizar'],
-        it: ['Nuova versione disponibile!', 'Aggiorna'],
-        fr: ['Nouvelle version disponible !', 'Mettre à jour'],
-        ja: ['新しいバージョンがあります！', '更新']
+        pt: ['Nova versão disponível!', 'Atualizar', 'Atualizando...'],
+        en: ['New version available!', 'Update', 'Updating...'],
+        es: ['¡Nueva versión disponible!', 'Actualizar', 'Actualizando...'],
+        it: ['Nuova versione disponibile!', 'Aggiorna', 'Aggiornamento...'],
+        fr: ['Nouvelle version disponible !', 'Mettre à jour', 'Mise à jour...'],
+        ja: ['新しいバージョンがあります！', '更新', '更新中...']
     };
     let recarregando = false;
 
@@ -56,9 +56,10 @@
         bt.style.cssText = 'font:bold 15px "New Rocker", Georgia, serif;color:#F4E6BC;background:#B8301E;border:2px solid #4a2a10;' +
             'border-radius:10px;padding:7px 14px;cursor:pointer';
         bt.onclick = () => {
-            bt.disabled = true;
-            if (regPendente.waiting) regPendente.waiting.postMessage('atualizar');
-            else location.reload();
+            if (bt.disabled) return;
+            bt.disabled = true; bt.style.opacity = '.65'; bt.style.cursor = 'default';
+            bt.textContent = t[2];                        // mostra que o toque valeu
+            aplica(regPendente);
         };
         // arrastar para cima dispensa
         let y0 = null, dy = 0;
@@ -82,6 +83,27 @@
         document.body.appendChild(caixa);
     }
 
+    // troca para a versão nova. Se uma ainda mais nova estiver baixando, espera por ela (até 20 s) e vai direto para a última.
+    function recarrega() { if (recarregando) return; recarregando = true; location.reload(); }
+    // o jogo carrega centenas de artes em segundo plano, e o navegador trava se trocar de versão com arquivos a caminho:
+    // antes da troca a página para de pedir arquivos (ela vai recarregar logo em seguida)
+    function paraDeCarregar() {
+        try {
+            Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get() { return ''; }, set() { } });
+            window.fetch = () => new Promise(() => { });
+            window.stop();
+        } catch (e) { }
+    }
+    function aplica(reg) {
+        const vai = () => { paraDeCarregar(); setTimeout(() => { if (reg.waiting) reg.waiting.postMessage('atualizar'); else recarrega(); }, 300); setTimeout(recarrega, 15000); };   // último recurso: recarrega de qualquer jeito
+        const nova = reg.installing;
+        if (!nova) { vai(); return; }
+        let foi = false;
+        const segue = () => { if (!foi) { foi = true; vai(); } };
+        nova.addEventListener('statechange', () => { if (nova.state !== 'installing') setTimeout(segue, 50); });
+        setTimeout(segue, 20000);
+    }
+
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').then(reg => {
             const temVersaoAntiga = !!navigator.serviceWorker.controller;
@@ -98,11 +120,12 @@
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { }); });
         }).catch(() => { });
 
+        // a troca não veio, mas os arquivos novos já entraram (ver sw.js)
+        navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'pronta') recarrega(); });
         // a versão nova assumiu: recarrega uma vez
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (recarregando || !document.getElementById('aviso-versao')) return;   // 1ª instalação não recarrega no meio do jogo
-            recarregando = true;
-            location.reload();
+            if (!document.getElementById('aviso-versao')) return;   // 1ª instalação não recarrega no meio do jogo
+            recarrega();
         });
     });
 })();
