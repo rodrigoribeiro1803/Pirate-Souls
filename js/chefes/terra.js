@@ -19,12 +19,16 @@ const GOLPE_ROUPAS = ['classico', 'explorador', 'almirante', 'fantasma', 'esquel
 
 // ---------- Estado ----------
 let terraMix = 0;             // 0 = no navio, 1 = em terra
+let terraDesvio = 0;          // quanto o Jasper fica para a esquerda do meio (desvio do chefe em CHEFES_NOVOS: Ares, com a Morgana do outro lado)
 let terraTraco = null;        // último símbolo desenhado, centrado e com tamanho 1 (vira o corte)
 
 function terraLuta() { return !!boss && !!CHEFES_NOVOS[boss.kind] && !!CHEFES_NOVOS[boss.kind].terra; }
-function terraReset() { terraMix = 0; }
+let terraPulo = 0;            // salto do Jasper em terra (pulo do chefe em CHEFES_NOVOS), em px
+function terraReset() { terraMix = 0; terraDesvio = terraPulo = 0; }
 function terraTick(dt) {
   const alvo = terraLuta() && boss.phase !== 'out' ? 1 : 0;
+  if (terraLuta()) { const n = CHEFES_NOVOS[boss.kind], d = n.desvio ? n.desvio(boss) : 0; terraPulo += ((n.pulo ? n.pulo(boss) : 0) - terraPulo) * Math.min(1, dt * 14); terraDesvio += terraMix ? (d - terraDesvio) * Math.min(1, dt * 13) : d - terraDesvio; }
+  else terraPulo = 0;
   terraMix += Math.sign(alvo - terraMix) * Math.min(Math.abs(alvo - terraMix), dt / TERRA_TROCA);
 }
 const terraSuave = () => terraMix * terraMix * (3 - 2 * terraMix);
@@ -95,11 +99,13 @@ function terraMao() { return { x: CAP_X() + (terraVira() ? -70 : 70), y: shipMet
 
 // o golpe (cannonShoot do game.js chama no lugar do canhão)
 function terraGolpe(targets) {
-  capReact('golpe', CORTE_POSE);
+  const n = boss && CHEFES_NOVOS[boss.kind], quem = targets.map(t => n && n.parceiro && n.parceiro(t));   // golpe que outra pessoa dá (a Morgana, contra Ares)
+  if (quem.some(q => !q)) capReact('golpe', CORTE_POSE);
+  quem.forEach(q => q && q.golpe());
   sfx('lamina');
   targets.forEach((t, i) => {
     alvoMarca(t); t.combo = targets.length;
-    balls.push({ target: t, t: -CORTE_ESPERA - i * 0.06, dur: CORTE_TEMPO, done: false, corte: terraTraco, m: terraMao() });
+    balls.push({ target: t, t: -CORTE_ESPERA - i * 0.06, dur: CORTE_TEMPO, done: false, corte: terraTraco, m: quem[i] ? quem[i].mao : terraMao() });
   });
 }
 

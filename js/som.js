@@ -496,6 +496,21 @@ const Som = (() => {
         hadesCrava: (c, o, t) => { tom(c, o, t, { type: 'sine', f: [140, 40], dur: 0.35, vol: 0.42 }); [1100, 1720].forEach(f => tom(c, o, t, { type: 'triangle', f: [f, f * 0.97], dur: 0.3, vol: 0.1 })); },
         hadesArranca: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [1400, 4200, 2000], dur: 0.45, vol: 0.32 }),   // papel rasgando
         hadesDor: (c, o, t) => tom(c, o, t + 0.1, { type: 'sawtooth', f: [140, 105, 70], dur: 0.5, vol: 0.2, lp: 700, vib: [9, 8] }),
+        // Ares (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        aresEntra: (c, o, t) => { tom(c, o, t, { type: 'sawtooth', f: [110, 165, 160], dur: 1.2, vol: 0.2, lp: 900, vib: [5, 4] }); tom(c, o, t + 0.05, { type: 'sine', f: [90, 40], dur: 0.6, vol: 0.4 }); },   // trompa de guerra
+        aresAviso: (c, o, t) => ruido(c, o, t, { tipo: 'highpass', f: [2600, 6200], dur: 0.4, vol: 0.2 }),   // a espada sobe
+        aresGolpe: (c, o, t) => { tom(c, o, t, { type: 'sine', f: [150, 42], dur: 0.35, vol: 0.42 }); ruido(c, o, t, { tipo: 'highpass', f: [4200, 1600], dur: 0.14, vol: 0.24 }); },   // acertou
+        aresGuarda: (c, o, t) => { [320, 470].forEach(f => tom(c, o, t, { type: 'triangle', f: [f, f * 0.96], dur: 0.5, vol: 0.16 })); ruido(c, o, t, { tipo: 'lowpass', f: [700, 160], dur: 0.25, vol: 0.3 }); },   // o escudo cai
+        aresJuntos: (c, o, t) => [0, 0.09].forEach(d => ruido(c, o, t + d, { tipo: 'bandpass', f: [1500, 5200], dur: 0.2, vol: 0.26 })),   // duas lâminas
+        aresDor: (c, o, t) => { tom(c, o, t, { type: 'sawtooth', f: [170, 120, 80], dur: 0.5, vol: 0.2, lp: 700, vib: [9, 8] }); tom(c, o, t, { type: 'triangle', f: [900, 860], dur: 0.3, vol: 0.12 }); },
+        guerreiroNevoa: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [500, 1500, 400], dur: 0.6, vol: 0.18 }),   // vira névoa
+        // Afrodite (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        afroditeEntra: (c, o, t) => { [392, 523, 659, 784].forEach((f, i) => tom(c, o, t + i * 0.11, { type: 'triangle', f: [f, f], dur: 0.8, vol: 0.1 })); ruido(c, o, t, { tipo: 'bandpass', f: [600, 2200, 700], dur: 1.2, vol: 0.2 }); },   // onda e harpa
+        afroditeReflexo: (c, o, t) => { ruido(c, o, t, { tipo: 'bandpass', f: [700, 3200], dur: 0.5, vol: 0.2 }); [988, 1319, 1760].forEach((f, i) => tom(c, o, t + i * 0.06, { type: 'triangle', f: [f, f], dur: 0.35, vol: 0.07 })); },   // as cópias saem do espelho
+        espumaDesfaz: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [2400, 500], dur: 0.45, vol: 0.24 }),   // cópia vira espuma
+        afroditeGolpe: (c, o, t) => { ruido(c, o, t, { tipo: 'lowpass', f: [1800, 260], dur: 0.4, vol: 0.34 }); tom(c, o, t, { type: 'sine', f: [170, 60], dur: 0.3, vol: 0.34 }); },
+        afroditeDor: (c, o, t) => { [2100, 2900].forEach(f => tom(c, o, t, { type: 'triangle', f: [f, f * 0.9], dur: 0.25, vol: 0.1 })); ruido(c, o, t, { tipo: 'highpass', f: [5200, 3000], dur: 0.2, vol: 0.18 }); },   // o espelho racha
+        conchaCospe: (c, o, t) => { tom(c, o, t, { type: 'sine', f: [180, 420], dur: 0.14, vol: 0.34 }); ruido(c, o, t, { tipo: 'bandpass', f: [900, 1800], dur: 0.12, vol: 0.18 }); },
         contraAtaque: (c, o, t) => {             // metal rebatendo
             [1480, 2210, 3120].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.98], dur: 0.4 - i * 0.09, vol: 0.12 }));
             ruido(c, o, t, { tipo: 'highpass', f: [4000], dur: 0.06, vol: 0.2 });

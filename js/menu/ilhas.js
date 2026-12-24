@@ -48,8 +48,8 @@ const ILHAS_CAP2 = [
     { chefe: 'cerbero',   nome: 'Cérbero',   barris: 60, dific: 620 },
     { chefe: 'zeus',      nome: 'Zeus',      barris: 65, dific: 650 },
     { chefe: 'hades',     nome: 'Hades',     barris: 65, dific: 680 },
-    { chefe: 'ares',      nome: 'Ares',      prov: 'bruxa',     barris: 70, dific: 710 },
-    { chefe: 'afrodite',  nome: 'Afrodite',  prov: 'sereia',    barris: 70, dific: 740 },
+    { chefe: 'ares',      nome: 'Ares', barris: 70, dific: 710 },
+    { chefe: 'afrodite',  nome: 'Afrodite',  barris: 70, dific: 740 },
     { chefe: 'poseidon',  nome: 'Poseidon',  prov: 'kraken',    barris: 80, dific: 780 }
 ];
 // os 7 capítulos e os 70 chefes ficam em capitulos.js; aqui só entram as ilhas dos que já têm mapa

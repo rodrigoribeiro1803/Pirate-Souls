@@ -127,7 +127,7 @@ let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
 let cannonT = 0, balls = [];     // canhão: tempo do tiro e bolas no ar
 const CONVES_ESQ = 35;        // capitão (e o canhão junto) mais para a esquerda, para o mascote caber entre ele e o baú (px)
-const CAP_X = () => W / 2 - CONVES_ESQ * (1 - terraSuave()) - terraLado() * terraSuave();   // onde o capitão fica no convés
+const CAP_X = () => W / 2 - CONVES_ESQ * (1 - terraSuave()) - (terraLado() || terraDesvio) * terraSuave();   // onde o capitão fica no convés
 let capShift = 0;               // deslocamento do capitão para perto do canhão (px)
 let capQueue = null;             // próxima pose do capitão (ex.: tapando os ouvidos)
 
@@ -172,7 +172,7 @@ function popEnemy(t) {
     if (t.kind === 'coco' && cocoAcerto(t)) return;   // coco: o 1º acerto só racha (tartaruga.js)
     if (t.kind === 'barrilmed' && medusaAcerto(t)) return;   // barril de pedra: o 1º acerto só quebra a casca (medusa.js)
     enemies = enemies.filter(e => e !== t);
-        pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
+        if (t.kind !== 'perola') pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });   // (a pérola tem os próprios cacos)
         const pts = 1;                     // 1 ponto por barril
         score += pts; scoreBump = 0.18;
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
@@ -181,6 +181,7 @@ function popEnemy(t) {
 
         // concha: estoura em cacos e bolhas (chefes.js)
         if (t.kind === 'aguaviva') { jellyBurst(t); sfx('concha'); } else
+        if (t.kind === 'perola') { perolaBurst(t); sfx('concha'); } else   // pérola da Concha (subchefes.js)
         if (t.kind === 'bolha') { bolhaBurst(t); sfx('bolha'); } else
         if (t.kind === 'coco') { cocoBurst(t); sfx('cocoEstoura'); } else
         if (t.kind === 'faisca') { faiscaBurst(t); sfx('raio'); enguiaCadeia(t); } else
@@ -511,7 +512,7 @@ function update(dt) {
     // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
     const speed = dificVelocidade();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
-    enemies.forEach(e => { if (!e.fugindo && !e.parada && !e.puxado && !(e.preso > 0)) e.y += speed * (e.pedra ? PEDRA_LENTA : 1) * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
+    enemies.forEach(e => { if (!e.fugindo && !e.parada && !e.puxado && !(e.preso > 0)) e.y += speed * (e.pedra ? PEDRA_LENTA : e.kind === 'perola' ? SUB_PEROLA_VELOZ : 1) * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
@@ -595,11 +596,12 @@ const barrelImg = new Image();
 barrelImg.src = 'assets/images/inimigos/barril.png';
 
 // barris com a cara de cada ilha (assets/images/inimigos/barris/barril-<chefe>.png), só no modo história;
-// no infinito/difícil, ou se faltar a imagem, volta o barril normal
+// na luta em terra vale o barril do chefe em qualquer modo; no resto do infinito/difícil, ou se faltar a imagem, o barril normal
 const BARRIS_ILHA = {};
 function barrilImg() {
-    if (typeof modoJogo === 'undefined' || modoJogo !== 'historia') return barrelImg;
-    const id = ILHAS[ilhaAtual] && ILHAS[ilhaAtual].chefe;
+    const emTerra = boss && CHEFES_NOVOS[boss.kind] && CHEFES_NOVOS[boss.kind].terra;
+    if (!emTerra && (typeof modoJogo === 'undefined' || modoJogo !== 'historia')) return barrelImg;
+    const id = emTerra ? boss.kind : ILHAS[ilhaAtual] && ILHAS[ilhaAtual].chefe;
     if (!id) return barrelImg;
     let im = BARRIS_ILHA[id];
     if (!im) { im = BARRIS_ILHA[id] = new Image(); im.src = 'assets/images/inimigos/barris/barril-' + id + '.png'; }
@@ -730,7 +732,7 @@ function drawCaptainSprite(jy) {
     if (capQuadrosProntos()) {                          // capitão animado (quadros novos)
         const k = CAP_Q_ALTURA / CAP_Q_META.fig, w = CAP_Q_META.w * k, h = CAP_Q_META.h * k;
         ctx.save();
-        ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy + CAP_Q_META.base * k);
+        ctx.translate(CAP_X() + capShift, shipMetrics().deckY - jy - terraPulo + CAP_Q_META.base * k);
         if (capPose === 'dano' && capT > 0 && !over && !medJasper) ctx.translate(Math.sin(clock * 60) * 3 * Math.min(1, capT / 0.7), 0);
         if (terraVira()) ctx.scale(-1, 1);   // chefe atrás dele (terra.js)
         const gu = capPose === 'golpe' && capT > 0 && !over ? 1 - capT / capDur : -1, golpe = gu >= 0 ? terraPoseGolpe(gu) : null;   // golpe com a lâmina (terra.js)
@@ -1547,6 +1549,7 @@ function render() {
         else if (e.kind === 'nota') drawNota(e);
         else if (e.kind === 'vodu') drawVodu(e);
         else if (e.kind === 'barrilmed') drawBarrilMed(e);
+        else if (e.kind === 'perola') drawPerola(e);
         else drawBarrel(e.x, e.y, e.sym, e.seed);
     }
     drawGoldCoin();   // moeda do Modo Ouro caindo
