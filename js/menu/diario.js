@@ -46,6 +46,7 @@ function diarioIlhas(cap) { return typeof CAPITULOS !== 'undefined' && CAPITULOS
 function diarioVenc(cap, k) { const l = diarioIlhas(cap); return !!l[k] && ilhasVencidas().includes(l[k].chefe); }
 function diarioAbre() {
     diarioVira = null; diarioUlt = 0;
+    if (typeof salaCapAberto !== 'function' || salaCapAberto(1)) { pedraImg('pedra-egito'); pedraImg('pedra-egito-areia'); }
     const v = ILHAS_CAP1.reduce((n, il, k) => n + (ilhaVencidaCap1(k) ? 1 : 0), 0);
     diarioAdianta(0);
     diarioPag = 0;   // sempre abre na capa (a rota mostra o que já foi escrito)
@@ -127,6 +128,74 @@ function diarioFita(x, y, a) {
     ctx.restore();
 }
 
+// ---------- a pedra do sol (capa do Capítulo 2) ----------
+// Como o disco do Cap. 1 mostra os chefes do Cap. 2, a pedra mostra os do Cap. 3: cada chefe vencido escorre a areia
+// de um quadro (na ordem das ilhas); o último descobre também o sol. Duas artes iguais: a pedra limpa e a coberta de areia.
+const PEDRA_COL = [[0.056, 0.481], [0.512, 0.942]], PEDRA_LIN = [[0.2135, 0.3545], [0.3675, 0.5095], [0.5220, 0.6625], [0.6765, 0.8165], [0.8300, 0.9715]];
+const PEDRA_SOL = [0.056, 0.022, 0.942, 0.2125], PEDRA_T = 1.5, PEDRA_ESPERA = 0.45;
+const pedraImgs = {};
+let pedraVistos = +(localStorage.getItem('pirateDiarioPedra') || 0), pedraT = 0, pedraUlt = 0;
+function pedraImg(n) {
+    if (!pedraImgs[n]) { pedraImgs[n] = new Image(); pedraImgs[n].src = 'assets/images/historia/' + n + '.png'; }
+    return ilhasOk(pedraImgs[n]) ? pedraImgs[n] : null;
+}
+function pedraDesenha(cx, y, lw, lh) {   // cabe em lw x lh, centrada em cx, com o topo em y
+    const limpa = pedraImg('pedra-egito'), areia = pedraImg('pedra-egito-areia');
+    if (!limpa || !areia) return;
+    const pr = limpa.naturalWidth / limpa.naturalHeight, h = Math.min(lh, lw / pr), w = h * pr, x = cx - w / 2;
+    y += (lh - h) / 2;
+    let n = 0; while (n < 10 && diarioVenc(1, n)) n++;
+    if (pedraVistos > n) pedraVistos = n;   // progresso recomeçado
+    const dt = Math.min(0.05, Math.max(0, clock - pedraUlt)); pedraUlt = clock;
+    if (pedraVistos < n && !diarioVira) {   // a areia escorre só com a página parada
+        pedraT += dt;
+        if (pedraT >= PEDRA_ESPERA + PEDRA_T) { pedraT = 0; pedraVistos = n; try { localStorage.setItem('pirateDiarioPedra', n); } catch (e) { } }
+    } else pedraT = 0;
+    const f = Math.max(0, Math.min(1, (pedraT - PEDRA_ESPERA) / PEDRA_T)), desce = f * f * (3 - 2 * f);
+    ctx.save();
+    ctx.shadowColor = 'rgba(40,20,8,0.45)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
+    ctx.drawImage(areia, x, y, w, h);
+    ctx.restore();
+    const quadro = (q, tudo) => {
+        const qx = x + q[0] * w, qy = y + q[1] * h, qw = (q[2] - q[0]) * w, qh = (q[3] - q[1]) * h, m = qy + qh * (tudo ? 1.02 : desce);
+        ctx.save(); ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(qx + qw, qy);
+        for (let i = 10; i >= 0; i--) ctx.lineTo(qx + qw * i / 10, Math.min(qy + qh, m + (tudo ? qh : Math.sin(i * 1.3 + clock * 3) * qh * 0.045 * Math.sin(f * Math.PI))));   // beira ondulada da areia
+        ctx.closePath(); ctx.clip();
+        ctx.drawImage(limpa, x, y, w, h);
+        ctx.restore();
+        if (!tudo && f > 0 && f < 1) {   // grãos caindo da beira
+            ctx.save(); ctx.fillStyle = '#e6bd6c';
+            for (let i = 0; i < 16; i++) {
+                const c = (clock * 1.6 + i * 0.377) % 1, g = Math.max(0.8, w * 0.007);
+                ctx.globalAlpha = (1 - c) * 0.9; ctx.fillRect(qx + qw * ((i * 0.618) % 1), Math.min(y + h, m + c * qh * 0.7), g, g);
+            }
+            ctx.restore();
+        }
+    };
+    for (let k = 0; k < n; k++) quadro([PEDRA_COL[k % 2][0], PEDRA_LIN[k >> 1][0], PEDRA_COL[k % 2][1], PEDRA_LIN[k >> 1][1] + 0.012], k < pedraVistos);
+    if (n >= 10) quadro(PEDRA_SOL, pedraVistos >= 10);
+}
+
+// no cartão da vitória: só o quadro desta ilha, com a areia escorrendo (t = segundos desde que ele entra; h = altura do quadro)
+function pedraPeca(cx, cy, h, k, t) {
+    const limpa = pedraImg('pedra-egito'), areia = pedraImg('pedra-egito-areia'); if (!limpa || !areia || t < -0.3) return;
+    const [a, b] = PEDRA_COL[k % 2], [c, d] = PEDRA_LIN[k >> 1], iw = limpa.naturalWidth, ih = limpa.naturalHeight, m = 0.008;
+    const sx = (a - m) * iw, sy = (c - m * 0.6) * ih, sw = (b - a + m * 2) * iw, sh = (d - c + m * 1.2) * ih, w = h * sw / sh, x = cx - w / 2, y = cy - h / 2;
+    const f = Math.max(0, Math.min(1, (t - 0.2) / 1.1)), desce = f * f * (3 - 2 * f), z = t < 0 ? 0.92 + 0.08 * (t + 0.3) / 0.3 : 1;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-cx, -cy); if (t < 0) ctx.globalAlpha *= (t + 0.3) / 0.3;
+    ctx.save(); ctx.shadowColor = 'rgba(40,20,8,0.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; ctx.fillStyle = '#c79a5a'; rrect(x, y, w, h, 5); ctx.fill(); ctx.restore();
+    rrect(x, y, w, h, 5); ctx.clip();
+    ctx.drawImage(areia, sx, sy, sw, sh, x, y, w, h);
+    if (f > 0) {
+        const lim = y + h * desce * 1.05;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y);
+        for (let i = 10; i >= 0; i--) ctx.lineTo(x + w * i / 10, f >= 1 ? y + h : lim + Math.sin(i * 1.3 + clock * 3) * h * 0.04 * Math.sin(f * Math.PI));
+        ctx.closePath(); ctx.clip(); ctx.drawImage(limpa, sx, sy, sw, sh, x, y, w, h); ctx.restore();
+        if (f < 1) { ctx.fillStyle = '#e6bd6c'; for (let i = 0; i < 16; i++) { const q = (clock * 1.6 + i * 0.377) % 1; ctx.globalAlpha = (1 - q) * 0.9; ctx.fillRect(x + w * ((i * 0.618) % 1), lim + q * h * 0.5, 1.4, 1.4); } }
+    }
+    ctx.restore();
+}
+
 // ---------- página da esquerda ----------
 function diarioPagEsq(i, G) {
     const P = diarioPaginas()[i], R = G.esq;
@@ -136,8 +205,7 @@ function diarioPagEsq(i, G) {
     if (P.tipo === 'capa' && P.cap > 0) {   // abertura de um capítulo novo
         diarioTitulo('Capítulo ' + (P.cap + 1), cx, R.y + R.h * 0.1, R.w * 0.86, Math.min(R.w * 0.1, 20));
         diarioTitulo(CAPITULOS[P.cap].titulo, cx, R.y + R.h * 0.18, R.w * 0.86, Math.min(R.w * 0.12, 24));
-        const r = Math.min(R.w * 0.36, R.h * 0.2);
-        histDisco(cx, R.y + R.h * 0.55, r, () => true, -1);
+        if (P.cap === 1) pedraDesenha(cx, R.y + R.h * 0.245, R.w * 0.86, R.h * 0.72);
         return;
     }
     if (P.tipo === 'capa') {
@@ -243,7 +311,8 @@ function diarioPagDir(i, G) {
 function diarioDesenha() {
     const agora = performance.now() / 1000;
     const dt = Math.min(0.05, diarioUlt ? agora - diarioUlt : 0); diarioUlt = agora;
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H); botoesZera();
+    janelaAbre('diario', W / 2, H / 2);
     const G = livroGeom(), B = G.B, pags = diarioPaginas();
     diarioPag = Math.min(diarioPag, pags.length - 1);
     // capa de couro escuro, com costura
@@ -282,6 +351,7 @@ function diarioDesenha() {
     }
     uiTxt((doCap.indexOf(Pa) + 1) + ' / ' + doCap.length, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
     uiBotaoFechar(G.close.x, G.close.y, G.close.r);
+    janelaFim();
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 function diarioVirar(dir) {

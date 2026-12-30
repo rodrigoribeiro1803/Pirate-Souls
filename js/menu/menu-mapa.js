@@ -275,6 +275,7 @@ function mapaPlaca(texto, x, y) {
     ctx.lineWidth = 6; ctx.strokeStyle = '#2a1a10';
     ctx.strokeText(texto, x, y + 1);
     ctx.fillStyle = '#FBEFC8'; ctx.fillText(texto, x, y + 1);
+    return w;
 }
 // brilhinho de 4 pontas
 function mapaBrilho(x, y, s, a) {
@@ -307,6 +308,7 @@ function mapaIlhaProvisoria(w, h) {
     ctx.fillStyle = '#C9A56A'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(0, h * 0.2, w * 0.45, h * 0.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 }
+const MAPA_VIDA = { play: 'menu-jogar', shop: 'menu-taverna', settings: 'menu-ajustes' };   // palmeira, bandeira, placa, lampião, leme e bússola (vida.js)
 function mapaIlha(k) {
     const d = MAPA_ILHAS[k], r = mapaPos(k), im = mapaImgs[k];
     const ox = r.x - r.w / 2, oy = r.y - r.h / 2;
@@ -315,7 +317,7 @@ function mapaIlha(k) {
     ctx.fillStyle = 'rgba(30,15,5,0.25)';
     ctx.beginPath(); ctx.ellipse(r.x, oy + r.h * 0.9, r.w * 0.46, r.h * 0.07, 0, 0, Math.PI * 2); ctx.fill();
     if (k === 'shop' && mapaOk(im)) { const [cx, cy] = P(0.345, 0.03); mapaFumaca(cx, cy, r.k); }
-    if (mapaOk(im)) ctx.drawImage(im, ox, oy, r.w, r.h);
+    if (mapaOk(im)) vidaPinta(MAPA_VIDA[k], im, ox, oy, r.w, r.h, 3.2, k === 'shop' ? 1 : 0);
     else { ctx.save(); ctx.translate(r.x, r.y); mapaIlhaProvisoria(r.w, r.h); ctx.restore(); }
     if (mapaOk(im)) {
         if (k === 'play') {                 // o X do tesouro pulsa e solta brilhinhos
@@ -339,7 +341,9 @@ function mapaIlha(k) {
         }
     }
     const kp = Math.min(1, r.k / 0.45);   // celular deitado: a placa encolhe junto com a ilha
-    ctx.save(); ctx.translate(r.x, oy + r.h + 6 * kp); ctx.scale(kp, kp); mapaPlaca(d.nome, 0, 0); ctx.restore();
+    ctx.save(); ctx.translate(r.x, oy + r.h + 6 * kp); ctx.scale(kp, kp); const pw = mapaPlaca(d.nome, 0, 0);
+    botaoMarca(-pw / 2, -24, pw, 48, 14, r);   // tocar em qualquer ponto da ilha afunda a placa
+    ctx.restore();
 }
 
 let mapaUltimoT = null;

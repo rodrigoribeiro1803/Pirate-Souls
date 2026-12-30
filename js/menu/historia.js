@@ -630,7 +630,7 @@ function histPergDesenha(dt) {
     const P = histPergGeom(), i = histPerg.i, H_ = histIlha(i), vencida = ilhaVencida(i);
     const u = Math.min(1, histPerg.t / 0.25), e = 0.85 + 0.15 * easeBack(u);
     ctx.save();
-    ctx.fillStyle = 'rgba(10,6,2,' + (0.6 * u) + ')'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(10,6,2,' + (0.6 * u) + ')'; ctx.fillRect(0, 0, W, H); botoesZera();
     ctx.globalAlpha = u;
     ctx.translate(W / 2, H / 2); ctx.scale(e, e); ctx.translate(-W / 2, -H / 2);
     // papel
@@ -710,7 +710,7 @@ function histBotaoMadeira(Bt, txt, aberto, treme) {
     const gb = ctx.createLinearGradient(0, Bt.y, 0, Bt.y + Bt.h);
     gb.addColorStop(0, '#B07A44'); gb.addColorStop(1, '#5E381C');
     ctx.fillStyle = gb; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    rrect(bx, Bt.y, Bt.w, Bt.h, 12); ctx.fill(); ctx.stroke();
+    rrect(bx, Bt.y, Bt.w, Bt.h, 12); ctx.fill(); ctx.stroke(); botaoMarca(bx, Bt.y, Bt.w, Bt.h, 12);
     ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(bx + 4, Bt.y + 4, Bt.w - 8, Bt.h - 8, 9); ctx.stroke();
     ctx.restore();
     let ts = Math.min(24, Bt.h * 0.5);
@@ -787,7 +787,7 @@ function histDesenha() {
     mapMenuDraw();
     const agora = performance.now() / 1000;
     const dt = Math.min(0.05, histUltimo ? agora - histUltimo : 0); histUltimo = agora;
-    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H); botoesZera();
     const L = histLivro; if (!L) return;
     const G = histGeom(), B = G.B;
     const pCab = L.pags[L.vira ? L.vira.para : L.pag];
@@ -1898,13 +1898,14 @@ function fimCardHistoria(cx, y0, cw, ch) {
         uiTxt('Novo recorde!', cx + cw * 0.36, y0 + 14, 12, '#B8301E', '#F4E6BC', FONTE_TXT, 3);
     y0 += FIM_ESTRELAS_H; ch -= FIM_ESTRELAS_H;
     uiTxt('Pontos', cx - 34, y0 + 30, 20, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
-    uiTxt(String(score), cx + 40, y0 + 30, 28, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+    uiTxt(String(fimConta(score)), cx + 40, y0 + 30, 28, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - cw * 0.3, y0 + 50); ctx.lineTo(cx + cw * 0.3, y0 + 50); ctx.stroke();
     const comDisco = fimCardHistExtra() > 0, rr = 38;
     if (comDisco) {   // o disco de bronze recebendo a peça desta ilha (ela entra com um pulinho)
         const t = clock - overEm - ESTRELA_ESPERA - ilhaEstrelasGanhas * ESTRELA_PASSO - 0.2;
-        histDisco(cx, y0 + 60 + rr + 4, rr, ilhaCap(ilhaAtual) === 1 ? () => true : k => k !== ilhaAtual ? ilhaVencida(k) : t > 0, t > 0 ? ilhaNoCap(ilhaAtual) : -1);   // Cap. 2: o disco já está inteiro e o símbolo da ilha acende
+        if (ilhaCap(ilhaAtual) === 1) pedraPeca(cx, y0 + 60 + rr + 4, rr * 1.9, ilhaNoCap(ilhaAtual), t);   // Cap. 2: o quadro da pedra do sol se descobre (diario.js)
+        else histDisco(cx, y0 + 60 + rr + 4, rr, k => k !== ilhaAtual ? ilhaVencida(k) : t > 0, t > 0 ? ilhaNoCap(ilhaAtual) : -1);   // Cap. 2: o disco já está inteiro e o símbolo da ilha acende
         if (ILHAS[ilhaAtual] && ILHAS[ilhaAtual].chefe === 'caranguejo' && t > 0.4)   // a adaga da rosa (da Morgana, Cap. 2) aparece junto
             histAdaga(cx + rr + Math.min(46, cw * 0.17), y0 + 60 + rr + 4, rr * 1.7, Math.min(1, (t - 0.4) / 0.3));
     }

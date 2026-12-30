@@ -267,11 +267,12 @@ function conqMoldura(s, c, feita) {
   conqMolduras.set(id, m);
   return m;
 }
-function conqDesenhaChefe(x, y, s, c, feita) {
+function conqDesenhaChefe(x, y, s, c, feita, vivo) {
+  if (vivo && feita && okc(c.im)) { conqPintaChefe(x, y, s, c, feita, true); return; }   // livro aberto na página dele: respira e pisca
   const m = conqMoldura(s, c, feita);
   if (m) ctx.drawImage(m, x - s * 0.55, y - s * 0.55, s * 1.1, s * 1.1); else conqPintaChefe(x, y, s, c, feita);
 }
-function conqPintaChefe(x, y, s, c, feita) {
+function conqPintaChefe(x, y, s, c, feita, vivo) {
   const hx = x + (0.498 - 0.5) * s, hy = y + (0.527 - 0.5) * s, hr = s * 0.325;   // buraco da moldura
   ctx.save();
   ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.clip();
@@ -280,7 +281,8 @@ function conqPintaChefe(x, y, s, c, feita) {
     const iw = c.im.naturalWidth, ih = c.im.naturalHeight;
     const rr = c.r * iw;                      // raio do recorte, em pixels da imagem
     const k = hr / rr;
-    ctx.drawImage(c.im, hx - c.cx * iw * k, hy - c.cy * ih * k, iw * k, ih * k);
+    if (vivo) { const n = /chefes\/(.+)\.\w+$/.exec(c.im.src); if (n) vivoLiga(c.im, n[1]); vivoQuadro(c.im, hx - c.cx * iw * k, hy - c.cy * ih * k, iw * k, ih * k); }
+    else ctx.drawImage(c.im, hx - c.cx * iw * k, hy - c.cy * ih * k, iw * k, ih * k);
   } else {
     const g = ctx.createRadialGradient(hx, hy - hr * 0.3, hr * 0.1, hx, hy, hr);
     g.addColorStop(0, '#4a3624'); g.addColorStop(1, '#22160c');
@@ -538,7 +540,7 @@ function livroCapChipsDesenha(G, atual) {
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(b.x + 2, b.y + 4, b.w, b.h, 8); ctx.fill();
     ctx.fillStyle = on ? '#E0B341' : b.aberto ? '#7a4a22' : '#4a3828'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    rrect(b.x, b.y - (on ? 3 : 0), b.w, b.h, 8); ctx.fill(); ctx.stroke();
+    rrect(b.x, b.y - (on ? 3 : 0), b.w, b.h, 8); ctx.fill(); ctx.stroke(); if (b.aberto && !on) botaoMarca(b.x, b.y, b.w, b.h, 8);
     ctx.restore();
     if (b.aberto) uiTxt(romano(b.c + 1), b.x + b.w / 2, b.y + b.h / 2 - (on ? 2 : 0), 17, on ? '#3a1a08' : '#F6EBC8', on ? '#FFF1C0' : '#2a1a10', FONTE_LIVRO, 3);
     else if (typeof ilhasCadeado === 'function') ilhasCadeado(b.x + b.w / 2, b.y + b.h / 2 + 2, 0.2);
@@ -651,7 +653,7 @@ function livroPaginaEsq(i, G) {
   const E = livroEntradas()[i] || livroEntradas()[0], c = E.c, feita = E.feita, R = G.esq;
   livroFundo(c, feita, G, R);
   const s = Math.min(R.w * 0.88, R.h * 0.5);
-  conqDesenhaChefe(R.x + R.w / 2, R.y + R.h * 0.4, s, c, feita);
+  conqDesenhaChefe(R.x + R.w / 2, R.y + R.h * 0.4, s, c, feita, !livroVira);
   let ts = Math.min(R.w * 0.11, 22);
   ctx.font = ts + 'px ' + FONTE_TXT;
   const nome = feita ? c.nome : '???';
@@ -709,8 +711,9 @@ let livroUltimo = 0;
 function conqDesenhaLivro() {
   const agora = performance.now() / 1000;
   const dt = Math.min(0.05, livroUltimo ? agora - livroUltimo : 0); livroUltimo = agora;
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H); botoesZera();
   const G = livroGeom(), B = G.B;
+  janelaAbre('livro', W / 2, H / 2);
   // capa de couro
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(B.x + 4, B.y + 8, B.w, B.h, 14); ctx.fill();
@@ -751,6 +754,7 @@ function conqDesenhaLivro() {
   }
   uiTxt((doCap.indexOf(Ea) + 1) + ' / ' + doCap.length, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
   uiBotaoFechar(G.close.x, G.close.y, G.close.r);
+  janelaFim();
 }
 
 function livroVirar(dir) {
@@ -1247,7 +1251,7 @@ function salaDetDesenha(dt) {
   D.t += dt;
   const u = Math.min(1, D.t / 0.22), e = 1 - Math.pow(1 - u, 3), it = D.it, feita = !!it.feita;
   ctx.save();
-  ctx.fillStyle = 'rgba(8,4,2,' + (0.62 * e) + ')'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(8,4,2,' + (0.62 * e) + ')'; ctx.fillRect(0, 0, W, H); botoesZera();
   const G = salaDetGeom(), sc = 0.86 + 0.14 * e;
   ctx.globalAlpha = e;
   ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);

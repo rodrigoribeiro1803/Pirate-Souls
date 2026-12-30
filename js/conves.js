@@ -138,7 +138,7 @@ function navioMiniatura(id, cx, cy, r) {
     if (navioImgOk(id, 'garrafa')) {
         const im = NAVIO_IMG[id + ':garrafa'], caixa = r * 2.1, ar = im.naturalWidth / im.naturalHeight;
         const w = ar >= 1 ? caixa : caixa * ar, h = ar >= 1 ? caixa / ar : caixa;
-        ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return;
+        vidaPinta('garrafa-' + id, im, cx - w / 2, cy - h / 2, w, h, 3.8); return;   // o naviozinho balança na garrafa (vida.js)
     }
     const dk = NAVIO_IMG[id + ':barco-conves'], ms = NAVIO_IMG[id + ':mastro'], bd = NAVIO_IMG[id + ':bandeira-1'];
     const corte = 0.42, sw = dk.naturalWidth * corte, sh = dk.naturalHeight;   // um pedaço do meio do convés

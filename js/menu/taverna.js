@@ -469,12 +469,21 @@ function tavCamaleaoPinta(im) {
     return tavCamaleaoTintas;
 }
 // desenha o camaleão na cor atual (com a troca suave entre as duas cores)
+// o rabo enrolado balança: da linha dos pés para baixo só tem rabo, e ele é desenhado em fatias que se deslocam cada vez mais
+function tavCamaleaoRabo(im, x, y, w, h) {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, C = 0.71, N = 26, sy = ih * C, fh = (ih - sy) / N;
+    ctx.drawImage(im, 0, 0, iw, sy, x, y, w, h * C);
+    for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) / N, dx = w * 0.05 * Math.pow(u, 1.4) * Math.sin(clock * 1.7 - u * 1.2), a = i === N - 1 ? 0 : fh * 0.35;
+        ctx.drawImage(im, 0, sy + i * fh, iw, fh + a, x + dx, y + h * (C + (1 - C) * i / N), w, h * (1 - C) / N * (1 + a / fh));
+    }
+}
 function tavCamaleaoDesenha(im, x, y, w, h) {
     const T = tavCamaleaoPinta(im);
     if (!T) { ctx.filter = 'sepia(0.15) brightness(0.92)' + tavCamaleaoFiltro(); ctx.drawImage(im, x, y, w, h); return; }
     const f = Math.min(1, Math.max(0, (clock - tavCamaleaoT0) / 0.8)), m = (1 - Math.cos(f * Math.PI)) / 2;
-    if (m < 1) ctx.drawImage(T[tavCamaleaoDe], x, y, w, h);
-    if (m > 0) { ctx.globalAlpha = m < 1 ? m : 1; ctx.drawImage(T[tavCamaleao], x, y, w, h); ctx.globalAlpha = 1; }
+    if (m < 1) tavCamaleaoRabo(T[tavCamaleaoDe], x, y, w, h);
+    if (m > 0) { ctx.globalAlpha = m < 1 ? m : 1; tavCamaleaoRabo(T[tavCamaleao], x, y, w, h); ctx.globalAlpha = 1; }
 }
 // enfeite da sala (bicho que não está à venda): retângulo com os pés em (x, y)
 function tavSalaEnfeiteRect(e) {
@@ -578,7 +587,7 @@ function tavDesenhaIcones() {
     for (const b of tavIconesGeom()) {
         const ativo = b.s === alvo, r = b.r * (ativo ? 1.18 : 1);
         ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 3, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 3, r, 0, Math.PI * 2); ctx.fill(); if (!ativo) botaoMarca(b.x - r, b.y - r, r * 2, r * 2, r);
         ctx.fillStyle = ativo ? '#F6EBC8' : '#D9C49A'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
         const im = tavIconeImg(b.s);
         if (tavOk(im)) {
@@ -630,7 +639,7 @@ function tavCenaTaverna() {
       if (tavOk(im)) {
           const w = h * im.naturalWidth / im.naturalHeight;
           tavLuz(r.x, r.y - h * 0.5, h * 0.6, 0.08 + 0.03 * Math.sin(clock * 2));   // leve brilho mágico
-          ctx.drawImage(im, r.x - w / 2, r.y + 2 * r.k - h, w, h);
+          vidaPinta('rum-misterio', im, r.x - w / 2, r.y + 2 * r.k - h, w, h, 3);
       } else rumDesenhaGarrafa('ouro', r.x, r.y + 2 * r.k, h, false); }
     A.rums.forEach((g, i) => brilho(g, i * 0.21)); brilho(A.runs, 0.9);
 
@@ -807,19 +816,23 @@ function tavPagina(cat, i, G) {
     if (it.emBreve || (it.mascote && !mascoteOk(it.mascote)) || (it.navio && !navioOk(it.navio)) || (it.capitao && !capitaoOk(it.capitao))) {   // ainda não chegou: interrogação
         uiTxt('?', cx, fy + 4, fr * 1.1, '#6a4a2a', '#F4E6BC', FONTE_TXT, 6);
     } else if (it.rum) {
-        rumDesenhaGarrafa(it.rum, cx, fy + fr * 0.95, fr * 1.9, false);
+        const im = rumImgs[it.rum], h = fr * 1.9;                // a bebida mexe na garrafa (vida.js)
+        if (rumOk(im)) { const w = h * im.naturalWidth / im.naturalHeight; vidaPinta('rum-' + it.rum, im, cx - w / 2, fy + fr * 0.95 - h, w, h, 3); }
+        else rumDesenhaGarrafa(it.rum, cx, fy + fr * 0.95, h, false);
     } else if (it.navio && it.navio !== 'classico') {
         navioMiniatura(it.navio, cx, fy, fr);                    // garrafa do navio, ou miniatura do convés (conves.js)
     } else if (it.espada) {                                      // a espada e, embaixo, o traço que ela deixa
         const im = tavCatImgs[it.img];
-        if (tavOk(im)) { const w = Math.min(R.w * 0.84, fr * 2.6), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cx - w / 2, fy - fr * 0.42 - h / 2, w, h); }
+        if (tavOk(im)) { const w = Math.min(R.w * 0.84, fr * 2.6), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cx - w / 2, fy - fr * 0.42 - h / 2 + Math.sin(clock * 1.8) * fr * 0.03, w, h); }
         espadaAmostra(it.espada, cx, fy + fr * 0.55, Math.min(R.w * 0.6, fr * 2.1));
     } else {
         const im = tavCatImgs[it.img];
         if (tavOk(im)) {
             const caixa = fr * 2.1, ar = im.naturalWidth / im.naturalHeight;
             const w = ar >= 1 ? caixa : caixa * ar, h = ar >= 1 ? caixa / ar : caixa;
-            ctx.drawImage(im, cx - w / 2, fy - h / 2, w, h);
+            if (it.capitao) vidaPinta('roupa-' + it.capitao, im, cx - w / 2, fy - h / 2, w, h, 3.4);   // Jasper respira e acena
+            else if (it.mascote) { vivoLiga(im, '../barco/' + it.mascote + '-1'); vivoQuadro(im, cx - w / 2, fy - h / 2, w, h); }
+            else ctx.drawImage(im, cx - w / 2, fy - h / 2 + Math.sin(clock * 1.8) * fr * 0.025, w, h);
         } else if (it.arma) armaIcone(it.arma, cx, fy, fr * 0.9);   // arma sem imagem ainda: desenho provisório (arsenal.js)
     }
     // nome
@@ -848,7 +861,7 @@ function tavPagina(cat, i, G) {
     if (E.feito) { bg.addColorStop(0, '#6E9A4A'); bg.addColorStop(1, '#3F6A2A'); }
     else { bg.addColorStop(0, '#A9743F'); bg.addColorStop(1, '#6A4020'); }
     ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(B.x + 2, B.y + 5, B.w, B.h, 14); ctx.fill();
-    ctx.fillStyle = bg; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(B.x, B.y, B.w, B.h, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = bg; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(B.x, B.y, B.w, B.h, 14); ctx.fill(); ctx.stroke(); if (!E.feito) botaoMarca(B.x, B.y, B.w, B.h, 14);
     ctx.strokeStyle = 'rgba(246,235,200,0.4)'; ctx.lineWidth = 2; rrect(B.x + 5, B.y + 5, B.w - 10, B.h - 10, 10); ctx.stroke();
     const fsb = B.h * 0.44;
     if (E.preco !== undefined) {
@@ -903,8 +916,9 @@ function tavDesenhaSub() {
     const agora = performance.now() / 1000;
     const dt = Math.min(0.05, tavLivroUltimo ? agora - tavLivroUltimo : 0); tavLivroUltimo = agora;
     const cat = tavSub, n = TAV_CATALOGO[cat].itens.length;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H); botoesZera();
     const G = tavLivroGeom(), B = G.B;
+    janelaAbre('loja', W / 2, H / 2);
     // capa de couro
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(B.x + 4, B.y + 8, B.w, B.h, 14); ctx.fill();
@@ -937,6 +951,7 @@ function tavDesenhaSub() {
     }
     uiTxt((alvo + 1) + ' / ' + n, W / 2, G.prev.y + 1, 18, '#F6EBC8', '#2a1a10', FONTE_NUM, 4);
     uiBotaoFechar(G.close.x, G.close.y, G.close.r);
+    janelaFim();
 }
 
 // ---------- escolher o gancho: o quadro de perto, com as três espadas que estão nele ----------
@@ -966,7 +981,7 @@ function tavTxtCabe(txt, x, y, ts, larg, cor) {
 }
 function tavDesenhaEscolhe() {
     const E = tavEscolhe, G = tavEscolheGeom(), q = tavImgs['espadaria-quadro.png'];
-    ctx.fillStyle = 'rgba(16,8,3,0.93)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(16,8,3,0.93)'; ctx.fillRect(0, 0, W, H); botoesZera();
     tavTxtCabe('Escolha o gancho', G.cx, G.titulo, Math.min(34, G.lado * 0.1), G.lado, '#F2C14E');
     ctx.save(); if (tavQuadro.includes(E.id)) ctx.globalAlpha = 0.3;              // já está no quadro: em cima fica só a lembrança dela
     tavEscolheEspada(E.id, G.espada.x, G.espada.y, G.espada.w); ctx.restore();

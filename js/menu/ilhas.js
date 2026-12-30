@@ -977,7 +977,7 @@ function modosDesenha() {
     const agora = performance.now() / 1000;
     if (!modosUltimo || agora - modosUltimo > 0.5) modosAbriuEm = agora;   // tela acabou de abrir: cards entram
     modosUltimo = agora;
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H); botoesZera();
     const G = modosGeom();
     uiTxt('Escolha o modo', W / 2, G.tituloY, Math.min(W * 0.08, 32), '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
     for (let i = 0; i < MODOS.length; i++) {
@@ -1009,7 +1009,7 @@ function modosCard(i, C0) {
     rrect(ix, iy, iw, ih, rad - 4); ctx.clip();
     if (ilhasOk(m.im)) {
         const sc = Math.max(iw / m.im.naturalWidth, ih / m.im.naturalHeight), w = m.im.naturalWidth * sc, h = m.im.naturalHeight * sc;
-        if (aberto) ctx.drawImage(m.im, ix + (iw - w) / 2, iy + (ih - h) / 2, w, h);
+        if (aberto) ctx.drawImage(modoVivo(m.im, m.id, w), ix + (iw - w) / 2, iy + (ih - h) / 2, w, h);
         else desenhaFiltrada(m.im, 'grayscale(1) brightness(0.6)', ix + (iw - w) / 2, iy + (ih - h) / 2, w, h);
     } else {
         ctx.fillStyle = '#E8D3A0'; ctx.fillRect(ix, iy, iw, ih);
@@ -1064,7 +1064,7 @@ function modosCard(i, C0) {
     if (aberto) { gz.addColorStop(0, '#B07A44'); gz.addColorStop(1, '#5E381C'); } else { gz.addColorStop(0, '#9a948a'); gz.addColorStop(1, '#5e5a52'); }
     ctx.fillStyle = 'rgba(20,10,4,0.3)'; rrect(rodX + 1, rodY + 3, inner, rodH, 9); ctx.fill();
     ctx.fillStyle = gz; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
-    rrect(rodX, rodY, inner, rodH, 9); ctx.fill(); ctx.stroke();
+    rrect(rodX, rodY, inner, rodH, 9); ctx.fill(); ctx.stroke(); if (aberto) botaoMarca(rodX, rodY, inner, rodH, 9);
     ctx.strokeStyle = aberto ? '#E0B341' : '#8a8478'; ctx.lineWidth = 1.5; rrect(rodX + 3, rodY + 3, inner - 6, rodH - 6, 7); ctx.stroke();
     uiTxt('Zarpar!', rodX + inner / 2, rodY + rodH / 2 + 1, Math.min(19, rodH * 0.6), aberto ? '#FFE9A8' : '#C9C3B6', aberto ? '#2a1a10' : '#4a463e', FONTE_TXT, 4);   // fechado: só cinza (o cadeado já está na ilustração)
 }

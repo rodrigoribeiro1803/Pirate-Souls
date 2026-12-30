@@ -282,7 +282,13 @@ function popEnemy(t) {
 // ---------- Controles (toque e mouse) ----------
 canvas.addEventListener('pointerdown', e => {
     if (typeof Som !== 'undefined') Som.destravar();
-    if (transOcupada()) return;                   // durante a transição de tela os toques não valem (transicao.js)
+    if (transOcupada() || botaoEspera) return;    // durante a transição de tela os toques não valem (transicao.js)
+    // botão: afunda e só depois age (vida.js); na partida e nas telas que rolam, afunda sem atrasar nada
+    const adia = state !== 'ilhas' && state !== 'conquistas' && !(state === 'play' && !paused && !over);
+    if (botaoToque(e.clientX, e.clientY, adia, () => { if (!transOcupada()) canvasToque(e); })) return;
+    canvasToque(e);
+});
+function canvasToque(e) {
     if (state === 'ilhas') { ilhasAperta(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }   // mapa das ilhas: arrasta para rolar (ilhas.js)
     if (state === 'conquistas') { conqAperta(e.clientX, e.clientY); canvas.setPointerCapture(e.pointerId); return; }   // Sala de Troféus: arrasta para rolar (conquistas.js)
     if (state !== 'play') {
@@ -307,7 +313,7 @@ canvas.addEventListener('pointerdown', e => {
     drawing = true;
     current = [{ x: e.clientX, y: e.clientY }];
     canvas.setPointerCapture(e.pointerId);
-});
+}
 canvas.addEventListener('pointermove', e => {
     if (state === 'ilhas') { ilhasArrasta(e.clientX, e.clientY); return; }   // rolando o mapa das ilhas (ilhas.js)
     if (state === 'conquistas') { conqArrasta(e.clientX, e.clientY); return; }   // rolando a Sala de Troféus (conquistas.js)
@@ -340,6 +346,7 @@ function uiTxt(text, x, y, size, col, contorno, fonte, grossura) {
 }
 // botão redondo de madeira com aro de latão
 function uiRedondo(x, y, r, pressionado) {
+    if (!botaoMudo) botaoMarca(x - r, y - r, r * 2, r * 2, r);   // afunda no toque (vida.js)
     const k = pressionado ? 0.92 : 1;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
     ctx.fillStyle = 'rgba(20,10,4,0.4)';
@@ -403,22 +410,28 @@ function woodButton(r, text) {
     const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
     g.addColorStop(0, '#9a6a3a'); g.addColorStop(1, '#6a4020');
     ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
-    rrect(r.x, r.y, r.w, r.h, 12); ctx.fill(); ctx.stroke();
+    rrect(r.x, r.y, r.w, r.h, 12); ctx.fill(); ctx.stroke(); botaoMarca(r.x, r.y, r.w, r.h, 12);
     ctx.strokeStyle = 'rgba(246,235,200,0.35)'; ctx.lineWidth = 2;
     rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 8); ctx.stroke();
     uiTxt(text, r.x + r.w / 2, r.y + r.h / 2 + 1, 28);
 }
+// pergaminho de Ajustes ou Créditos, abrindo com impulso (os controles redondos de volume não são botões)
+function ajustesJanela() {
+    janelaAbre('painel-' + ajTela, W / 2, H / 2);
+    const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
+    if (ajTela === 'creditos') desenhaCreditos(P); else { botaoMudo++; desenhaAjustes(P); botaoMudo--; }
+    janelaFim();
+}
 function drawPauseScreen() {
-    ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H); botoesZera();
     if (pauseAjustes) {
-        const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
-        if (ajTela === 'creditos') desenhaCreditos(P); else desenhaAjustes(P);
+        ajustesJanela();
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         return;
     }
-    letreiro('Pausado', '', 0.5, 'pausa');
+    janelaAbre('pausa', W / 2, H * 0.34); letreiro('Pausado', '', 0.5, 'pausa'); janelaFim();
     const B = pauseButtons();
-    woodButton(B.resume, 'Continuar'); woodButton(B.ajustes, 'Ajustes'); woodButton(B.menu, 'Menu');
+    [[B.resume, 'Continuar'], [B.ajustes, 'Ajustes'], [B.menu, 'Menu']].forEach(([b, t], i) => { janelaAbre('pausa' + i, b.x + b.w / 2, b.y + b.h / 2, 0.05 + i * 0.05); woodButton(b, t); janelaFim(); });
     ctx.textBaseline = 'alphabetic';
 }
 
@@ -740,7 +753,7 @@ function drawCaptainSprite(jy) {
         reageCorpo(); reageEspada(k, w, h);   // (reage.js)
         const roupa = capitaoAtual();                    // Jasper com a roupa equipada (conves.js); parado, ele respira e pisca (vivos.js)
         vivoLiga(CAP_IMG[roupa].parado1, '../' + (CAPITAES[roupa].pasta || 'capitao/roupas/' + roupa + '/') + 'capitao-parado-1');
-        vivoPinta(golpe || (medJasper && medJasper.cv) || CAP_IMG[roupa][capQuadroAtual()], -w / 2, -h, w, h);
+        vivoPinta(golpe || (medJasper && medJasper.cv) || CAP_IMG[roupa][capQuadroAtual()], -w / 2, -h, w, h, 0, 'jasper');
         ctx.restore();
         return true;
     }
@@ -1065,7 +1078,7 @@ function panelRect() {
 
 function drawPanel(title) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-W, -H, W * 3, H * 3); botoesZera();   // (maior que a tela: a janela abre crescendo)
     const P = panelRect();
     if (ok(scrollImg)) {
         ctx.drawImage(scrollImg, P.x, P.y, P.w, P.h);
@@ -1099,8 +1112,7 @@ function drawMenu() {
     } else if (state === 'diario') {
         diarioDesenha();   // diário do Jasper (diario.js)
     } else if (state === 'settings') {
-        const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
-        if (ajTela === 'creditos') desenhaCreditos(P); else desenhaAjustes(P);
+        ajustesJanela();
     }
 
     ctx.textAlign = 'left';
@@ -1269,7 +1281,7 @@ function desenhaAjustes(P) {
     const g = ctx.createLinearGradient(0, C.y, 0, C.y + C.h);
     g.addColorStop(0, '#B07A44'); g.addColorStop(1, '#5E381C');
     ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    rrect(C.x, C.y, C.w, C.h, 12); ctx.fill(); ctx.stroke();
+    rrect(C.x, C.y, C.w, C.h, 12); ctx.fill(); ctx.stroke(); botaoMarca(C.x, C.y, C.w, C.h, 12);
     ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 1.8;
     rrect(C.x + 4, C.y + 4, C.w - 8, C.h - 8, 9); ctx.stroke();
     ctx.restore();
@@ -1524,6 +1536,7 @@ function desenhaIconeFim(ic, x, y, r) {
 }
 
 function render() {
+    botoesZera(); poseQuadro++;
     if (state !== 'play' || !W) ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1713,16 +1726,20 @@ function render() {
 
     if (paused) drawPauseScreen();
     if (over) {
-        ctx.fillStyle = 'rgba(8,14,20,0.66)'; ctx.fillRect(0, 0, W, H);
+        const fimU = Math.min(1, (clock - overEm) / 0.3); botoesZera();
+        ctx.fillStyle = 'rgba(8,14,20,' + (0.66 * fimU).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
         const venceu = ilhaResultado === 'vitoria', naIlha = modoJogo === 'historia';
         letreiroCentroY = fimBaseY();
         if (venceu) fechoVitoria(clock - overEm);   // (reage.js)
         if (venceu) vitoriaChuva(clock - overEm);   // (cena.js)
+        janelaAbre('fim', W / 2, letreiroCentroY);
         if (venceu) letreiro('Ilha conquistada!', '', 0.5, 'vitoria');
         else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
+        janelaFim();
         letreiroCentroY = null;
         // cartão de pergaminho com o resultado
         const cw = fimCardLargura(), ch = fimCardAltura(), cx = W / 2, cy = fimBaseY() + 62 + ch / 2;
+        janelaAbre('fimcartao', cx, cy, 0.06);
         ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
         const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
         gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
@@ -1732,18 +1749,19 @@ function render() {
         if (naIlha && venceu) fimCardHistoria(cx, cy - ch / 2, cw, ch);   // frase da história (historia.js)
         else {
         uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
-        uiTxt(String(score), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
+        uiTxt(String(fimConta(score)), cx, cy - ch / 2 + 78, 54, '#4a2a10', '#F4E6BC', FONTE_NUM, 6);
         if (naIlha) { uiTxt(ilhaChefeNome(ilhaAtual), cx, cy - ch / 2 + 118, 22, venceu ? '#1E6A4A' : '#6a4220', '#F4E6BC', FONTE_TXT, 3); }   // nome do chefe da ilha
-        else if (score > modoRecordeInicio()) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3);
+        else if (score > modoRecordeInicio()) { if (clock - overEm > 1.25) uiTxt('Novo recorde!', cx, cy - ch / 2 + 118, 22, '#8a1c14', '#F4E6BC', FONTE_TXT, 3); }   // depois que os pontos terminam de contar
         else uiTxt('Recorde: ' + modoRecorde(), cx, cy - ch / 2 + 118, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
         }
         const premio = naIlha && venceu ? ilhaPremioEstrelas : 0, mx = cx - (premio ? 42 : 0), my = cy + ch / 2 - 34;
         drawCoin(mx - 38, my, 11);
-        uiTxt(String(gold * MOEDA_VALE), mx + 4, my + 1, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
+        uiTxt(String(fimConta(gold * MOEDA_VALE, 0.6)), mx + 4, my + 1, 24, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
         if (premio) {   // prêmio das estrelas novas
             uiTxt('+' + premio, cx + 40, my + 1, 20, '#B8301E', '#F4E6BC', FONTE_NUM, 4);
             estrelaDesenha(cx + 76, my - 1, 9, true);
         }
+        janelaFim();
         // botões: casinha (menu) e seta em loop (jogar de novo)
         const FB = fimBotoes(), on = clock - overEm > FIM_ESPERA;
         ctx.save(); if (!on) ctx.globalAlpha = 0.5;
@@ -1813,7 +1831,7 @@ function loop(now) {
         update(rumTick(dt) * finalRitmo(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
         transTick(dt);         // transição de tela (transicao.js)
         musicTick();
-        if (!transEscondeTela()) render();   // durante o zoom da bolinha só a foto aparece: economiza o celular
+        if (!transEscondeTela()) { render(); botaoDesenha(); }   // durante o zoom da bolinha só a foto aparece: economiza o celular
         transDesenha();        // a transição fica por cima de tudo
         if (typeof cargaDesenha === 'function') cargaDesenha();   // carregamento sumindo por cima do menu
     } catch (e) {

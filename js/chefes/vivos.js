@@ -149,7 +149,7 @@ function vivoLiso(F, col, n, pos, fw, fh, larg) {
 }
 // no lugar de ctx.drawImage(im, x, y, w, h)
 // (fase: segundos a mais, para dois iguais na tela não se mexerem juntos)
-function vivoPinta(im, x, y, w, h, fase) {
+function vivoQuadro(im, x, y, w, h, fase) {   // (vivoPinta, com a troca de pose suave, está em vida.js)
   if (!vivoOk(im)) {                                                       // pose rápida, sem folha: só respira, sem tirar o pé do chão
     const ar = 0.004 * Math.sin(clock * 3.6 + (fase || 0));
     ctx.drawImage(im, x + w * ar / 2, y - h * ar * 2, w * (1 - ar), h * (1 + ar * 2)); return;
