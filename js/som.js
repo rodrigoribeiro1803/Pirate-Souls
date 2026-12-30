@@ -182,6 +182,10 @@ const Som = (() => {
         estrela: () => { },                      // modo história: cada estrela do cartão de vitória (assets/audio/sfx/estrela.mp3)
         almaLibertada: () => { },                // tripulante libertado (cartão de vitória)
         maldicaoSome: () => { },                 // cor voltando ao mapa depois da vitória
+        furia: () => { },                        // o chefe entra em fúria, com metade da vida (assets/audio/sfx/furia.mp3)
+        parryPerfeito: () => { },                // defesa no último instante (no lugar do contraAtaque)
+        coracaoBate: () => { },                  // uma batida (tum-tum) por pulso do coração, na última vida
+        golpeFinal: () => { },                   // o último golpe no chefe (câmera lenta)
         ilhaDestrava: () => { },                 // barquinho navegando até a ilha nova
         guardiaoVence: () => { },                // Guardião derrotado
         tutorialDica: () => { },                 // mãozinha do tutorial aparece

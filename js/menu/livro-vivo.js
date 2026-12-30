@@ -47,12 +47,18 @@ function pagVivaTextura(im) {
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
     return x;
 }
+function pagVivaMapa(arq) {   // o mapa de movimento da página (historia.js já pede junto com a ilustração)
+    const P = PAG_VIVA, nome = (arq || '').replace('.jpg', '');
+    if (!P.ok || location.protocol === 'file:' || !PAG_VIVA_COM.includes(nome)) return null;
+    let m = P.mapas[nome];
+    if (!m) { m = P.mapas[nome] = new Image(); m.src = 'assets/images/historia/vida/' + nome + '.webp'; }
+    return m;
+}
 // no lugar da ilustração em ctx.drawImage: devolve a página viva (canvas do mesmo tamanho) ou a própria ilustração
 function pagViva(im, arq) {
     const P = PAG_VIVA, nome = (arq || '').replace('.jpg', '');
     if (!P.ok || location.protocol === 'file:' || !PAG_VIVA_COM.includes(nome)) return im;
-    let m = P.mapas[nome];
-    if (!m) { m = P.mapas[nome] = new Image(); m.src = 'assets/images/historia/vida/' + nome + '.webp'; }
+    const m = pagVivaMapa(arq);
     if (!ilhasOk(m)) return im;
     const iw = im.naturalWidth, ih = im.naturalHeight;
     try {

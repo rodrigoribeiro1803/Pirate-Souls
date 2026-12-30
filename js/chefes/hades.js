@@ -99,7 +99,7 @@ function hadTick(dt) {
   for (const f of b.folhas) { f.t += dt; f.vy += 130 * dt; f.vx *= 1 - dt * 0.9; f.x += (f.vx + Math.sin(f.t * 5 + f.s) * 46) * dt; f.y += f.vy * dt; f.rot += f.vr * dt; }
   b.folhas = b.folhas.filter(f => f.t < f.vida);
   if (b.phase !== 'fight') { b.nome = []; return; }
-  b.nome.forEach((a, i) => { const v = hadVaga(i, b.nome.length); a.x = v.x; a.y = v.y; a.brilho = Math.max(0, a.brilho - dt); if (a.t >= 0) a.t += dt; });
+  b.nome.forEach((a, i) => { const v = hadVaga(i, b.nome.length); a.x = v.x; a.y = v.y; a.brilho = Math.max(0, a.brilho - dt); if (a.t >= 0) a.t += dt; a.u = b.passo === 'escreve' ? b.passoT / b.dur : 0; });   // (a.u: parry no último instante, impacto.js)
 }
 function hadFight(b, dt) {
   const f = b.fase2 ? 1 : 0;

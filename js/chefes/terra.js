@@ -134,6 +134,7 @@ function terraDesenhaCorte(b) {
 
 // sombra no chão (Jasper, mascote e o chefe)
 function terraSombra(x, y, w, alpha) {
+  if (quedaTirando) return;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = 'rgba(4,8,16,0.5)';
   ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
@@ -172,6 +173,7 @@ function terraFundo(im, fogo, t, entry, cor) {   // cor 'azul' = fogo frio (Port
 // ---------- parry: símbolo no próprio chefe (minotauro.js, medusa.js) ----------
 // anel que fecha em volta do símbolo: o tempo que resta (u = 0 a 1)
 function chefeAnel(a, u) {
+  a.u = u; a.visto = clock;   // (parry no último instante: impacto.js)
   if (a.t < 0.12) return;
   ctx.save(); ctx.globalAlpha = a.doomed ? 0.3 : 0.9; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(30,16,8,0.75)'; ctx.beginPath(); ctx.arc(a.x, a.y, 39, 0, 6.29); ctx.stroke();

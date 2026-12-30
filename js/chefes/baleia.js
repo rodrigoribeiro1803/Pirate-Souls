@@ -260,15 +260,16 @@ function drawBaleia() {
   }
   if (b.phase === 'dying' || b.phase === 'out') {               // afunda devagar
     const d = b.phase === 'out' ? 2.6 + b.outT : b.dyingT;
-    base += Math.min(1, d / 2.4) * g.h * 1.05; alpha = Math.max(0, 1 - d / 3.2);
+    alpha = Math.max(0, 1 - Math.max(0, d - 2.1) / 0.5);   // mergulha em paz: a cauda sobe e some
     if (Math.random() < 0.35) debris.push({ x: x + (Math.random() - 0.5) * g.w * 0.7, y: g.agua, vx: 0, vy: -50, g: -40, rot: 0, vr: 0, bub: 3 + Math.random() * 7, life: 0.9, t: 0 });
   }
   ctx.save();
   ctx.globalAlpha = alpha;
-  const p = b.phase === 'fight' ? b.pose : 'parado';
+  const p = b.phase === 'fight' ? b.pose : b.phase === 'dying' && b.dyingT > 0.5 ? 'mergulhando' : 'parado';
+  if (b.phase === 'out') { ctx.restore(); return; }
   if (p === 'submersa') { baleiaOndinhas(g, b.ondeVolta || x, g.w, 0); ctx.restore(); return; }
   if (p === 'mergulhando') {
-    const u = b.poseT;
+    const u = b.phase === 'dying' ? b.dyingT - 0.5 : b.poseT;
     const corpo = u < 0.45 ? bossEase(u / 0.45) : 1;             // o corpo afunda (de cabeça)
     const v = Math.max(0, (u - 0.3) / 1.3);
     const sobe = u <= 0.3 ? 0 : v < 0.35 ? bossEase(v / 0.35) : 1 - bossEase((v - 0.35) / 0.65);

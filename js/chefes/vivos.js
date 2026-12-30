@@ -108,6 +108,18 @@ function vivoLiga(im, nome) {
   if (VIVOS[nome].olhos) im.pisca = cria('-pisca.png');
   return im;
 }
+// Movimento liso: as folhas têm poucos quadros por segundo (6 ou 7), e trocar de um para o outro dava a impressão de engasgo.
+// Aqui os dois quadros vizinhos são misturados na proporção certa, 60 vezes por segundo, numa telinha do tamanho do quadro.
+// pos = quadro com fração; devolve a telinha pronta para desenhar
+function vivoLiso(F, col, n, pos, fw, fh) {
+  const q = Math.floor(pos) % n, u = pos - Math.floor(pos), p = (q + 1) % n;
+  let c = F.liso;
+  if (!c) { c = F.liso = document.createElement('canvas'); c.width = Math.round(fw); c.height = Math.round(fh); c.g = c.getContext('2d'); }
+  const g = c.g;
+  g.globalCompositeOperation = 'copy'; g.globalAlpha = 1 - u; g.drawImage(F, q % col * fw, Math.floor(q / col) * fh, fw, fh, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = u; g.drawImage(F, p % col * fw, Math.floor(p / col) * fh, fw, fh, 0, 0, c.width, c.height);
+  return c;
+}
 // no lugar de ctx.drawImage(im, x, y, w, h)
 // (fase: segundos a mais, para dois iguais na tela não se mexerem juntos)
 function vivoPinta(im, x, y, w, h, fase) {
@@ -116,9 +128,9 @@ function vivoPinta(im, x, y, w, h, fase) {
     ctx.drawImage(im, x + w * ar / 2, y - h * ar * 2, w * (1 - ar), h * (1 + ar * 2)); return;
   }
   const V = VIVO, iw = im.naturalWidth, ih = im.naturalHeight, kx = w / iw, ky = h / ih, F = im.vivo, fw = F.naturalWidth / V.col, fh = F.naturalHeight / (V.n / V.col);
-  const t = clock + (im.vivoDados.fase || 0) + (fase || 0), q = Math.floor(t / (im.vivoDados.ciclo || V.ciclo) * V.n) % V.n, fo = im.vivoDados.folga || V.folga;
+  const t = clock + (im.vivoDados.fase || 0) + (fase || 0), q = t / (im.vivoDados.ciclo || V.ciclo) * V.n % V.n, fo = im.vivoDados.folga || V.folga;
   const [rx, rw] = im.vivoDados.rec || [0, iw];
-  ctx.drawImage(F, q % V.col * fw, Math.floor(q / V.col) * fh, fw, fh, x + (rx - fo) * kx, y - fo * ky, (rw + 2 * fo) * kx, (ih + 2 * fo) * ky);
+  ctx.drawImage(vivoLiso(F, V.col, V.n, q, fw, fh), x + (rx - fo) * kx, y - fo * ky, (rw + 2 * fo) * kx, (ih + 2 * fo) * ky);
   const u = (t % V.cada) / V.fecha, o = im.vivoDados.olhos;                // pisca: meio fechado, fechado, meio fechado
   if (!o || u >= 1 || !im.pisca.complete || !im.pisca.naturalWidth) return;
   const p = im.pisca, ph = p.naturalHeight / 2, ar = 0.5 - 0.5 * Math.cos(q / V.n * Math.PI * 2);

@@ -1,5 +1,5 @@
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d', { alpha: false });
+let ctx = canvas.getContext('2d', { alpha: false });   // (let: impacto.js troca por um instante para tirar a foto do chefe)
 let W = 0, H = 0;
 
 // Nitidez máxima do desenho. 2 = tela "retina" cheia; 1.5 desenha quase metade dos pixels de 2 e
@@ -103,7 +103,7 @@ let bestInicio = best;          // recorde de antes desta partida (para o 'Novo 
 let paused = false;
 let ajIdiomaAberto = false, ajIdiomaT = 0;   // lista de idiomas aberta (e quando abriu, para a animação)
 let pauseAjustes = false;   // pausado com o pergaminho de Ajustes aberto (volume, idioma)
-function sfx(n) { if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
+function sfx(n) { if (n === 'contraAtaque' && parryCala) return; if (typeof Som !== 'undefined') Som.tocar(n); }   // toca um efeito (som.js)
 let chestOpenT = 0;             // baú 'recebendo ouro' (tempo restante)
 // atalho: index.html?treino abre a tela de Treino de símbolos
 if (new URLSearchParams(location.search).has('treino')) location.replace('treino.html');
@@ -139,7 +139,7 @@ function restart() {
     resetGoldMode();   // (modo-ouro.js)
     rumReset();   // runs da partida (rum.js)
     armaReset();   // arma equipada (arsenal.js)
-    capPose = 'idle'; capT = 0; cannonT = 0; balls = []; capQueue = null; capShift = 0;
+    reageReset(); capPose = 'idle'; capT = 0; cannonT = 0; balls = []; capQueue = null; capShift = 0;
     bestInicio = best;
     ilhaResultado = null;   // (ilhas.js)
 }
@@ -153,7 +153,7 @@ function hit(sym) {
     if (sym === 'moeda') { tryHitGold(); return; }   // C da moeda do Modo Ouro (modo-ouro.js)
     const targets = enemies.filter(e => !e.doomed && (e.kind === 'coco' ? cocoMira(e, sym) : e.sym === sym));   // coco: 2 símbolos (tartaruga.js)
     const alvoSub = subAlvo(sym); if (alvoSub) targets.push(alvoSub);   // subchefe da ilha (subchefes.js)
-    const novo = boss && CHEFES_NOVOS[boss.kind], alvoChefe = novo && novo.alvo && novo.alvo(sym); if (alvoChefe) targets.push(alvoChefe);   // símbolo no próprio chefe (minotauro.js)
+    const novo = boss && CHEFES_NOVOS[boss.kind], alvoChefe = novo && novo.alvo && novo.alvo(sym); if (alvoChefe) alvoChefe.uDefesa = alvoChefe.u; if (alvoChefe) targets.push(alvoChefe);   // símbolo no próprio chefe (minotauro.js)
     if (targets.length === 0) return;
     targets.forEach(e => { if (e.kind === 'coco') e.pend[sym] = true; });
     jump = 0.25;
@@ -164,7 +164,7 @@ function hit(sym) {
 function popEnemy(t) {
     if (t.kind === 'moedaOuro') { catchGoldCoin(t); return; }   // acertou a moeda: Modo Ouro!
     if (t.kind === 'subchefe') { subAcerto(t); return; }   // acertou o subchefe (subchefes.js)
-    if (t.kind === 'alvoChefe') { if (boss && CHEFES_NOVOS[boss.kind] && CHEFES_NOVOS[boss.kind].acerto) CHEFES_NOVOS[boss.kind].acerto(t); return; }   // símbolo no próprio chefe (minotauro.js)
+    if (t.kind === 'alvoChefe') { const noFim = parryCala = parryNoFim(t); if (boss && CHEFES_NOVOS[boss.kind] && CHEFES_NOVOS[boss.kind].acerto) CHEFES_NOVOS[boss.kind].acerto(t); parryCala = false; if (noFim) parryBrilha(t); return; }   // símbolo no próprio chefe (minotauro.js)
     if (!enemies.includes(t)) return;
     if (t.kind === 'coco' && cocoAcerto(t)) return;   // coco: o 1º acerto só racha (tartaruga.js)
     if (t.kind === 'barrilmed' && medusaAcerto(t)) return;   // barril de pedra: o 1º acerto só quebra a casca (medusa.js)
@@ -315,6 +315,7 @@ canvas.addEventListener('pointermove', e => {
 function endStroke() {
     if (!drawing) return;
     drawing = false;
+    entradaPula(current);   // toque rápido adianta a chegada do chefe (cena.js)
     const sym = recognizeSymbol(current);
     if (sym) { terraGuardaTraco(current); hit(sym); } else if (current.length > 12) sfx('erro');
     ghosts.push({ pts: current, a: 1 });
@@ -492,6 +493,8 @@ function update(dt) {
     armaTick(dt);   // arma equipada age sozinha (arsenal.js)
 
     // chefe no comando? então os barris não nascem (chefes.js)
+    reageTick(dt);   // Jasper reagindo à luta (reage.js)
+    cenaTick(dt);   // quedas dos Guardiões e entradas dos chefes (cena.js)
     const bossBusy = bossUpdate(dt) | subUpdate(dt) | (typeof tutTick === 'function' && tutTick(dt));   // tutorial da 1ª ilha também segura (historia.js)   // subchefe da ilha também segura os barris (subchefes.js)
 
     if (!bossBusy) spawnIn -= dt;
@@ -514,7 +517,7 @@ function update(dt) {
     enemies = enemies.filter(e => {
         if (e.y > ground && !e.doomed && e.kind === 'moedinha') { moedinhaFoge(e, ground); return true; }   // moedinha do Caranguejo: não tira vida, sai correndo (chefes.js)
         if (e.y > ground && !e.doomed && e.kind === 'vodu' && bruxaEspeta(e)) return false;   // bonequinho da Bruxa: espeta um alfinete no boneco (bruxa.js)
-        if (e.y > ground && !e.doomed) { lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
+        if (e.y > ground && !e.doomed) { barrilBate(e); lives--; shake = 0.35; capReact('dano', 0.7); sfx('vida'); return false; }
         return true;
     });
 
@@ -720,6 +723,7 @@ function capQuadrosProntos() { return capitaoOk('classico'); }
 function capQuadroAtual() {
     const u = capDur > 0 ? Math.min(0.999, Math.max(0, 1 - capT / capDur)) : 0;   // 0 = começou, 1 = acabou
     const pega = (pose, seq) => pose + seq[Math.floor(u * seq.length)];
+    const novo = reageQuadro(u); if (novo) return novo;   // última vida, fúria e vitória (reage.js)
     if (over) return ilhaResultado === 'vitoria' ? 'comemorando2' : 'dano2';   // venceu a ilha: comemora
     if (capT > 0) {
         if (capPose === 'comemorando') return pega('comemorando', [1, 2, 2, 3]);
@@ -741,6 +745,7 @@ function drawCaptainSprite(jy) {
         if (terraVira()) ctx.scale(-1, 1);   // chefe atrás dele (terra.js)
         const gu = capPose === 'golpe' && capT > 0 && !over ? 1 - capT / capDur : -1, golpe = gu >= 0 ? terraPoseGolpe(gu) : null;   // golpe com a lâmina (terra.js)
         if (golpe) ctx.translate(terraAvanco(gu), 0);
+        reageCorpo(); reageEspada(k, w, h);   // (reage.js)
         const roupa = capitaoAtual();                    // Jasper com a roupa equipada (conves.js); parado, ele respira e pisca (vivos.js)
         vivoLiga(CAP_IMG[roupa].parado1, '../' + (CAPITAES[roupa].pasta || 'capitao/roupas/' + roupa + '/') + 'capitao-parado-1');
         vivoPinta(golpe || (medJasper && medJasper.cv) || CAP_IMG[roupa][capQuadroAtual()], -w / 2, -h, w, h);
@@ -808,7 +813,7 @@ function drawBarrel(x, y, sym, seed) {
     const w = 62, h = 72;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(Math.sin(clock * 3 + seed) * 0.08);
+    barrilBalanca(x, y, seed);   // (reage.js)
 
     const bImg = barrilImg();
     if (bImg.complete && bImg.naturalWidth) {
@@ -958,6 +963,7 @@ function drawShip() {
         drawDeckShape(top);
     }
 
+    barrilSombras(m.deckY);   // sombra de quem está chegando (reage.js)
     drawConves(m);   // bandeira, corda e gaivota (conves.js)
 
     // 2) baú e canhão (na frente da borda, em cima do convés)
@@ -1535,15 +1541,19 @@ function render() {
 
     ctx.save();   // tremor: mexe o cenário inteiro (o save fecha antes do botão de pausa)
     if (tremor > 0 && !paused) ctx.translate(Math.sin(clock * 83) * tremor * TREMOR_PX, Math.cos(clock * 67) * tremor * TREMOR_PX * 0.6);
+    finalCamera();   // golpe final: chega perto do chefe (impacto.js)
 
     const tapado = chefeTapaTudo();   // (chefes.js) na luta, o cenário do chefe cobre o mar inteiro
     if (!tapado) drawBackground();
     if (!tapado && typeof chegadaClima === 'function') chegadaClima();   // modo história: clima da ilha por cima do mar (historia.js)
     drawBossBackground();   // fundo do chefe (chefes.js)
+    fechoLuta();   // última ilha do capítulo: raios de sol (reage.js)
+    furiaFundo();   // metade da vida: aura e cenário em fúria (impacto.js)
     drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
     drawFoam();
     drawSereia();
+    entradaDesenha();   // o chefe se impõe (cena.js)
     // Guardiões e letreiros ficam ATRÁS dos barris: o jogador precisa ver sempre o símbolo de quem está descendo
     subDesenha();   // subchefe da ilha (subchefes.js)
     if (!over) { drawBossLetreiros(); subLetreiros(); }
@@ -1647,6 +1657,7 @@ function render() {
         ctx.restore();
     }
 
+    impactoDesenha();   // golpe final e parry no último instante (impacto.js)
     espadaDesenhaImpactos();   // o elemento da espada explode no alvo (espadas.js)
     drawGoldOverlay();   // tela dourada do Modo Ouro
     rumDesenhaEfeitos();   // câmera lenta do Rum de Tempo (rum.js)
@@ -1663,7 +1674,7 @@ function render() {
     const vermelhas = lives - livesOuro;                // pode ter meio coração (cura do infinito)
     const cheiosV = Math.ceil(vermelhas - 1e-6);
     const nHearts = Math.max(3, cheiosV + livesOuro);   // 4º coração aparece com o Rum de Vida (rum.js)
-    const heartGold = coracaoOuroImg();
+    const heartGold = coracaoOuroImg(), bate = tensaoLiga() ? tensaoBate() : 0;   // na última vida, o coração bate
     for (let i = 0; i < nHearts; i++) {
         const hx = W - 16 - hs / 2 - i * (hs + hgap);   // da direita para a esquerda
         const j = nHearts - 1 - i;                      // posição a partir da esquerda: vermelhos, depois dourados
@@ -1671,6 +1682,8 @@ function render() {
         if (j < cheiosV) { tipo = 'vermelho'; parte = Math.min(1, vermelhas - j); }
         else if (j < cheiosV + livesOuro) tipo = 'ouro';
         const hy = 38 - hs / 2 - 6;
+        const pulsa = bate > 0.02 && tipo !== 'vazio';
+        if (pulsa) { const z = 1 + 0.22 * bate; ctx.save(); ctx.translate(hx, hy + hs / 2); ctx.scale(z, z); ctx.translate(-hx, -hy - hs / 2); }
         if (ok(heartFullImg) && ok(heartEmptyImg)) {
             if (tipo === 'vazio' || parte < 1) ctx.drawImage(heartEmptyImg, hx - hs / 2, hy, hs, hs);
             const img = tipo === 'ouro' ? (heartGold || heartFullImg) : heartFullImg;
@@ -1686,9 +1699,11 @@ function render() {
             ctx.fillStyle = tipo === 'ouro' ? '#F2C14E' : '#C0392B';
             ctx.fillText(parte < 1 ? '♡' : '♥', hx, 38);
         }
+        if (pulsa) ctx.restore();
     }
 
     ctx.restore();   // fim do tremor
+    tensaoDesenha();   // última vida (cena.js)
     if (danoFlash > 0) {   // borda vermelha ao perder vida
         const a = Math.min(1, danoFlash / 0.45) * 0.55;
         const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
@@ -1710,6 +1725,8 @@ function render() {
         ctx.fillStyle = 'rgba(8,14,20,0.66)'; ctx.fillRect(0, 0, W, H);
         const venceu = ilhaResultado === 'vitoria', naIlha = modoJogo === 'historia';
         letreiroCentroY = fimBaseY();
+        if (venceu) fechoVitoria(clock - overEm);   // (reage.js)
+        if (venceu) vitoriaChuva(clock - overEm);   // (cena.js)
         if (venceu) letreiro('Ilha conquistada!', '', 0.5, 'vitoria');
         else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
         letreiroCentroY = null;
@@ -1780,7 +1797,7 @@ function telaCalma(now) {
     if (now - ultimoToque < 1500) return false;                  // dedo na tela ou acabou de tocar: 60 quadros
     if (typeof transOcupada === 'function' && transOcupada()) return false;
     if (state === 'play') return paused || over;
-    if (state === 'ilhas' && (ilhasVel || (ilhasNova >= 0 && ilhasNovaT < 3))) return false;   // mapa rolando no embalo ou barquinho navegando
+    if (state === 'ilhas' && (ilhasVel || fecho || (ilhasNova >= 0 && ilhasNovaT < 5))) return false;   // mapa rolando no embalo ou barquinho navegando
     // menu e taverna têm mar, navio e vendedores mexendo: a 30 quadros eles trepidam (ele reparou), ficam a 60
     return false;   // telas de menu sempre a 60 (a 30 ele achou que o jogo parecia travado); só pausa e fim de partida economizam
 }
@@ -1802,7 +1819,7 @@ function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     try {   // um erro num quadro não pode parar o jogo inteiro: registra e segue no próximo quadro
-        update(rumTick(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
+        update(rumTick(dt) * finalRitmo(dt));   // Rum de Tempo deixa o jogo em câmera lenta (rum.js)
         transTick(dt);         // transição de tela (transicao.js)
         musicTick();
         if (!transEscondeTela()) render();   // durante o zoom da bolinha só a foto aparece: economiza o celular

@@ -270,10 +270,55 @@ function histImg(p) {
     }
     if (!histImgs[p.img]) { const im = new Image(); im.src = 'assets/images/historia/' + p.img; histImgs[p.img] = im; }
     if (ilhasOk(histImgs[p.img])) return histImgs[p.img];
-    if (!p.prov) return null;                                       // provisório: outra imagem do jogo
+    if (!p.prov || !histFalhou(histImgs[p.img])) return null;       // provisório (outra imagem do jogo): só se a arte da página não existir. Antes as duas baixavam juntas e se atrasavam
     if (!histImgs[p.prov]) { const im = new Image(); im.src = 'assets/images/' + p.prov; histImgs[p.prov] = im; }
     return ilhasOk(histImgs[p.prov]) ? histImgs[p.prov] : null;
 }
+const histFalhou = im => im.complete && !im.naturalWidth;
+
+// ---------- ilustrações dos livros carregadas ANTES de aparecer ----------
+// Livro aberto: as 4 páginas seguintes já vêm vindo. Além disso, o jogo adivinha qual livro vem a seguir (menu, mapa, luta) e baixa por trás,
+// LIVRO_JUNTAS de cada vez. Se mesmo assim a imagem ainda não chegou, a tela anterior espera por ela até LIVRO_ESPERA segundos (transicao.js).
+const LIVRO_JUNTAS = 3, LIVRO_FRENTE = 4, LIVRO_ESPERA = 1.6;
+let livroFila = [], livroBaixando = 0;
+function livroPede(im, pronto) {   // baixa e já decodifica (assim a página não engasga ao aparecer)
+    const fim = () => pronto && pronto();
+    if (im.decode) im.decode().then(fim, () => { if (im.complete) fim(); else { im.addEventListener('load', fim); im.addEventListener('error', fim); } }); else fim();
+}
+function livroBomba() {
+    while (livroBaixando < LIVRO_JUNTAS && livroFila.length) {
+        const p = livroFila.shift(), ch = p.src || p.img; if (histImgs[ch]) continue;
+        const im = histImgs[ch] = new Image(); im.src = p.src || 'assets/images/historia/' + p.img;
+        livroBaixando++; livroPede(im, () => { livroBaixando--; livroBomba(); });
+        if (typeof pagVivaMapa === 'function') pagVivaMapa(p.img);   // e o mapa do movimento da página
+    }
+}
+function livroAdianta(pags, urgente) {   // urgente = passa na frente da fila
+    const novas = pags.filter(p => p && (p.src || p.img) && !histImgs[p.src || p.img]);
+    livroFila = urgente ? novas.concat(livroFila.filter(p => !novas.includes(p))) : livroFila.concat(novas);
+    livroBomba();
+}
+function histJanela(i) { const P = histLivro ? histLivro.pags : []; livroAdianta(P.slice(i, i + 1 + LIVRO_FRENTE).concat(P.slice(Math.max(0, i - 1), i)), true); }
+function histPronta(i) { const p = histLivro && histLivro.pags[i], im = p && histImgs[p.src || p.img]; return !p || !(p.src || p.img) || !!im && im.complete; }
+// chamado pela transição de tela: a página que vai abrir já chegou?
+function histAbrindo() { return state === 'historia' && histLivro && !histPronta(histLivro.pag); }
+// qual livro deve abrir a seguir?
+function livroAdivinhaMenu() {
+    if (!histAberturaVista) livroAdianta(HIST_ABERTURA);
+    else if (histFinalPendente || histMeioPendente) livroAdivinhaMapa();
+    if (!histEspadasVista) livroAdianta(HIST_ESPADAS);
+}
+function livroAdivinhaMapa() {
+    if (histMeioPendente) livroAdianta(HIST_LIVROS_MEIO[histMeioPendente], true);
+    if (histFinalPendente) livroAdianta(capAtual === 1 ? HIST_FINAL2 : HIST_FINAL, true);
+    if (capAtual === 0 && capAberto(1) && !histAbertura2Vista) livroAdianta(HIST_ABERTURA2);
+    livroAdianta(histLivroCompleto().slice(0, 3));   // o livrinho do canto
+}
+function livroAdivinhaLuta(i) {   // o que abre se ele vencer esta ilha
+    const c = ILHAS[i].chefe; if (ilhaVencida(i)) return;
+    livroAdianta((HIST_LIVROS_MEIO[c] || []).concat(i === ILHAS.length - 1 ? (capAtual === 1 ? HIST_FINAL2 : HIST_FINAL) : [], [histPagDiario(i)]));
+}
+{ const espera = setInterval(() => { if (typeof CARGA === 'undefined' || CARGA.fim < 0) return; clearInterval(espera); livroAdivinhaMenu(); }, 400); }   // o menu apareceu: começa
 
 // ---------- disco de bronze (10 fragmentos, 1 por ilha) ----------
 // x, y = centro; r = raio; tem(k) diz se a peça k já foi achada; brilha = peça em destaque (-1 = nenhuma)
@@ -526,7 +571,7 @@ function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da
     return pags;
 }
 function histRelerAbertura() { trocaTela('historia', 'fade', () => histLivroAbre(histLivroCompleto(), () => trocaTela('ilhas', 'fade'), true)); }
-function histLivroAbre(pags, fim, relendo) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim, relendo: !!relendo }; histUltimo = 0; }
+function histLivroAbre(pags, fim, relendo) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim, relendo: !!relendo }; histUltimo = 0; histJanela(0); livroAdianta(relendo ? [] : pags); }
 
 // livro das Espadas da Essência: abre sozinho na 1ª visita à Espadaria; depois, no livrinho do canto da loja (taverna.js)
 let histEspadasVista = (() => { try { return localStorage.getItem('pirateHistEspadas') === '1'; } catch (e) { return false; } })();
@@ -547,6 +592,7 @@ function histNoMapa() {
         trocaTela('historia', 'fade', () => histLivroAbre(L, () => trocaTela('ilhas', 'fade', () => { ilhasNovaT = 0; })));
         return;
     }
+    if (histFinalPendente && fecho) return;   // o mapa ganha cor primeiro (reage.js)
     if (histFinalPendente) { histFinalPendente = false; const F = capAtual === 1 ? HIST_FINAL2 : HIST_FINAL; trocaTela('historia', 'fade', () => histLivroAbre(F, () => trocaTela('ilhas', 'fade'))); return; }
     if (histAbrirIlha >= 0) { histAbreIlha(histAbrirIlha); histAbrirIlha = -1; }
 }
@@ -554,7 +600,7 @@ function histNoMapa() {
 // ============================================================
 // PERGAMINHO DA ILHA (por cima do mapa das ilhas)
 // ============================================================
-function histAbreIlha(i) { histPerg = { i: i, t: 0 }; sfx('folha'); }
+function histAbreIlha(i) { chegadaArteDe(ILHAS[i].chefe); livroAdivinhaLuta(i); histPerg = { i: i, t: 0 }; sfx('folha'); }
 function histPergGeom() {
     const deit = W > H && H < 560;   // celular deitado: papel largo, senão a letra fica minúscula
     const w = Math.min(W * 0.9, deit ? 620 : 400), h = Math.min(H * (deit ? 0.9 : 0.82), 620);
@@ -693,7 +739,8 @@ function histVirar(dir) {
     const para = L.pag + dir;
     if (para < 0) return;
     if (para >= L.pags.length) { histLivroFim(); return; }
-    L.vira = { de: L.pag, para: para, t: 0 };
+    L.vira = { de: L.pag, para: para, t: 0, esp: 0 };
+    histJanela(para);
     sfx('folha');
 }
 // geometria do livro com as setas afastadas das bolinhas de página (pedido dele 16-12: estavam coladas)
@@ -757,15 +804,19 @@ function histDesenha() {
     ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(B.x + 4, B.y + 4, B.w - 8, B.h - 8, 11); ctx.stroke();
     ctx.restore();
     if (L.vira) {
-        L.vira.t += dt;
+        if (L.vira.t === 0 && !histPronta(L.vira.para) && L.vira.esp < LIVRO_ESPERA) L.vira.esp += dt;   // a folha só vira quando a próxima ilustração chegou
+        else L.vira.t += dt;
         const u = Math.min(1, L.vira.t / HIST_VIRA_T), e = u * u * (3 - 2 * u);
         const { de, para } = L.vira, frente = para > de;
         const A = frente ? de : para, Z = frente ? para : de;   // A = a página dupla da esquerda do livro, Z = a seguinte
         // a folha que vira tem a página da direita de A de um lado e a da esquerda de Z do outro (folha.js)
+        if (!L.vira.t) { histPagEsq(de, G); histPagDir(de, G); }
+        else {
         if (!L.vira.fotos) L.vira.fotos = [folhaFoto(0, G.dir, () => histPagDir(A, G)), folhaFoto(1, G.esq, () => histPagEsq(Z, G))];
         histPagEsq(A, G); histPagDir(Z, G);
         folhaVira(G.dir, frente ? e : 1 - e, L.vira.fotos[0], L.vira.fotos[1]);
         if (u >= 1) { L.pag = para; L.vira = null; }
+        }
     } else { histPagEsq(L.pag, G); histPagDir(L.pag, G); }
     if (!L.vira) { ctx.fillStyle = 'rgba(20,10,4,0.6)'; ctx.fillRect(G.gx - 1.5, G.S.y, 3, G.S.h); }   // lombada (some enquanto a folha passa)
     const alvo = L.vira ? L.vira.para : L.pag;

@@ -95,7 +95,7 @@ function subDados() { return modoJogo === 'historia' && ILHAS[ilhaAtual] ? (SUBC
 
 // chamado no restart()
 function subReset() {
-    subs = []; subFios = []; subAtivo = false; subOnda = 0; subSegIni = 0; subFeito = false; subAviso = -1; subSpawnIn = 1;
+    subs = []; subFios = []; subQuedas = []; subGolpe = null; subAtivo = false; subOnda = 0; subSegIni = 0; subFeito = false; subAviso = -1; subSpawnIn = 1;
     subAt = subDados() ? (SUB_TESTE ? 2 : subTrecho()) : Infinity;
     const D = subDados();   // já baixa as artes do Guardião no começo da ilha: numa internet lenta ele não aparece com o desenho provisório
     if (D) { subImg('subchefes/' + D.id + '.png'); if (['desce', 'bau', 'acende', 'investida', 'golpe', 'pula', 'esconde', 'muda', 'devora', 'nevoa', 'cospe', 'galopa'].includes(D.jeito)) subImg('subchefes/' + D.id + '-2.png'); if (D.jeito === 'cospe') subImg('subchefes/concha-perola.png'); }
@@ -399,14 +399,15 @@ function subAcerto(s) {
     s.hp -= duplo ? 2 : 1; s.hurt = 0.35; impacto(duplo ? 0.25 : 0.12, 25);
     if (duplo) s.pego = true;
     if (duplo) floaters.push({ x: subSimboloX(s), y: s.y - s.d.alt * 0.6 * s.esc, t: 0, text: 'Golpe duplo!', col: '#FFD773' });
-    pops.push({ x: s.x, y: s.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });
+    if (s.hp > 0) pops.push({ x: s.x, y: s.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });   // (no último golpe, a explosão taparia a queda)
     score += 1; scoreBump = 0.18; floaters.push({ x: s.x, y: s.y - 40, t: 0, text: '+1' });
     ganhaOuro(1); coins.push({ sx: s.x, sy: s.y, t: 0 });
     capReact('comemorando', 0.55); sfx('estouro');
     if (s.hp <= 0) {
         s.fase = 'morre'; s.t = 0;
         if (typeof conqGuardiao === 'function') conqGuardiao();   // selo Caçador de Guardiões (conquistas.js)
-        for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = 150 + Math.random() * 250; debris.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, rot: 0, vr: 10, dw: 12, dh: 4, life: 0.9, t: 0 }); }
+        s.caiu = subCai(s);   // golpe final e a queda própria (cena.js)
+        if (!s.caiu) for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = 150 + Math.random() * 250; debris.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, rot: 0, vr: 10, dw: 12, dh: 4, life: 0.9, t: 0 }); }
         shake = 0.3; impacto(0.35, [50, 40, 90]);
         return;
     }
@@ -492,8 +493,9 @@ function subDesenhaFios() {
         ctx.restore();
     }
 }
-function subDesenha() { subDesenhaFios(); for (const s of subs) if (!(s.fase === 'entra' && s.t < 0)) subDesenha1(s); }
+function subDesenha() { subDesenhaFios(); subQuedasDesenha(); for (const s of subs) if (!(s.fase === 'entra' && s.t < 0)) subDesenha1(s); }
 function subDesenha1(s) {
+    if (s.fase === 'morre' && s.caiu) return;   // a queda (cena.js) desenha
     ctx.save();
     if (s.fase === 'morre' || s.fase === 'foge') { ctx.globalAlpha = Math.max(0, 1 - s.t / 0.9); }
     if (s.fase === 'foge') ctx.translate(0, -s.t * 160);

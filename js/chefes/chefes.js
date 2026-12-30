@@ -237,6 +237,7 @@ function bossUpdate(dt) {
   if (typeof bruxaTick === 'function') bruxaTick(dt);
   for (const k in CHEFES_NOVOS) CHEFES_NOVOS[k].tick(dt);
   terraTick(dt);   // desembarque (terra.js)
+  impactoTick(dt);   // quedas e fúria (impacto.js)
   splashes.forEach(s => s.t += dt);
   splashes = splashes.filter(s => s.t < 0.9);
   for (const p of potions) {
@@ -259,7 +260,8 @@ function bossUpdate(dt) {
   }
 
   const b = boss;
-  b.t += dt;
+  if (b.pula && b.phase !== 'entry') b.pula = false;
+  b.t += dt * (b.pula ? ENTRADA_PRESSA : 1);   // tocou na tela: a entrada corre (cena.js)
   b.hurt = Math.max(0, b.hurt - dt);
   if (b.kind === 'tubarao') {             // água vermelha: sobe no bote, volta devagar
     const alvo = b.phase === 'fight' && (b.pose === 'preparando' || b.pose === 'bote') ? 1 : 0;
@@ -551,9 +553,9 @@ function bossDie() {
     floaters.push({ x: W - 60, y: 70, t: 0, text: '+½ ♥', col: '#E25B4A' });
   }
   if (typeof tavLembra === 'function') tavLembra('chefe', b.kind);   // o polvo da taverna comenta na próxima visita
-  impacto(0.45, [70, 50, 140]);   // golpe final
+  impacto(0.45, [70, 50, 140]); finalGolpe();   // golpe final (impacto.js)
   b.phase = 'dying'; b.dyingT = 0; b.pose = b.kind === 'sereia' ? 'parada' : 'parado'; b.bote = null; b.acesa = false; b.seq = null;
-  sfx('vitoria');   // som de vitória (sem voz, decisão dele 15/12)
+  sfx('golpeFinal'); setTimeout(() => sfx('vitoria'), 650);   // o golpe soa antes da fanfarra. Som de vitória (sem voz, decisão dele 15/12)
   blurT = 0; potions = []; curses = []; curseFlash = 0;
   const g = bossGeom();
   // as conchas / capangas que sobraram estouram (sem ouro)
@@ -568,7 +570,7 @@ function bossDie() {
   }
   floaters.push({ x: g.x, y: g.y - 70, t: 0, text: '+' + premio * MOEDA_VALE, col: '#E0B341' });
   shake = 0.2;
-  capReact('comemorando', 2.4);   // capitão comemora a vitória
+  reageVence(b);   // capitão ergue a espada (reage.js)
 }
 
 function launchPotion() {
@@ -970,7 +972,8 @@ function drawFantasma() {
   ctx.restore();
 }
 
-function drawSereia() {
+function drawSereia() { if (!quedaDesenha()) chefeDesenhaCorpo(); }   // (impacto.js: a queda de cada um)
+function chefeDesenhaCorpo() {
   const b = boss;
   if (!b) return;
   if (CHEFES_NOVOS[b.kind]) { CHEFES_NOVOS[b.kind].desenha(); return; }
@@ -1178,6 +1181,7 @@ function drawBossLetreiros() {
   if (!b) return;
   if (b.phase === 'entry' || b.t < 3.4) {
     const nv = CHEFES_NOVOS[b.kind];
+    letreiroCentroY = nv && H < 740 ? H * 0.87 : nv || b.kind === 'enguia' ? Math.max(166, H * 0.215) : H * 0.54;   // a faixa não tapa o rosto dele: em terra (e na Enguia) fica em cima, ou no chão se a tela é baixa; no mar, embaixo
     if (nv) letreiro(chefeNomeTela(nv.nome), nv.aviso, (b.t - 0.9) / 2.5, nv.tema);
     else if (b.kind === 'fantasma') letreiro(chefeNomeTela('Capitão Fantasma'), 'Cuidado com a maldição!', (b.t - 0.9) / 2.5, 'fantasma');
     else if (b.kind === 'caranguejo') letreiro(chefeNomeTela('Caranguejo Guardião'), 'Pegue o tesouro antes que ele fuja!', (b.t - 0.9) / 2.5, 'tesouro');
@@ -1190,7 +1194,10 @@ function drawBossLetreiros() {
     else if (b.kind === 'baleia') letreiro(chefeNomeTela('Baleia Branca'), 'Acerte quando ela estiver à tona!', (b.t - 0.9) / 2.5, 'gelo');
     else letreiro(chefeNomeTela('Sereia Traiçoeira'), 'Cuidado com a poção!', (b.t - 0.9) / 2.5, 'chefe');
   }
+  letreiroCentroY = null;
+  if (b.phase === 'dying' || b.phase === 'out') letreiroCentroY = CHEFES_NOVOS[b.kind] ? null : H * 0.54;   // Capítulo 1: a faixa fica embaixo dele, para não tapar a queda
   if (b.phase === 'dying') letreiro(chefeNomeTela(null) ? 'Lenda vencida!' : CHEFES_NOVOS[b.kind] ? CHEFES_NOVOS[b.kind].vencido : b.kind === 'fantasma' ? 'Capitão derrotado!' : b.kind === 'caranguejo' ? 'Tesouro conquistado!' : b.kind === 'tubarao' ? 'Tubarão derrotado!' : b.kind === 'kraken' ? 'Kraken derrotado!' : b.kind === 'baleia' ? 'Baleia derrotada!' : b.kind === 'tartaruga' ? 'Tartaruga derrotada!' : b.kind === 'enguia' ? 'Enguia derrotada!' : b.kind === 'musico' ? 'Músico derrotado!' : b.kind === 'bruxa' ? 'Bruxa derrotada!' : 'Sereia derrotada!', '+' + bossPremio() + ' de ouro  •  +' + BOSS_POINTS + ' pontos', (b.dyingT - 0.3) / 2.4, 'vitoria');
+  letreiroCentroY = null;
   if (b.phase === 'flee') letreiro('Ele fugiu!', 'e levou o resto do tesouro', (b.fleeT - 0.1) / 2.3, 'fim');
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
@@ -1223,7 +1230,7 @@ function drawBossUI() {
   const slide = b.phase === 'entry' ? bossEase((b.t - 0.3) / 0.8) : 1;
   const alpha = b.phase === 'out' ? Math.max(0, 1 - b.outT / 0.6) : 1;
   const bw = Math.min(W * 0.72, 330), bh = 20;
-  const bx = (W - bw) / 2, by = 64 - (1 - slide) * 90;
+  const bx = (W - bw) / 2 + (b.hurt > 0 && b.phase === 'fight' ? Math.sin(clock * 85) * 4 * Math.min(1, b.hurt * 4) : 0), by = 64 - (1 - slide) * 90;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = '#3b2a1a';
@@ -1242,6 +1249,7 @@ function drawBossUI() {
   ctx.restore();
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
+  if (b.furia > 0.05 && FURIA[b.kind]) { ctx.strokeStyle = 'rgba(' + FURIA[b.kind].aura + ',' + b.furia * (0.6 + 0.3 * Math.sin(clock * 7)) + ')'; ctx.lineWidth = 3.5; rrect(bx - 4, by - 4, bw + 8, bh + 8, 10); ctx.stroke(); }   // em fúria, a moldura acende
   bossText(chefeNomeTela(null) || (CHEFES_NOVOS[b.kind] ? CHEFES_NOVOS[b.kind].nome : b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico Fantasma' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
   if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + 42, alpha);
   ctx.restore();

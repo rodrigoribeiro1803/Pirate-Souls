@@ -49,12 +49,17 @@ function diarioVenc(cap, k) { const l = diarioIlhas(cap); return !!l[k] && ilhas
 function diarioAbre() {
     diarioVira = null; diarioUlt = 0;
     const v = ILHAS_CAP1.reduce((n, il, k) => n + (ilhaVencidaCap1(k) ? 1 : 0), 0);
+    diarioAdianta(0);
     diarioPag = 0;   // sempre abre na capa (a rota mostra o que já foi escrito)
+}
+function diarioAdianta(i) {     // as fotos das próximas páginas já escritas vêm vindo antes de virar
+    diarioPaginas().slice(i, i + 5).forEach(P => { if (P.tipo === 'ilha' && diarioVenc(P.cap, P.k)) { const c = diarioIlhas(P.cap)[P.k].chefe; diarioFoto(c); const im = diarioFotos['assets/images/historia/diario-' + c + '.jpg']; if (im.decode && !im.pedida) { im.pedida = true; im.decode().catch(() => { }); } } });
 }
 function diarioFoto(chefe) {   // a arte do diário daquela ilha (historia/diario-<chefe>.jpg); sem ela, a arte de chegada
     for (const src of ['assets/images/historia/diario-' + chefe + '.jpg', 'assets/images/ilhas/chegada-' + chefe + '.jpg']) {
         if (!diarioFotos[src]) { const im = new Image(); im.src = src; diarioFotos[src] = im; }
         if (ilhasOk(diarioFotos[src])) return diarioFotos[src];
+        if (!histFalhou(diarioFotos[src])) return null;   // ainda chegando: não pede a de reserva junto
     }
     return null;
 }
@@ -285,6 +290,7 @@ function diarioVirar(dir) {
     if (diarioVira) return;
     const para = diarioPag + dir;
     if (para < 0 || para >= diarioPaginas().length) return;
+    diarioAdianta(para);
     diarioVira = { de: diarioPag, para: para, t: 0 };
     sfx('folha');
 }
@@ -438,7 +444,7 @@ const NAV_ALT = 155;   // altura da arte no mapa (px do mapa)
 function navVistos() { try { const v = JSON.parse(localStorage.getItem('pirateNavegador') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function navIlha() {   // em que ilha ele aparece agora (-1 = em nenhuma)
     if (typeof ILHAS === 'undefined' || histPerg || mapaDeuses) return -1;
-    if (ilhasNova >= 0 && ilhasNovaT < 3.2) return -1;   // deixa o barquinho chegar primeiro
+    if (ilhasNova >= 0 && ilhasNovaT < 4.9) return -1;   // deixa o barquinho chegar primeiro
     const i = ilhaDaVez();
     if (ilhaVencida(i) || navVistos().includes(ILHAS[i].chefe)) return -1;
     return i;

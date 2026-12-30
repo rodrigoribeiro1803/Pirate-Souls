@@ -72,6 +72,8 @@ function trocaTela(novo, tipo, aoTrocar, opc) {
 function transTick(dt) {
     transPreaquece();
     if (!trans) return;
+    // abrindo um livro da história: a tela anterior (ou o escuro da íris) espera a primeira ilustração chegar, no máximo LIVRO_ESPERA
+    if (trans.trocou && histAbrindo() && (trans.esp = (trans.esp || 0) + dt) < LIVRO_ESPERA) { if (trans.tipo === 'fade') trans.t = 0; else trans.t = TRANS_TEMPO[trans.tipo].fecha + TRANS_TEMPO[trans.tipo].segura; return; }
     // um quadro atrasado (o celular engasgou) não pode virar um "pulo" na animação: anda no máximo 1/40 s por quadro
     if (trans.pula > 0) trans.pula--;          // logo depois da troca: não conta o quadro pesado
     else trans.t += Math.min(dt, 1 / 40);

@@ -180,7 +180,7 @@ function cicSprite(pose, x, pe, esc, giro) {
   ctx.restore();
 }
 function cicDesenhaBigorna(b, alpha) {
-  if (!minoOk(CIC.bigorna)) return;
+  if (!minoOk(CIC.bigorna) || quedaTirando) return;
   const A = cicBigorna();
   ctx.save(); ctx.globalAlpha = alpha;
   terraSombra(A.x + A.w * 0.03, A.topo + A.h * 0.93, A.w * 0.52, 0.7);

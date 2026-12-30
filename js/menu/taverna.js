@@ -641,11 +641,11 @@ function tavCenaTaverna() {
     { const p = tavTx(TAV.polvo.x, TAV.polvo.y);
       const im = tavImgs[tavAceno > 0 ? 'taverneiro-acenando.png' : 'taverneiro-parado.png'];
       if (tavOk(im)) {
-          const w = TAV.polvo.w * p.k, h = w * im.naturalHeight / im.naturalWidth;
+          const k = TAV.polvo.w * p.k / 520, w = 520 * k, h = im.naturalHeight * k;   // (a arte parada tem 24 px a mais à direita, para o tentáculo da garrafa caber)
           for (const n of ['taverneiro-parado', 'taverneiro-acenando']) if (tavOk(tavImgs[n + '.png'])) vivoLiga(tavImgs[n + '.png'], '../taverna/' + n);
           const resp = vivoOk(im) ? 1 : 1 + Math.sin(clock * 2.2) * 0.012;
           ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, resp);
-          vivoPinta(im, -w / 2, -h, w, h); ctx.restore();
+          vivoPinta(im, -w / 2, -h, im.naturalWidth * k, h); ctx.restore();
           tavPoeira();   // na frente das prateleiras e do polvo, atrás do balão
           if (tavFalaT > 0 && tavFalaSala === 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3), A.runs.x - 6);
       } }
