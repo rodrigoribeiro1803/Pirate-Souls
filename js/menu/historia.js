@@ -310,13 +310,13 @@ function livroAdivinhaMenu() {
 }
 function livroAdivinhaMapa() {
     if (histMeioPendente) livroAdianta(HIST_LIVROS_MEIO[histMeioPendente], true);
-    if (histFinalPendente) livroAdianta(capAtual === 1 ? HIST_FINAL2 : HIST_FINAL, true);
-    if (capAtual === 0 && capAberto(1) && !histAbertura2Vista) livroAdianta(HIST_ABERTURA2);
+    if (histFinalPendente) livroAdianta(ilhaCap(ilhaAtual) === 1 ? HIST_FINAL2 : HIST_FINAL, true);
+    if (prologoFalta()) livroAdianta(HIST_ABERTURA2);
     livroAdianta(histLivroCompleto().slice(0, 3));   // o livrinho do canto
 }
 function livroAdivinhaLuta(i) {   // o que abre se ele vencer esta ilha
     const c = ILHAS[i].chefe; if (ilhaVencida(i)) return;
-    livroAdianta((HIST_LIVROS_MEIO[c] || []).concat(i === ILHAS.length - 1 ? (capAtual === 1 ? HIST_FINAL2 : HIST_FINAL) : [], [histPagDiario(i)]));
+    livroAdianta((HIST_LIVROS_MEIO[c] || []).concat(ilhaFechaCap(i) ? (ilhaCap(i) === 1 ? HIST_FINAL2 : HIST_FINAL.concat(HIST_ABERTURA2)) : [], [histPagDiario(i)]));
 }
 { const espera = setInterval(() => { if (typeof CARGA === 'undefined' || CARGA.fim < 0) return; clearInterval(espera); livroAdivinhaMenu(); }, 400); }   // o menu apareceu: começa
 
@@ -536,18 +536,18 @@ function histPeca(x, y, s, k) {   // k = índice da ilha (para a gravura); sem k
     else { ctx.beginPath(); ctx.moveTo(x - R * 0.12, cy - R * 0.68); ctx.lineTo(x + R * 0.12, cy - R * 0.68); ctx.stroke(); }
     ctx.restore();
 }
-function histTemPeca(k) { return capAtual === 1 || ilhaVencidaCap1(k); }   // o disco do Cap. 1 (no Cap. 2 ele já está inteiro)
+function histTemPeca(k) { return ilhaVencidaCap1(k); }   // o disco do Cap. 1 (no Cap. 2 ele já está inteiro)
 
 // ---------- entrar no Modo História (chamado pelo botão "Zarpar!" do livro de modos) ----------
 function histEntra(foco) {
-    if (capAtual === 1 && !histAbertura2Vista) { trocaTela('historia', 'iris', () => histLivroAbre(HIST_ABERTURA2, histFimAbertura2), { foco: foco }); return; }
+    if (histAberturaVista && !histFinalPendente && prologoFalta()) { trocaTela('historia', 'iris', () => histLivroAbre(HIST_ABERTURA2, histFimAbertura2), { foco: foco }); return; }   // já venceu o Kraken: o Cap. 2 começa sozinho
     if (histAberturaVista) { trocaTela('ilhas', 'iris', ilhasAbre, { foco: foco }); return; }
     trocaTela('historia', 'iris', () => histLivroAbre(HIST_ABERTURA, histFimAbertura), { foco: foco });
 }
-function histFimAbertura2() {   // prólogo do Cap. 2 lido: vai para o mapa do Oceano dos Deuses
+function histFimAbertura2() {   // prólogo do Cap. 2 lido: no mapa, o barquinho deixa o Kraken e abre a Medusa
     histAbertura2Vista = true;
     try { localStorage.setItem('pirateHistAbertura2', '1'); } catch (e) { }
-    trocaTela('ilhas', 'fade', () => { capTroca(1); ilhasAbre(); });
+    trocaTela('ilhas', 'fade', () => { ilhasMonta(); const m = capInis[1]; if (!ilhaVencida(m)) { ilhasNova = m; ilhasNovaT = 0; } else ilhaAtual = ilhaDaVez(); ilhasAbre(); });
 }
 function histFimAbertura() {
     histAberturaVista = true;
@@ -560,8 +560,9 @@ function histPagDiario(k) {   // a página do diário de bordo de uma ilha venci
     return { cab: HIST_ILHAS[c] ? HIST_ILHAS[c].lugar : HIST_CAB_DIARIO, img: 'diario-' + c + '.jpg', prov: 'ilhas/chegada-' + c + '.jpg', texto: HIST_ILHAS[c] ? HIST_ILHAS[c].depois : '' };
 }
 function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da história (com o diário de cada ilha vencida)
-    let pags = (capAtual === 1 ? HIST_ABERTURA2 : HIST_ABERTURA).slice();   // o livrinho relê o capítulo aberto no mapa
-    for (let k = 0; k < ILHAS.length; k++) {
+    const c = capVista();   // o livrinho relê o capítulo que está na tela do mapa
+    let pags = (c === 1 ? HIST_ABERTURA2 : HIST_ABERTURA).slice();
+    for (let k = capInis[c]; k <= capUltima(c); k++) {
         if (!ilhaVencida(k)) continue;
         pags.push(histPagDiario(k));
         if (HIST_LIVROS_MEIO[ILHAS[k].chefe]) pags = pags.concat(HIST_LIVROS_MEIO[ILHAS[k].chefe]);
@@ -570,6 +571,7 @@ function histLivroCompleto() {   // tudo o que já foi desbloqueado, na ordem da
     }
     return pags;
 }
+function histAbre2() { trocaTela('historia', 'fade', () => histLivroAbre(HIST_ABERTURA2, histFimAbertura2)); }
 function histRelerAbertura() { trocaTela('historia', 'fade', () => histLivroAbre(histLivroCompleto(), () => trocaTela('ilhas', 'fade'), true)); }
 function histLivroAbre(pags, fim, relendo) { histLivro = { pags: pags, pag: 0, vira: null, fim: fim, relendo: !!relendo }; histUltimo = 0; histJanela(0); livroAdianta(relendo ? [] : pags); }
 
@@ -593,7 +595,9 @@ function histNoMapa() {
         return;
     }
     if (histFinalPendente && fecho) return;   // o mapa ganha cor primeiro (reage.js)
-    if (histFinalPendente) { histFinalPendente = false; const F = capAtual === 1 ? HIST_FINAL2 : HIST_FINAL; trocaTela('historia', 'fade', () => histLivroAbre(F, () => trocaTela('ilhas', 'fade'))); return; }
+    if (histFinalPendente) { histFinalPendente = false; const F = ilhaCap(ilhaAtual) === 1 ? HIST_FINAL2 : HIST_FINAL;
+        trocaTela('historia', 'fade', () => histLivroAbre(F, () => prologoFalta() ? histAbre2() : trocaTela('ilhas', 'fade'))); return; }   // acabou o Cap. 1: o prólogo do Cap. 2 vem logo depois
+    if (prologoFalta()) { histAbre2(); return; }
     if (histAbrirIlha >= 0) { histAbreIlha(histAbrirIlha); histAbrirIlha = -1; }
 }
 
@@ -641,7 +645,7 @@ function histPergDesenha(dt) {
     if (ilhasOk(im)) { const s = ih / im.naturalHeight, w = Math.min(im.naturalWidth * s, P.w * 0.6), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cxp - w / 2 + P.w * 0.08, P.y + 18 + (ih - h) / 2, w, h); }
     const c = CONQ_CHEFES.find(x => x.id === ILHAS[i].chefe), ms = Math.min(P.w * 0.3, ih * 1.05);
     if (c && typeof conqDesenhaChefe === 'function') conqDesenhaChefe(P.x + P.w * 0.2, P.y + 18 + ih * 0.5, ms, c, true);
-    if (vencida) histPeca(P.x + P.w * 0.84, P.y + 18 + ih * 0.55, ih * 0.36, i);
+    if (vencida) histPeca(P.x + P.w * 0.84, P.y + 18 + ih * 0.55, ih * 0.36, ilhaNoCap(i));
     // número, lugar e chefe
     let y = P.y + 18 + ih + (P.deit ? 18 : 26);
     let ts = Math.min(P.w * 0.085, P.deit ? 26 : 30);
@@ -681,13 +685,13 @@ function histPergDesenha(dt) {
     // fragmento do disco que está nesta ilha (dourado e brilhando se já foi achado)
     const qs = Math.min(P.deit ? 16 : 19, P.w * 0.05);
     ctx.font = qs + 'px ' + FONTE_TXT;
-    const rot = capAtual === 1 ? 'Símbolo do Mapa' : 'Fragmento do disco', num = (i + 1) + '/' + ILHAS.length;
+    const cap2 = ilhaCap(i) === 1, iC = ilhaNoCap(i), rot = cap2 ? 'Símbolo do Mapa' : 'Fragmento do disco', num = (iC + 1) + '/' + CAPITULOS[ilhaCap(i)].ilhas.length;
     const w1 = ctx.measureText(typeof tr === 'function' ? tr(rot) : rot).width;
     ctx.font = qs + 'px ' + FONTE_NUM; const w2 = ctx.measureText(num).width;
     const ic = qr * 2.3, lx = P.deit ? P.x + P.w * 0.06 : cxp - (ic + w1 + qs * 0.4 + w2) / 2;
-    histDisco(lx + qr, quemY, qr, histTemPeca, vencida ? i : -1);
+    histDisco(lx + qr, quemY, qr, cap2 ? () => true : histTemPeca, vencida ? iC : -1);
     if (!vencida) {   // contorno pulsando na peça que falta
-        const a0 = -Math.PI / 2 + i * Math.PI * 2 / 10, a1 = a0 + Math.PI * 2 / 10;
+        const a0 = -Math.PI / 2 + iC * Math.PI * 2 / 10, a1 = a0 + Math.PI * 2 / 10;
         ctx.save(); ctx.strokeStyle = 'rgba(255,225,140,' + (0.55 + 0.45 * Math.sin(clock * 5)) + ')'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(lx + qr, quemY, qr * 0.95, a0, a1); ctx.arc(lx + qr, quemY, qr * 0.34, a1, a0, true); ctx.closePath(); ctx.stroke(); ctx.restore();
     }
@@ -1900,7 +1904,7 @@ function fimCardHistoria(cx, y0, cw, ch) {
     const comDisco = fimCardHistExtra() > 0, rr = 38;
     if (comDisco) {   // o disco de bronze recebendo a peça desta ilha (ela entra com um pulinho)
         const t = clock - overEm - ESTRELA_ESPERA - ilhaEstrelasGanhas * ESTRELA_PASSO - 0.2;
-        histDisco(cx, y0 + 60 + rr + 4, rr, capAtual === 1 ? () => true : k => k !== ilhaAtual ? ilhaVencida(k) : t > 0, t > 0 ? ilhaAtual : -1);   // Cap. 2: o disco já está inteiro e o símbolo da ilha acende
+        histDisco(cx, y0 + 60 + rr + 4, rr, ilhaCap(ilhaAtual) === 1 ? () => true : k => k !== ilhaAtual ? ilhaVencida(k) : t > 0, t > 0 ? ilhaNoCap(ilhaAtual) : -1);   // Cap. 2: o disco já está inteiro e o símbolo da ilha acende
         if (ILHAS[ilhaAtual] && ILHAS[ilhaAtual].chefe === 'caranguejo' && t > 0.4)   // a adaga da rosa (da Morgana, Cap. 2) aparece junto
             histAdaga(cx + rr + Math.min(46, cw * 0.17), y0 + 60 + rr + 4, rr * 1.7, Math.min(1, (t - 0.4) / 0.3));
     }

@@ -42,7 +42,7 @@ function drawSeaBackground(ctx, W, H, t) {
   // modo história: arte de chegada da ilha (historia.js) no lugar do fundo; sem ela, a ilha do mapa no horizonte
   const arte = typeof chegadaBase === 'function' ? chegadaBase() : null, base = arte || seaBase;
   // chegadas do Cap. 2: as ruínas saem do mar perto do horizonte, então ali a água fica parada (senão as colunas quebram)
-  const calmo = arte && typeof ILHAS_CAP2 !== 'undefined' && ILHAS === ILHAS_CAP2 ? SEA_CALMO_CAP2 : 0;
+  const calmo = arte && typeof ilhaCap === 'function' && ilhaCap(ilhaAtual) === 1 ? SEA_CALMO_CAP2 : 0;
   // só a parte de cima: da linha da água para baixo as faixas ondulando (passo 5) cobrem tudo, desenhar duas vezes só esquenta o celular
   const parado = (calmo || SEA_HORIZON) + 12, fk = base.naturalHeight / SEA_H;
   ctx.drawImage(base, 0, 0, base.naturalWidth, parado * fk, 0, 0, SEA_W, parado);

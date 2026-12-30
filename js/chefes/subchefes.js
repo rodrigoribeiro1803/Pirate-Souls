@@ -119,7 +119,7 @@ function subChao() { return shipMetrics().deckY - 75; }
 
 function subNovo(k, n) {   // k-ésimo Guardião de uma onda com n
     const D = subDados();
-    const hp = Math.round(SUB_HP_ONDA_MIN + (SUB_HP_ONDA_MAX - SUB_HP_ONDA_MIN) * ilhaAtual / Math.max(1, ILHAS.length - 1));
+    const hp = Math.round(SUB_HP_ONDA_MIN + (SUB_HP_ONDA_MAX - SUB_HP_ONDA_MIN) * ilhaNoCap(ilhaAtual) / Math.max(1, CAPITULOS[ilhaCap(ilhaAtual)].ilhas.length - 1));
     const base = n === 1 ? W / 2 : 50 + (W - 100) * (k + 0.5) / n;   // cada um na sua faixa da tela
     const s = { kind: 'subchefe', d: D, jeito: D.jeito, fase: 'entra', t: -k * 0.35, hp: hp, max: hp, k: k, n: n, base: base,
             esc: n === 1 ? 1 : n === 2 ? 0.82 : 0.7,

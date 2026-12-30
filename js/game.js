@@ -295,7 +295,7 @@ canvas.addEventListener('pointerdown', e => {
         if (Math.hypot(x - FB.menu.x, y - FB.menu.y) < FB.menu.r + 12) { voltaIlhas(); sfx('toque'); sfx('voltaMapa'); }   // volta para o mapa das ilhas (ilhas.js)
         else if (Math.hypot(x - FB.denovo.x, y - FB.denovo.y) < FB.denovo.r + 12) {
             const prox = ilhaResultado === 'vitoria' && ilhaTemProxima();   // venceu a ilha: o botão leva para a próxima
-            if (prox) { histAbrirIlha = ilhaAtual + 1; voltaIlhas(); sfx('toque'); }   // abre o pergaminho da próxima ilha no mapa (historia.js)
+            if (prox) { histAbrirIlha = ilhaAberta(ilhaAtual + 1) ? ilhaAtual + 1 : -1; voltaIlhas(); sfx('toque'); }   // abre o pergaminho da próxima ilha no mapa (historia.js)
             else { trocaTela('play', 'escotilha', () => ilhaComeca(modoJogo, ilhaAtual)); sfx('toque'); }
         }
         return;

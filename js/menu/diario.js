@@ -4,8 +4,6 @@
 //    uma página dupla por ilha (foto colada da chegada, estrelas, anotação do Jasper em tinta azul,
 //    o fragmento achado, o diário de bordo e o bilhete vermelho do Viajante) e, depois do Kraken,
 //    a página do Mapa dos Deuses. Ilha ainda não vencida = página em branco.
-//  - Mapa dos Deuses: depois do Kraken, um disco brilhando no mapa das ilhas (abaixo do livrinho);
-//    tocar abre o mapa que o disco revela, com "Capítulo 2, em breve".
 //  - Viajante: uma silhueta de chapéu num rochedo perto da ilha da vez; tocar e ele some na névoa
 //    (uma vez por ilha; dá o selo Sombra na Névoa).
 //  Usa: livroGeom/livroLinhas/FONTE_LIVRO (conquistas.js), histDisco/histGravura/HIST_ILHAS/histSombra (historia.js),
@@ -378,63 +376,6 @@ function mapaDeusesDesenha(x, y, w, h, brilho) {
     uiTxt('Oceano dos Deuses', c[0], c[1] + r * 1.9, fs, '#6a1a0e', '#F3E2B6', FONTE_TXT, 3);
 }
 
-// ---------- disco no mapa das ilhas (depois do Kraken) e a tela do Mapa dos Deuses ----------
-let mapaDeuses = null;   // { t } aberto
-function mapaDeusesVisto() { try { return localStorage.getItem('pirateMapaDeuses') === '1'; } catch (e) { return true; } }
-function mapaDeusesBotao() { return { x: W - 38, y: 104, r: 24 }; }
-function mapaDeusesTem() { return typeof ilhaVencidaCap1 === 'function' && ilhaVencidaCap1(ILHAS_CAP1.length - 1); }
-function mapaDeusesDesenhaBotao() {
-    if (!mapaDeusesTem()) return;
-    const b = mapaDeusesBotao(), novo = !mapaDeusesVisto();
-    const f = 0.85 + 0.15 * Math.sin(clock * 3);
-    const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.5, b.x, b.y, b.r * (novo ? 2.2 : 1.6) * f);
-    g.addColorStop(0, 'rgba(255,214,110,0.6)'); g.addColorStop(1, 'rgba(255,214,110,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 2.2, 0, Math.PI * 2); ctx.fill();
-    uiRedondo(b.x, b.y, b.r, false);
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(clock * 0.4); histDisco(0, 0, b.r * 0.72, () => true, -1); ctx.restore();
-    if (novo) {   // "Novo!" chamando
-        ctx.save(); ctx.globalAlpha = 0.6 + 0.4 * Math.sin(clock * 4);
-        uiTxt('Novo!', b.x, b.y + b.r + 14, 15, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
-        ctx.restore();
-    }
-}
-function mapaDeusesGeom() {
-    const w = Math.min(W * 0.92, 420), h = Math.min(H * 0.8, 640);
-    return { x: (W - w) / 2, y: (H - h) / 2 + 10, w: w, h: h };
-}
-function mapaDeusesDesenhaTela(dt) {
-    if (!mapaDeuses) return;
-    mapaDeuses.t += dt;
-    const a = Math.min(1, mapaDeuses.t / 0.4), e = 1 - Math.pow(1 - a, 3);
-    ctx.save();
-    ctx.fillStyle = 'rgba(8,6,14,' + (0.78 * e) + ')'; ctx.fillRect(0, 0, W, H);
-    const M = mapaDeusesGeom();
-    ctx.globalAlpha = e;
-    ctx.translate(W / 2, H / 2); ctx.scale(0.9 + 0.1 * e, 0.9 + 0.1 * e); ctx.translate(-W / 2, -H / 2);
-    // título
-    let tt = Math.min(W * 0.085, 34); ctx.font = tt + 'px ' + FONTE_TXT;
-    const tw = ctx.measureText(typeof tr === 'function' ? tr('O Mapa dos Deuses') : 'O Mapa dos Deuses').width;
-    if (tw > W * 0.9) tt *= W * 0.9 / tw;
-    uiTxt('O Mapa dos Deuses', W / 2, M.y + 4, tt, '#FFE9A8', '#2a1a10', FONTE_TXT, 7);
-    // disco girando, com a luz descendo sobre o mapa
-    const dr = Math.min(M.w * 0.16, 64), dx = W / 2, dy = M.y + 30 + dr;
-    const my = dy + dr * 0.6, mh = M.h - (my - M.y) - 70;
-    const luz = ctx.createLinearGradient(0, dy, 0, my + mh);
-    luz.addColorStop(0, 'rgba(255,224,140,0.55)'); luz.addColorStop(1, 'rgba(255,224,140,0)');
-    ctx.fillStyle = luz; ctx.beginPath(); ctx.moveTo(dx - dr * 0.6, dy); ctx.lineTo(dx + dr * 0.6, dy); ctx.lineTo(M.x + M.w, my + mh); ctx.lineTo(M.x, my + mh); ctx.closePath(); ctx.fill();
-    mapaDeusesDesenha(M.x + 10, my, M.w - 20, mh, 1);
-    ctx.save(); ctx.translate(dx, dy); ctx.rotate(mapaDeuses.t * 0.35); histDisco(0, 0, dr, () => true, 0); ctx.restore();
-    // capítulo 2 em breve
-    uiTxt('Capítulo 2', W / 2, my + mh + 26, Math.min(W * 0.07, 26), '#FFE9A8', '#2a1a10', FONTE_TXT, 6);
-    uiTxt('Em breve', W / 2, my + mh + 54, Math.min(W * 0.05, 19), '#F6EBC8', '#2a1a10', FONTE_TXT, 5);
-    ctx.restore();
-}
-function mapaDeusesAbre() {
-    mapaDeuses = { t: 0 };
-    try { localStorage.setItem('pirateMapaDeuses', '1'); } catch (e) { }
-    sfx('livroAbre');
-}
-
 // ======================================================
 //  O VIAJANTE NO MAPA: silhueta num rochedo perto da ilha da vez
 // ======================================================
@@ -443,10 +384,10 @@ const navImg = new Image(); navImg.src = 'assets/images/ilhas/navegador-mapa.png
 const NAV_ALT = 155;   // altura da arte no mapa (px do mapa)
 function navVistos() { try { const v = JSON.parse(localStorage.getItem('pirateNavegador') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function navIlha() {   // em que ilha ele aparece agora (-1 = em nenhuma)
-    if (typeof ILHAS === 'undefined' || histPerg || mapaDeuses) return -1;
+    if (typeof ILHAS === 'undefined' || histPerg) return -1;
     if (ilhasNova >= 0 && ilhasNovaT < 4.9) return -1;   // deixa o barquinho chegar primeiro
     const i = ilhaDaVez();
-    if (ilhaVencida(i) || navVistos().includes(ILHAS[i].chefe)) return -1;
+    if (!ilhaAberta(i) || ilhaVencida(i) || navVistos().includes(ILHAS[i].chefe)) return -1;
     return i;
 }
 function navPonto(i) {   // do lado de fora da ilha, oposto ao barquinho
@@ -545,13 +486,9 @@ let jornadaUltT = null;
 function jornadaMapaTopo() {                                    // por cima de tudo no mapa das ilhas
     const dt = jornadaUltT === null ? 0 : Math.min(0.05, Math.max(0, clock - jornadaUltT)); jornadaUltT = clock;
     if (navSome) navSome.t += dt;
-    if (!histPerg) mapaDeusesDesenhaBotao();
-    mapaDeusesDesenhaTela(dt);
     conqUpdate(dt); conqDesenhaAviso();                         // "Conquista desbloqueada!" também aparece no mapa
 }
 function jornadaMapaTap(x, y) {                                 // devolve true se tratou o toque
-    if (mapaDeuses) { if (mapaDeuses.t > 0.4) { mapaDeuses = null; sfx('toque'); } return true; }
-    if (mapaDeusesTem()) { const b = mapaDeusesBotao(); if (Math.hypot(x - b.x, y - b.y) < b.r + 12) { mapaDeusesAbre(); return true; } }
     return navTap(x, y);
 }
 

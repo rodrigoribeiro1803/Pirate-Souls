@@ -102,10 +102,10 @@ function barrilBate(e) {
 // ---------- 3. fim de capítulo ----------
 const FECHO_VAI = 0.7, FECHO_ROTA = 6.2, FECHO_FIM = 2.1;   // espera, viagem pela rota inteira e a festa na última ilha (s)
 const FECHO_COR = [['255,226,140', '255,178,70'], ['214,244,255', '255,222,130']];   // luz de cada capítulo: Kraken (aurora dourada) e Poseidon (luz do mar)
-const fechoIlha = () => modoJogo === 'historia' && ilhaAtual === ILHAS.length - 1;   // lutando na última ilha do capítulo
+const fechoIlha = () => modoJogo === 'historia' && ilhaFechaCap(ilhaAtual);   // lutando na última ilha do capítulo
 const fechoRaiosCv = {};
 function fechoRaios() {        // leque de raios, feito uma vez por capítulo
-  const c = Math.min(capAtual, 1); if (fechoRaiosCv[c]) return fechoRaiosCv[c];
+  const c = Math.min(ilhaCap(ilhaAtual), 1); if (fechoRaiosCv[c]) return fechoRaiosCv[c];
   const s = fechoRaiosCv[c] = document.createElement('canvas'), q = s.getContext('2d'), n = 14; s.width = s.height = 512; q.translate(256, 256);
   for (let i = 0; i < n; i++) {
     const a = i * Math.PI * 2 / n + 0.12 * Math.sin(i * 5), l = 0.085 + 0.05 * Math.sin(i * 3.1), g = q.createRadialGradient(0, 0, 10, 0, 0, 256);
@@ -127,28 +127,29 @@ function fechoLuta() {         // o sol rompe as nuvens enquanto o último chefe
 }
 function fechoVitoria(t) { if (fechoIlha()) fechoPintaRaios(W / 2, fimBaseY(), Math.max(W, 420) * 0.95, 0.75 * impEase(t / 0.8), clock * 0.16); }   // atrás do cartão
 
-let fecho = null;              // no mapa: { t, v (em que ilha o barquinho está, com fração), chegou: [t de cada ilha] }
-function fechoComeca() { fecho = { t: 0, v: 0, chegou: [], som: false }; ilhasScroll = ilhasScrollDe(0); }
-function fechoPula() { if (fecho && fecho.t < FECHO_VAI + FECHO_ROTA) { for (let i = 0; i < ILHAS.length - 1; i++) if (fecho.chegou[i] === undefined) fecho.chegou[i] = FECHO_VAI + FECHO_ROTA; fecho.t = FECHO_VAI + FECHO_ROTA; } }
+let fecho = null;              // no mapa: { b (1ª ilha do capítulo), n (passos até a última), t, v (em que ilha o barquinho está, com fração), chegou: [t de cada ilha] }
+function fechoComeca() { const c = ilhaCap(ilhaAtual), b = capInis[c]; fecho = { b: b, n: capUltima(c) - b, t: 0, v: 0, chegou: [], som: false }; ilhasScroll = ilhasScrollDe(b); }
+function fechoPula() { if (fecho && fecho.t < FECHO_VAI + FECHO_ROTA) { for (let i = 0; i < fecho.n; i++) if (fecho.chegou[i] === undefined) fecho.chegou[i] = FECHO_VAI + FECHO_ROTA; fecho.t = FECHO_VAI + FECHO_ROTA; } }
 function fechoPonto(v) {       // barquinho na rota (px do mapa): passa por fora de cada ilha
-  const i = Math.min(ILHAS.length - 2, Math.floor(v)), u = v - i, e = u, a = ilhasBarcoPonto(i), b = ilhasBarcoPonto(i + 1), mx = (a.x + b.x) / 2 + (a.x < b.x ? -90 : 90), my = (a.y + b.y) / 2;
-  return { x: (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * mx + e * e * b.x, y: (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * my + e * e * b.y, dir: 2 * (1 - e) * (mx - a.x) + 2 * e * (b.x - mx) >= 0 ? 1 : -1, ultimo: v >= ILHAS.length - 1 };
+  const i = Math.min(fecho.n - 1, Math.floor(v)), u = v - i, e = u, a = ilhasBarcoPonto(fecho.b + i), b = ilhasBarcoPonto(fecho.b + i + 1), mx = (a.x + b.x) / 2 + (a.x < b.x ? -90 : 90), my = (a.y + b.y) / 2;
+  return { x: (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * mx + e * e * b.x, y: (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * my + e * e * b.y, dir: 2 * (1 - e) * (mx - a.x) + 2 * e * (b.x - mx) >= 0 ? 1 : -1, ultimo: v >= fecho.n };
 }
 function fechoTick(dt) {
   if (!fecho || transOcupada()) return;
   if (!fecho.som && dt > 0) { fecho.som = true; sfx('maldicaoSome'); }
   fecho.t += dt;
-  const n = ILHAS.length - 1, u = Math.max(0, Math.min(1, (fecho.t - FECHO_VAI) / FECHO_ROTA)), s = u * u * (3 - 2 * u); fecho.v = n * (0.35 * u + 0.65 * s);
+  const n = fecho.n, u = Math.max(0, Math.min(1, (fecho.t - FECHO_VAI) / FECHO_ROTA)), s = u * u * (3 - 2 * u); fecho.v = n * (0.35 * u + 0.65 * s);
   for (let i = 0; i <= n; i++) if (fecho.chegou[i] === undefined && fecho.t >= FECHO_VAI && fecho.v >= i - 0.12 && (i < n || u >= 1)) { fecho.chegou[i] = fecho.t; if (i === n) { sfx('almaLibertada'); vibra(60); } }
-  const a = Math.floor(fecho.v), L = i => ilhasScrollDe(Math.min(n, i)); ilhasScroll = L(a) + (L(a + 1) - L(a)) * (fecho.v - a); ilhasVel = 0; ilhasToque = null;
+  const a = Math.floor(fecho.v), L = i => ilhasScrollDe(fecho.b + Math.min(n, i)); ilhasScroll = L(a) + (L(a + 1) - L(a)) * (fecho.v - a); ilhasVel = 0; ilhasToque = null;
   if (fecho.t > FECHO_VAI + FECHO_ROTA + FECHO_FIM) fecho = null;   // agora o livro do final abre (histNoMapa)
 }
-function fechoDesde(i) { return !fecho ? 99 : fecho.chegou[i] === undefined ? -1 : fecho.t - fecho.chegou[i]; }   // segundos desde que a cor chegou na ilha
+function fechoDesde(i) { if (!fecho || i < fecho.b || i > fecho.b + fecho.n) return 99; const q = fecho.chegou[i - fecho.b]; return q === undefined ? -1 : fecho.t - q; }   // segundos desde que a cor chegou na ilha
 function fechoEscala(i) { const u = fechoDesde(i) / 0.6; return !fecho || u < 0 || u > 1 ? 1 : 1 + 0.13 * Math.sin(u * Math.PI); }
 // até onde a cor já voltou (y na tela): sobe com o barquinho e, na última ilha, toma o mapa todo
 function fechoFrente() {
   const p = fechoPonto(fecho.v), e = impEase((fecho.t - FECHO_VAI - FECHO_ROTA) / 0.9), k = Math.min(1, fecho.t / FECHO_VAI);
-  return ilhasTx(0, p.y + 260 * (1 - k) - 40 - 1500 * e).y;
+  const y = p.y + 260 * (1 - k) - 40 - 1500 * e, c = ilhaCap(fecho.b) + 1;
+  return ilhasTx(0, c < capInis.length ? Math.max(y, capDivisa(c)) : y).y;   // não passa para o capítulo seguinte, que continua na névoa
 }
 function fechoApaga(m) {       // tira a maldição da camada do mapa (ilhasMaldicao, em 'destination-out')
   const y = fechoFrente(), f = 150 * ilhasK(), g = m.createLinearGradient(0, y - f, 0, y + f);
@@ -163,8 +164,8 @@ function fechoBrilho() {       // por cima do mar, debaixo das ilhas: a onda de 
     ctx.fillStyle = g; ctx.fillRect(0, y - f, W, f * 2);
     for (let i = 0; i < 22; i++) { const v = (clock * (0.35 + 0.3 * espadaAcaso(i + 5)) + espadaAcaso(i)) % 1; impEstrela(W * espadaAcaso(i + 60) + Math.sin(clock + i) * 10, y + (espadaAcaso(i + 20) - 0.5) * f + v * 90 * k, (7 + 9 * espadaAcaso(i + 9)) * Math.sin(v * Math.PI), i, 4, 'rgba(255,240,190,' + 0.9 * a + ')'); }
   }
-  for (let i = 0; i < ILHAS.length; i++) {
-    const u = fechoDesde(i), n = i === ILHAS.length - 1, d = n ? 1.8 : 1; if (u < 0 || u > d) continue;
+  for (let i = fecho.b; i <= fecho.b + fecho.n; i++) {
+    const u = fechoDesde(i), n = i === fecho.b + fecho.n, d = n ? 1.8 : 1; if (u < 0 || u > d) continue;
     const r = ilhaTela(i), v = u / d, e = 1 - Math.pow(1 - v, 3);
     if (n) fechoPintaRaios(r.x, r.y, r.w * (0.7 + 1.1 * e), 0.95 * Math.min(1, v * 6) * (1 - v * 0.5), clock * 0.3);
     ctx.strokeStyle = 'rgba(255,232,160,' + (1 - v) + ')'; ctx.lineWidth = (n ? 12 : 7) * k * (1 - v) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.w * (0.3 + (n ? 1.9 : 0.6) * e), 0, Math.PI * 2); ctx.stroke();
