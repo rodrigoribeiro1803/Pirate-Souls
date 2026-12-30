@@ -15,6 +15,7 @@
 const MEDUSA_HP = 40;                  // vida (cada barril estourado tira 1; cada acerto na estátua tira MEDUSA_DANO_PEDRA)
 const MEDUSA_DANO_PEDRA = 2;           // dano de cada acerto com ela petrificada
 const MEDUSA_PEDRA = [3.6, 3.1];       // segundos petrificada (fase 1, fase 2)
+const MEDUSA_VIRA_T = 0.95;            // segundos da pedra subindo dos pés até as serpentes (vídeo; ela já pode levar golpe nesse tempo)
 const MEDUSA_TRINCA = 3;               // acertos na estátua até as rachaduras grandes aparecerem
 const MEDUSA_SPAWN = [1.45, 1.15];     // segundos entre barris (fase 1, fase 2)
 const MEDUSA_MAX_TELA = 7;             // máximo de barris na tela
@@ -37,10 +38,12 @@ function medusaCarrega() {
   if (MED.parada) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of ['parada', 'petrificando', 'dano']) MED[k] = cria('chefes/medusa/medusa-' + k + '.png');
-  for (const k of ['pedra-1', 'pedra-2']) MED[k] = cria('chefes/medusa/medusa-' + k + '.png');
+  vivoLiga(MED.parada, 'medusa/medusa-parada');
+  // vídeo dela virando pedra: folha de 16 quadros (4x4) + a estátua rachada na mesma pose
+  MED.virando = cria('chefes/medusa/medusa-pedra-video.webp'); MED.rachada = cria('chefes/medusa/medusa-pedra-rachada.webp');
   MED.pedra = cria('chefes/medusa/barril-pedra.png');
   MED.madeira = cria('inimigos/barris/barril-medusa.png');
-  MED.fundo = cria('fundos/fundo-medusa-base.jpg');
+  MED.fundo = cria('fundos/fundo-medusa-base.jpg'); cenaLiga(MED.fundo, 'medusa', cria);
 }
 const medOk = im => !!im && im.complete && im.naturalWidth > 0;
 
@@ -197,6 +200,13 @@ function medusaPoeira(e, n) {
 }
 
 // ---------- desenho ----------
+const MED_V = { w: 440, h: 664, mx: 16, mt: 24, n: 16 };   // quadro da folha: a moldura das poses (408x640) com folga dos lados e em cima
+const medVideoOk = () => medOk(MED.virando) && medOk(MED.rachada);
+// a pedra subindo: u de 0 (carne) a 1 (estátua pronta). Desenha com os pés na origem
+function medusaVirando(g, u) {
+  const q = Math.max(0, Math.min(MED_V.n - 1, Math.floor(u * MED_V.n))), k = g.h / 640;
+  ctx.drawImage(MED.virando, q % 4 * MED_V.w, Math.floor(q / 4) * MED_V.h, MED_V.w, MED_V.h, -g.w / 2 - MED_V.mx * k, -g.h - MED_V.mt * k, MED_V.w * k, MED_V.h * k);
+}
 function medusaDesenha() {
   const b = boss;
   if (b.phase === 'entry' && b.t < 1.0) return;
@@ -212,20 +222,25 @@ function medusaDesenha() {
   if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * Math.min(1, b.hurt / 0.25);
   let im = medOk(MED[pose]) ? MED[pose] : MED.parada;
   if (estatua) {
-    const p = 'pedra-' + (b.acertos >= MEDUSA_TRINCA || b.poseT > MEDUSA_PEDRA[b.fase2 ? 1 : 0] - 0.7 ? 2 : 1);
-    im = medOk(MED[p]) ? MED[p] : medusaCinza();                      // (reserva: a pose de dano em cinza)
+    im = medusaCinza();                                               // (reserva: a pose de dano em cinza)
     if (b.poseT > MEDUSA_PEDRA[b.fase2 ? 1 : 0] - 0.7) x += Math.sin(clock * 60) * 1.6;   // vai se soltar
   }
+  // com o vídeo carregado: a pedra sobe, vira estátua e racha, sempre na mesma pose (vencida já em pedra, continua em pedra)
+  const video = medVideoOk() && (estatua || fim > 0), jaPedra = estatua || b.pose === 'pedra';
+  const racha = b.acertos >= MEDUSA_TRINCA || b.poseT > MEDUSA_PEDRA[b.fase2 ? 1 : 0] - 0.7;
   if (!im.getContext && !medOk(im)) return;
   ctx.save();
   ctx.globalAlpha = alpha;
   terraSombra(g.x + g.w * 0.02, g.pe - 4, g.w * 0.34, 0.7);
-  const resp = estatua ? 1 : 1 + Math.sin(b.t * 2.2) * 0.008;                      // respira (os pés ficam no chão)
+  const resp = estatua || vivoOk(im) ? 1 : 1 + Math.sin(b.t * 2.2) * 0.008;                      // respira (os pés ficam no chão)
   ctx.translate(x, g.pe); ctx.scale(1, resp);
-  ctx.drawImage(im, -g.w / 2, -g.h, g.w, g.h);
+  if (video) {
+    if (fim ? jaPedra || fim > MEDUSA_VIRA_T + 0.15 : racha) ctx.drawImage(MED.rachada, -g.w / 2, -g.h, g.w, g.h);
+    else medusaVirando(g, (fim || b.poseT) / MEDUSA_VIRA_T);
+  } else vivoPinta(im, -g.w / 2, -g.h, g.w, g.h);
   if (fim) {                                                        // vencida pelo próprio reflexo: vira pedra e se desfaz
     ctx.globalAlpha = alpha * Math.min(1, fim / 1.1);
-    ctx.drawImage(medOk(MED['pedra-2']) ? MED['pedra-2'] : medusaCinza(), -g.w / 2, -g.h, g.w, g.h);
+    if (!video) ctx.drawImage(medusaCinza(), -g.w / 2, -g.h, g.w, g.h);
     if (fim > 1.4 && Math.random() < 0.6) debris.push({ x: g.x + (Math.random() - 0.5) * g.w * 0.6, y: g.pe - Math.random() * g.h, vx: (Math.random() - 0.5) * 50, vy: -20, g: 200, rot: 0, vr: 0, dw: 4 + Math.random() * 6, dh: 0, col: 'rgba(190,186,176,0.85)', round: true, life: 0.8, t: 0 });
   }
   ctx.restore();

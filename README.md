@@ -12,7 +12,7 @@ Para jogar no PC: abra o `index.html` no navegador.
 - `index.html?ilhas` → destrava todas as ilhas, os modos Infinito e Difícil e os capítulos ainda em preparo (só para testar; não apaga o progresso salvo)
 - `index.html?moedas` → 99999 moedas
 
-**Antes do lançamento:** tirar `?ilhas`, `?moedas` e as 99999 moedas que todos ganham na fase de teste.
+**No jogo publicado** (site e app) esses atalhos não funcionam: só com o jogo aberto no próprio computador (`TESTE_AQUI`, no `js/menu/capitulos.js`).
 
 ## Onde fica cada coisa
 
@@ -55,6 +55,10 @@ Pirate-Souls/
 │   │   ├── enguia.js       → Enguia Elétrica (só leva dano acesa, faíscas em cadeia)
 │   │   ├── musico.js       → Músico Fantasma (notas no ritmo, repetir a melodia de símbolos)
 │   │   ├── bruxa.js        → Bruxa Vodu (boneco vodu, alfinetes)
+│   │   ├── terra.js        → lutas em terra (Capítulo 2): desembarque, golpe com a lâmina, lição do contra-ataque
+│   │   ├── medusa.js, minotauro.js, ciclope.js, hidra.js, cerbero.js, zeus.js, hades.js, ares.js, afrodite.js, poseidon.js → chefes do Capítulo 2
+│   │   ├── cenario-vivo.js → fogo, lava, água, nuvens e panos que se mexem nos cenários do Capítulo 2
+│   │   ├── vivos.js        → chefes, Guardiões e vendedores que respiram e piscam
 │   │   └── subchefes.js    → subchefes do modo história (1 por ilha, no meio dos barris; lista SUBCHEFES)
 │   └── fundos/
 │       └── fundo-*.js      → fundos animados (mar de dia + um para cada chefe)
@@ -65,8 +69,8 @@ Pirate-Souls/
     ├── fonts/          → fontes piratas (.woff2)
     ├── icones-app/     → ícone do app (aba do navegador / tela inicial do celular)
     └── images/
-        ├── barco/      → convés, canhão (canhao-1..5), baú (bau-1..4), bala, explosão, mar da frente, bandeira, gaivota
-        │   └── navios/<id>/ → os outros navios: barco-conves, mastro, bandeira-1..3 (e garrafa, opcional)
+        ├── barco/      → convés, canhão (canhao-1..5), baú (bau-video.webp), bala, explosão, mar da frente, bandeira, gaivota
+        │   └── navios/<id>/ → os outros navios: barco-conves, mastro, bandeira-1 (e garrafa, opcional)
         ├── capitao/    → quadros do capitão (capitao-<pose>-<n>), retrato.png (livro); capitao/roupas/<id>/ → as roupas do Jasper
         ├── inimigos/   → barril
         ├── simbolos/   → plaquinhas dos símbolos
@@ -90,7 +94,7 @@ Pirate-Souls/
 - **Modos de jogo** → "Jogar" abre a escolha de modo, um card por modo (`js/menu/ilhas.js`, lista `MODOS`). **História**: mapa das ilhas; elas destravam em ordem e vencer o chefe de uma ilha abre a próxima (salvo em `pirateIlhas`). **Infinito**: o jogo de sempre, só com os chefes já vencidos na história; recorde em `pirateBestPts`. **Difícil**: o infinito bem mais rápido (ajuste em `DIFICIL_*`), recorde em `pirateBestDificil`. Infinito e Difícil abrem depois da 1ª ilha.
 - **Som novo** → `assets/audio/sfx/<nome>.mp3` (só .mp3); ele toca no lugar do som de código com o mesmo nome. Som que não existe no código precisa de uma entrada vazia `nome: () => { },` no objeto `S` do `som.js`.
 - **Som ambiente** → `assets/audio/ambiente-<lugar>.mp3` (mapa, taverna, arsenal, mascotes, mar). Sala da taverna sem arquivo próprio usa o `ambiente-taverna`. Toca em loop por baixo da música; nas lutas contra chefes toca o `ambiente-mar`.
-- **Navio novo** → entrada no `NAVIOS` do `js/conves.js` (nome, preço, texto) + pasta `assets/images/barco/navios/<id>/` com `barco-conves.png` (1600×319), `mastro.png`, `bandeira-1..3.png` (248×200, mastro à esquerda) e, se quiser, `garrafa.png` para o livro (sem ela o livro mostra uma miniatura). Sem as imagens ele aparece como "Em breve". O baú, o canhão e o mascote são iguais em todos os navios.
+- **Navio novo** → entrada no `NAVIOS` do `js/conves.js` (nome, preço, texto) + pasta `assets/images/barco/navios/<id>/` com `barco-conves.png` (1600×319), `mastro.png`, `bandeira-1.png` (248×200, mastro à esquerda) e, se quiser, `garrafa.png` para o livro (sem ela o livro mostra uma miniatura). Sem as imagens ele aparece como "Em breve". O baú, o canhão e o mascote são iguais em todos os navios.
 - **Roupa nova do Jasper** → entrada no `CAPITAES` do `js/conves.js` (nome, preço, texto) + pasta `assets/images/capitao/roupas/<id>/` com os 11 quadros `capitao-parado-1`, `capitao-comemorando-1..3`, `capitao-dano-1..3`, `capitao-canhao-1..4` (418×277, mesmo enquadramento do clássico), `retrato.png` (livro). O boneco vodu da Bruxa é um só para todas (`chefes/bruxa/boneco.png`). Sem os quadros ele aparece como "Em breve". Equipado em `pirateCapitao`.
 - **Mascote novo** → entrada no `MASCOTES` do `js/conves.js` (nome, preço, texto) + `assets/images/barco/<id>-1.png` (normal) e `<id>-2.png` (susto), olhando para a direita e com o mesmo enquadramento nas duas. `pe` = onde ficam os pés na largura (0 a 1) e `esc` = tamanho (1 = gaivota). Sem as duas imagens ele aparece como "Em breve". Som opcional: `assets/audio/sfx/<id>.mp3`.
 - **Salas da taverna** → tudo no `TAV_SALAS` do `taverna.js`: `vendedor` (imagens, posição, falas, `som`), `alvos` (o que abre o livro, com placa) e `enfeites` (bichos que não estão à venda, como o camaleão). Posições em pixels do fundo (756×1344).

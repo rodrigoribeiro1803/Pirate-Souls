@@ -47,7 +47,8 @@ function hidCarrega() {
   if (HID.base) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of ['base', 'bote', 'dupla-alta', 'dupla-baixa', ...HID_NOMES.flatMap(n => ['cab-' + n, 'cai-' + n, 'toco-' + n, 'queima-' + n])]) HID[k] = cria('chefes/hidra/' + k + '.png');
-  HID.fundo = cria('fundos/fundo-hidra-base.jpg');
+  vivoLiga(HID.base, 'hidra/base');
+  HID.fundo = cria('fundos/fundo-hidra-base.jpg'); cenaLiga(HID.fundo, 'hidra', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ela) ----------
@@ -228,7 +229,7 @@ function hidChama(b, n, q) {
 function hidFumaca(b, n) { const p = hidPonto(b, HID_P[n].corte); debris.push({ x: p.x + (Math.random() - 0.5) * 16, y: p.y - 6, vx: 6, vy: -26 - Math.random() * 16, g: -8, rot: 0, vr: 0, dw: 5 + Math.random() * 5, dh: 0, col: 'rgba(120,122,126,0.45)', round: true, life: 1.2, t: 0 }); }
 
 // ---------- desenho ----------
-function hidPeca(k, p, alpha) { const im = HID[k]; if (!minoOk(im) || alpha <= 0) return; ctx.save(); ctx.globalAlpha *= alpha === undefined ? 1 : alpha; ctx.drawImage(im, p[0], p[1]); ctx.restore(); }
+function hidPeca(k, p, alpha) { const im = HID[k]; if (!minoOk(im) || alpha <= 0) return; ctx.save(); ctx.globalAlpha *= alpha === undefined ? 1 : alpha; vivoPinta(im, p[0], p[1], im.naturalWidth, im.naturalHeight); ctx.restore(); }
 // as cabeças balançam; a que arma o bote recua
 const hidBalanca = (b, n, arma) => arma ? 0.13 * Math.min(1, b.passoT / (b.dur * HID_ARMA)) + Math.sin(b.passoT * 34) * 0.008 : Math.sin(b.t * 1.7 + b.pesc[n].fase) * 0.02;
 const hidCresce = e => e.nasce < 1 ? Math.max(0.05, easeBack(e.nasce)) : 1;

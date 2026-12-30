@@ -151,6 +151,7 @@ function terraFundo(im, fogo, t, entry, cor) {   // cor 'azul' = fogo frio (Port
   if (entry < 1) ctx.globalAlpha *= Math.min(1, entry * 2.2);
   ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2);
   ctx.drawImage(im, F.x, F.y, F.w, F.h);
+  cenaPinta(im, F, t);                                             // cenario-vivo.js
   ctx.globalCompositeOperation = 'lighter';                         // luz das tochas tremendo
   for (let i = 0; i < fogo.length; i++) {
     const x = F.x + fogo[i].x * F.w, y = F.y + fogo[i].y * F.h, r = F.w * (0.24 + 0.02 * Math.sin(t * 9 + i * 2) + 0.015 * Math.sin(t * 23 + i));

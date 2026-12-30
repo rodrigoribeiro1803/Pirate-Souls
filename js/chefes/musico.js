@@ -249,7 +249,7 @@ function drawMusico() {
   const im = mOk(MUS[pose]) ? MUS[pose] : mOk(MUS.tocando) ? MUS.tocando : null;
   const u = g.w / 380;   // as poses têm 380x550; a do maestro regendo tem 400x610 (arco erguido), com o corpo no mesmo lugar
   if (im && im === MUS.regendo) ctx.drawImage(im, -g.w / 2 - 10 * u, -g.h / 2 - 56 * u, 400 * u, 610 * u);
-  else if (im) ctx.drawImage(im, -g.w / 2, -g.h / 2, g.w, g.h);
+  else if (im) vivoPinta(im, -g.w / 2, -g.h / 2, g.w, g.h);
   else musicoProvisorio(g, pose);
   ctx.restore();
 }

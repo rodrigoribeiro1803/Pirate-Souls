@@ -134,8 +134,6 @@ const Som = (() => {
             tom(c, o, t, { type: 'triangle', f: [900, 520], dur: 0.07, vol: 0.32 });
             ruido(c, o, t, { f: [1800], dur: 0.04, vol: 0.12, q: 2 });
         },
-        pausa: (c, o, t) => { tom(c, o, t, { type: 'triangle', f: [700, 330], dur: 0.16, vol: 0.3 }); S.toque(c, o, t); },
-        volta: (c, o, t) => { tom(c, o, t, { type: 'triangle', f: [330, 740], dur: 0.16, vol: 0.3 }); },
         apito: (c, o, t) => tom(c, o, t, { type: 'sine', f: [420, 1900], dur: 0.36, vol: 0.2, vib: [11, 40], lp: 3000 }),
         apitoBaixo: (c, o, t) => tom(c, o, t, { type: 'sine', f: [1700, 380], dur: 0.45, vol: 0.2, vib: [11, 40], lp: 3000 }),
         boing: (c, o, t) => {
@@ -511,6 +509,15 @@ const Som = (() => {
         afroditeGolpe: (c, o, t) => { ruido(c, o, t, { tipo: 'lowpass', f: [1800, 260], dur: 0.4, vol: 0.34 }); tom(c, o, t, { type: 'sine', f: [170, 60], dur: 0.3, vol: 0.34 }); },
         afroditeDor: (c, o, t) => { [2100, 2900].forEach(f => tom(c, o, t, { type: 'triangle', f: [f, f * 0.9], dur: 0.25, vol: 0.1 })); ruido(c, o, t, { tipo: 'highpass', f: [5200, 3000], dur: 0.2, vol: 0.18 }); },   // o espelho racha
         conchaCospe: (c, o, t) => { tom(c, o, t, { type: 'sine', f: [180, 420], dur: 0.14, vol: 0.34 }); ruido(c, o, t, { tipo: 'bandpass', f: [900, 1800], dur: 0.12, vol: 0.18 }); },
+        // Poseidon (reserva: os do ElevenLabs vão em assets/audio/sfx)
+        poseidonEntra: (c, o, t) => { [98, 147, 196].forEach((f, i) => tom(c, o, t + i * 0.16, { type: 'sawtooth', f: [f, f], dur: 1.3, vol: 0.13, lp: 700 })); ruido(c, o, t, { tipo: 'lowpass', f: [300, 1100, 200], dur: 1.6, vol: 0.3 }); },   // corneta de concha e mar
+        poseidonOnda: (c, o, t) => ruido(c, o, t, { tipo: 'lowpass', f: [160, 1300], dur: 1.3, vol: 0.4 }),   // a onda cresce
+        poseidonGolpe: (c, o, t) => { ruido(c, o, t, { tipo: 'bandpass', f: [500, 1900, 400], dur: 0.5, vol: 0.32 }); tom(c, o, t, { type: 'sine', f: [120, 45], dur: 0.4, vol: 0.35 }); },
+        ondaCorta: (c, o, t) => ruido(c, o, t, { tipo: 'bandpass', f: [3200, 900], dur: 0.22, vol: 0.26 }),
+        marAbre: (c, o, t) => { ruido(c, o, t, { tipo: 'bandpass', f: [900, 2600, 500], dur: 1.0, vol: 0.36 }); tom(c, o, t, { type: 'sine', f: [70, 140], dur: 0.7, vol: 0.3 }); },
+        ondaQuebra: (c, o, t) => { ruido(c, o, t, { tipo: 'lowpass', f: [2000, 180], dur: 0.9, vol: 0.45 }); tom(c, o, t, { type: 'sine', f: [95, 38], dur: 0.6, vol: 0.4 }); },
+        poseidonDor: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [150, 105, 72], dur: 0.55, vol: 0.2, lp: 650, vib: [8, 7] }),
+        cavaloRelincha: (c, o, t) => tom(c, o, t, { type: 'sawtooth', f: [620, 980, 520], dur: 0.55, vol: 0.1, lp: 2200, vib: [16, 70] }),
         contraAtaque: (c, o, t) => {             // metal rebatendo
             [1480, 2210, 3120].forEach((f, i) => tom(c, o, t, { type: 'triangle', f: [f, f * 0.98], dur: 0.4 - i * 0.09, vol: 0.12 }));
             ruido(c, o, t, { tipo: 'highpass', f: [4000], dur: 0.06, vol: 0.2 });

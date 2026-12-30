@@ -38,8 +38,10 @@ function zeuCarrega() {
   if (ZEU.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in ZEU_POSES) ZEU[k] = cria('chefes/zeus/zeus-' + k + '.png');
+  vivoLiga(ZEU.parado, 'zeus/zeus-parado');
   ZEU.raio = cria('chefes/zeus/raio.png');
-  ZEU.fundo = cria('fundos/fundo-zeus-base.jpg');
+  ZEU.raioV = cria('chefes/zeus/raio-video.webp');   // o raio vivo: folha de 16 quadros (2 colunas x 8 linhas), em ciclo
+  ZEU.fundo = cria('fundos/fundo-zeus-base.jpg'); cenaLiga(ZEU.fundo, 'zeus', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ele) ----------
@@ -181,20 +183,26 @@ function zeuLuz(x, y, r, a, fria) {
   g.addColorStop(0, 'rgba(' + c + ',' + a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
 }
-function zeuDesenhaRaio(x, y, giro, tam, alpha) {   // raio.png aponta para a esquerda
+const ZEU_RAIO_V = { w: 640, h: 130, raio: 504, n: 16, qps: 18 };   // quadro da folha, comprimento do raio dentro dele e quadros por segundo
+function zeuDesenhaRaio(x, y, giro, tam, alpha, parado) {   // o raio aponta para a esquerda. parado = sem eletricidade (carga vazia)
+  if (!parado && minoOk(ZEU.raioV)) {
+    const V = ZEU_RAIO_V, k = tam / V.raio, q = Math.floor(clock * V.qps + Math.abs(tam) * 0.1) % V.n;
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.rotate(giro + Math.PI);
+    ctx.drawImage(ZEU.raioV, q % 2 * V.w, (q >> 1) * V.h, V.w, V.h, -V.w * k / 2, -V.h * k / 2, V.w * k, V.h * k); ctx.restore(); return;
+  }
   const im = ZEU.raio; if (!minoOk(im)) return;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.rotate(giro + Math.PI); ctx.drawImage(im, -tam / 2, -tam * im.naturalHeight / im.naturalWidth / 2, tam, tam * im.naturalHeight / im.naturalWidth); ctx.restore();
 }
 function zeuSprite(pose, x, pe, sy) {
   const im = minoOk(ZEU[pose]) ? ZEU[pose] : ZEU.parado; if (!minoOk(im)) return;
   const P = ZEU_POSES[pose], h = P.h * zeuAltura() / 640, w = h * im.naturalWidth / im.naturalHeight;
-  ctx.save(); ctx.translate(x, pe); ctx.scale(1, sy); ctx.drawImage(im, -w * P.px, -h, w, h); ctx.restore();
+  ctx.save(); ctx.translate(x, pe); ctx.scale(1, sy); vivoPinta(im, -w * P.px, -h, w, h); ctx.restore();
 }
 function zeuDesenha() {
   const b = boss, T0 = 1.1;
   if (b.phase === 'entry' && b.t < T0) return;
   const pose = zeuPose(b), h = zeuAltura(), fim = b.phase === 'dying' || b.phase === 'out' ? (b.phase === 'out' ? 2.6 + b.outT : b.dyingT) : 0;
-  let alpha = 1, x = b.x, sy = 1 + Math.sin(b.t * 2.1) * 0.008;
+  let alpha = 1, x = b.x, sy = vivoOk(ZEU[pose]) ? 1 : 1 + Math.sin(b.t * 2.1) * 0.008;
   if (b.phase === 'entry') {                                                   // chega junto com um raio
     const u = b.t - T0; alpha = bossEase(u / 0.35);
     if (u < 0.5) { zeuLuz(x, b.pe - h * 0.5, h * 0.9, 0.55 * (1 - u / 0.5)); if (u < 0.3) zeuDesenhaRaio(x, b.pe - h * 0.9 - (1 - u / 0.3) * 120, Math.PI / 2, h * 1.5, 1 - u / 0.3); }
@@ -231,7 +239,7 @@ function zeuFX() {
   for (let i = 0; i < ZEU_CARGAS; i++) {
     const tem = i < b.cargas, x = CAP_X() + (i - 1) * passo;
     if (tem) zeuLuz(x, y, 30, 0.4);
-    zeuDesenhaRaio(x, y, Math.PI * 0.72, 60 * (i === b.cargas - 1 ? pl : 1), tem ? 1 : 0.3);
+    zeuDesenhaRaio(x, y, Math.PI * 0.72, 60 * (i === b.cargas - 1 ? pl : 1), tem ? 1 : 0.3, !tem);
   }
   if (b.passo === 'raio' && b.solta) {                                         // o raio a caminho cresce e brilha
     const v = zeuVoo(b); zeuLuz(v.x, v.y, base * (0.6 + 0.3 * v.u), 0.5); zeuDesenhaRaio(v.x, v.y, v.giro, base * (1.4 + 0.5 * v.u), 1);

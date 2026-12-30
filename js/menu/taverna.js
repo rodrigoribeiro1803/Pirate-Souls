@@ -516,9 +516,11 @@ function tavCenaSala(s) {
     const r = tavVendedorRect(s);
     if (r) {
         tavSombra(r.pe.x + Math.sign(r.pe.x - tavTx(TAV.lampiao.x, 0).x) * 4 * r.k, r.pe.y - 2 * r.k, r.w * 0.42, 10 * r.k, 0.55);   // sombra no chão
-        const resp = 1 + Math.sin(clock * 2.2) * 0.01;          // respirando
+        const V = TAV_SALAS[s].vendedor; if (r.im === tavImgs[V.parado]) vivoLiga(r.im, '../taverna/' + V.parado.slice(0, -4));   // a folha viva só baixa quando a loja aparece
+        const vivo = vivoOk(r.im), resp = vivo ? 1 : 1 + Math.sin(clock * 2.2) * 0.01;          // respirando
         ctx.save(); ctx.translate(r.pe.x, r.pe.y); ctx.scale(1, resp);
-        desenhaFiltrada(r.im, TAV_SALAS[s].vendedor.filtro || 'sepia(0.15) brightness(0.92)', -r.w / 2, -r.h, r.w, r.h);   // luz quente da sala (cada vendedor pode ter o seu)
+        if (vivo) vivoPinta(r.im, -r.w / 2, -r.h, r.w, r.h);   // (a luz da sala já vem na folha)
+        else desenhaFiltrada(r.im, TAV_SALAS[s].vendedor.filtro || 'sepia(0.15) brightness(0.92)', -r.w / 2, -r.h, r.w, r.h);   // luz quente da sala (cada vendedor pode ter o seu)
         ctx.restore();
     }
     tavPoeira();
@@ -637,9 +639,10 @@ function tavCenaTaverna() {
       const im = tavImgs[tavAceno > 0 ? 'taverneiro-acenando.png' : 'taverneiro-parado.png'];
       if (tavOk(im)) {
           const w = TAV.polvo.w * p.k, h = w * im.naturalHeight / im.naturalWidth;
-          const resp = 1 + Math.sin(clock * 2.2) * 0.012;
+          if (im === tavImgs['taverneiro-parado.png']) vivoLiga(im, '../taverna/taverneiro-parado');
+          const resp = vivoOk(im) ? 1 : 1 + Math.sin(clock * 2.2) * 0.012;
           ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, resp);
-          ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+          vivoPinta(im, -w / 2, -h, w, h); ctx.restore();
           tavPoeira();   // na frente das prateleiras e do polvo, atrás do balão
           if (tavFalaT > 0 && tavFalaSala === 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3), A.runs.x - 6);
       } }

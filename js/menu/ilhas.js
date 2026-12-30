@@ -50,7 +50,7 @@ const ILHAS_CAP2 = [
     { chefe: 'hades',     nome: 'Hades',     barris: 65, dific: 680 },
     { chefe: 'ares',      nome: 'Ares', barris: 70, dific: 710 },
     { chefe: 'afrodite',  nome: 'Afrodite',  barris: 70, dific: 740 },
-    { chefe: 'poseidon',  nome: 'Poseidon',  prov: 'kraken',    barris: 80, dific: 780 }
+    { chefe: 'poseidon',  nome: 'Poseidon',  barris: 80, dific: 780 }
 ];
 // os 7 capítulos e os 70 chefes ficam em capitulos.js; aqui só entram as ilhas dos que já têm mapa
 CAPITULOS[0].ilhas = ILHAS_CAP1;
@@ -100,7 +100,7 @@ let ilhaResultado = null;      // fim da partida na ilha: 'vitoria' | 'fugiu' | 
 let ilhasScroll = 0, ilhasVel = 0, ilhasUltimoT = null;
 let ilhasToque = null;         // dedo na tela: { y0, x0, s0, ultY, ultT, moveu }
 let ilhasNova = -1, ilhasNovaT = 0;   // ilha que acabou de destravar (animação)
-const ILHAS_TESTE = /[?&](ilhas|boss)/.test(location.search);
+const ILHAS_TESTE = TESTE_AQUI && /[?&](ilhas|boss)/.test(location.search);
 
 // ---------- Imagens ----------
 const ilhasImgs = {};
@@ -409,9 +409,13 @@ function ilhasDesenha() {
 }
 
 function ilhasFundo() {
+    const arte = ilhasOk(ilhasImgs.fundo);
+    fundoPronto(ctx, W, H, 'ilhas' + capAtual + arte + ilhasScroll, g => { ilhasPapel(g, arte); mapaCantos(g); });
+    mapaLampiao();
+}
+function ilhasPapel(ctx, arte) {
     ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, W, H);
     const k = ilhasK(), x0 = (W - ILHAS_MW * k) / 2;
-    const arte = ilhasOk(ilhasImgs.fundo);
     const im = arte ? ilhasImgs.fundo : mapaImgs.fundo;
     if (ilhasOk(im)) {
         const sy = arte ? 0 : ILHAS_FAIXA.y, sh = arte ? im.naturalHeight * ILHAS_MW / im.naturalWidth : ILHAS_FAIXA.h;
@@ -432,14 +436,6 @@ function ilhasFundo() {
     if (capAtual === 1) {   // Oceano dos Deuses: o papel puxa para o azul do mar grego (provisório até a arte do mapa novo)
         ctx.fillStyle = 'rgba(40,130,150,0.16)'; ctx.fillRect(x0, 0, ILHAS_MW * k, H);
     }
-    // luz e cantos escuros (igual ao mapa do tesouro)
-    const lx = W * (0.5 + Math.sin(clock * 0.23) * 0.25), ly = H * (0.55 + Math.cos(clock * 0.17) * 0.2);
-    const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.6);
-    g.addColorStop(0, 'rgba(255,200,110,0.10)'); g.addColorStop(1, 'rgba(255,200,110,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.72);
-    v.addColorStop(0, 'rgba(20,10,4,0)'); v.addColorStop(1, 'rgba(20,10,4,0.45)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 
 // trilha tracejada de tinta ligando as ilhas (fraca nas trancadas)
@@ -479,7 +475,7 @@ function ilhasEmBreve() {
     ctx.beginPath(); ctx.moveTo(k0.x, k0.y); ctx.quadraticCurveTo(k0.x + 80 * c.k, (k0.y + c.y) / 2, c.x, c.y + 40 * c.k); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    if (capAtual === 0 && capAberto(1)) ilhasFita('Capítulo 2: O Oceano dos Deuses', c, 26, 'cap2');   // tocar leva ao Cap. 2
+    if (capAtual === 0 && capAberto(1)) ilhasFita('Capítulo 2: O Oceano dos Deuses', { x: c.x, y: c.y + 42 * c.k, k: c.k }, 26, 'cap2');   // tocar leva ao Cap. 2 (abaixo do botão do Mapa dos Deuses)
     else ilhasFita('Novos capítulos em breve...', c, 26);
 }
 // faixa "Capítulo 1" no começo do mapa, abaixo da 1ª ilha

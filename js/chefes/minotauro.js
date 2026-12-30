@@ -41,7 +41,8 @@ function minoCarrega() {
   if (MINO.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in MINO_POSES) MINO[k] = cria('chefes/minotauro/minotauro-' + k + '.png');
-  MINO.fundo = cria('fundos/fundo-minotauro-base.jpg');
+  vivoLiga(MINO.parado, 'minotauro/minotauro-parado');
+  MINO.fundo = cria('fundos/fundo-minotauro-base.jpg'); cenaLiga(MINO.fundo, 'minotauro', cria);
 }
 const minoOk = im => !!im && im.complete && im.naturalWidth > 0;
 
@@ -191,7 +192,7 @@ function minoSprite(pose, x, pe, esc, giro) {
   if (!minoOk(im)) return;
   const P = MINO_POSES[pose], u = minoAltura() * esc / 640, h = P.h * u, w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(x, pe); if (giro) ctx.rotate(giro);
-  ctx.drawImage(im, -w * P.px, -h, w, h);
+  vivoPinta(im, -w * P.px, -h, w, h);
   ctx.restore();
 }
 function minoDesenha() {
@@ -217,7 +218,7 @@ function minoDesenha() {
     ctx.globalAlpha = alpha;
   }
   if (pose === 'parado') {                                                                                          // respira (os pés ficam no chão)
-    ctx.translate(x, pe); ctx.scale(1, 1 + Math.sin(b.t * 2.6) * 0.01); minoSprite(pose, 0, 0, b.esc, 0);
+    ctx.translate(x, pe); ctx.scale(1, vivoOk(MINO.parado) ? 1 : 1 + Math.sin(b.t * 2.6) * 0.01); minoSprite(pose, 0, 0, b.esc, 0);
   } else minoSprite(pose, x, pe, b.esc, giro);
   ctx.restore();
   if (fim > 1.2 && alpha > 0 && Math.random() < 0.5) minoPoeira(b.x + (Math.random() - 0.5) * 90, b.pe - Math.random() * minoAltura() * 0.7, 1);

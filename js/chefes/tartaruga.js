@@ -163,7 +163,7 @@ function tartarugaPose(nome, g, x, base) {
   if (!tOk(P.img)) return;
   const s = g.h / P.alt;                                // mesma altura em todas as poses
   const w = P.img.naturalWidth * s, h = P.img.naturalHeight * s;
-  ctx.drawImage(P.img, x - w * P.cx, base - h, w, h);
+  vivoPinta(P.img, x - w * P.cx, base - h, w, h);
 }
 function tarOndinhas(g, x, larg) {
   if (clock >= tarAnelEm) { tarAnelEm = clock + 1.0; tarAneis.push({ x: x + (Math.random() - 0.5) * larg * 0.5, t0: clock, larg: larg }); }

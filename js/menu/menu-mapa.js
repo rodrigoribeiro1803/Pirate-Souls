@@ -58,21 +58,26 @@ function mapaPos(k) {
 
 // ---------- papel do mapa ----------
 function mapaFundo() {
-    ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, W, H);
-    const im = mapaImgs.fundo;
-    if (mapaOk(im)) {
-        const c = mapaTx(0, 0, true);
-        ctx.drawImage(im, c.x, c.y, MAPA_W * c.k, MAPA_H * c.k);
-    }
-    // luz de lampião passeando pelo papel
+    const im = mapaImgs.fundo, tem = mapaOk(im);
+    fundoPronto(ctx, W, H, 'menu' + tem, g => {
+        g.fillStyle = '#1c120b'; g.fillRect(0, 0, W, H);
+        if (tem) { const c = mapaTx(0, 0, true); g.drawImage(im, c.x, c.y, MAPA_W * c.k, MAPA_H * c.k); }
+        mapaCantos(g);
+    });
+    mapaLampiao();
+}
+// cantos escurecidos (também no mapa das ilhas)
+function mapaCantos(g) {
+    const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.72);
+    v.addColorStop(0, 'rgba(20,10,4,0)'); v.addColorStop(1, 'rgba(20,10,4,0.45)');
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+// luz de lampião passeando pelo papel
+function mapaLampiao() {
     const lx = W * (0.5 + Math.sin(clock * 0.23) * 0.25), ly = H * (0.55 + Math.cos(clock * 0.17) * 0.2);
     const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.6);
     g.addColorStop(0, 'rgba(255,200,110,0.10)'); g.addColorStop(1, 'rgba(255,200,110,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // cantos escurecidos
-    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.72);
-    v.addColorStop(0, 'rgba(20,10,4,0)'); v.addColorStop(1, 'rgba(20,10,4,0.45)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 
 const TINTA = '58,32,16';    // cor da tinta do mapa (r,g,b)

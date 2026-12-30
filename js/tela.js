@@ -29,6 +29,23 @@ function telaPoe(canvas, w, h) {
     s.transformOrigin = '0 0';
     s.transform = telaGiro === -90 ? 'translate(0,' + w + 'px) rotate(-90deg)' : telaGiro === 90 ? 'translate(' + h + 'px,0) rotate(90deg)' : '';
 }
+
+// ---------- fundo pronto ----------
+// O papel dos mapas e os cantos escuros não mudam de um quadro para o outro: enquanto a chave for a mesma, são pintados
+// uma vez só numa folha do tamanho da tela e reaproveitados (menos trabalho = celular mais frio). Rolando o mapa, pinta direto.
+let fundoFolha = null, fundoChave = '', fundoVista = '';
+function fundoPronto(ctx, W, H, chave, pinta) {
+    const dw = ctx.canvas.width, dh = ctx.canvas.height, k = chave + '|' + dw + 'x' + dh;
+    if (k !== fundoChave) {
+        if (k !== fundoVista) { fundoVista = k; pinta(ctx); return; }   // acabou de mudar: só guarda se ficar parado
+        if (!fundoFolha) fundoFolha = document.createElement('canvas');
+        fundoFolha.width = dw; fundoFolha.height = dh;
+        const g = fundoFolha.getContext('2d', { alpha: false });
+        g.setTransform(dw / W, 0, 0, dh / H, 0, 0); pinta(g); fundoChave = k;
+    }
+    fundoVista = k;
+    ctx.drawImage(fundoFolha, 0, 0, W, H);
+}
 window.addEventListener('orientationchange', () => setTimeout(() => window.dispatchEvent(new Event('resize')), 60));   // alguns celulares só informam o ângulo depois
 
 // os toques passam a valer na posição do jogo (roda antes de todos os outros ouvintes)

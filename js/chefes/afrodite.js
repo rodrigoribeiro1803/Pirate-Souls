@@ -25,7 +25,9 @@ const AFR_BARRIS_INI = 3;              // barris que abrem a luta
 const AFR_ALTURA = 245;                // sozinha (o Jasper tem 175)
 const AFR_ESC = { 2: 0.86, 3: 0.75 };  // tamanho quando são 2 ou 3
 const AFR_PE_Y = 0.69;                 // onde ela pisa (fração da altura da arte do fundo)
-const AFR_POSES = { parada: 0.523, olha: 0.523, golpe: 0.55, dano: 0.439, espuma: 0.484 };   // meio dos pés (x, em fração da imagem)
+const AFR_POSES = { parada: 0.523, olha: 0.523, golpe: 0.55, dano: 0.439 };   // meio dos pés (x, em fração da imagem)
+
+const AFR_ESPUMA_T = 1.05;             // segundos para uma cópia escorrer em espuma (vídeo dele: scripts/afrodite_espuma_video.py, folha 4x4)
 
 // ---------- Imagens (só baixam quando a ilha dela começa) ----------
 const AFR = {};
@@ -33,8 +35,10 @@ function afrCarrega() {
   if (AFR.parada) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in AFR_POSES) AFR[k] = cria('chefes/afrodite/afrodite-' + k + '.png');
+  vivoLiga(AFR.parada, 'afrodite/afrodite-parada'); vivoLiga(AFR.olha, 'afrodite/afrodite-olha');
   AFR.tufos = [1, 2, 3, 4].map(n => cria('chefes/afrodite/tufo-' + n + '.png'));
-  AFR.fundo = cria('fundos/fundo-afrodite-base.jpg');
+  AFR.espumaV = cria('chefes/afrodite/espuma-video.webp');
+  AFR.fundo = cria('fundos/fundo-afrodite-base.jpg'); cenaLiga(AFR.fundo, 'afrodite', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ele) ----------
@@ -81,7 +85,7 @@ function afrEspuma(x, y, n, forca) {
 }
 function afrDesfaz(b, f) {             // uma cópia vira espuma
   b.somem.push({ x: f.x, pe: f.pe, esc: f.esc, t: 0 });
-  afrEspuma(f.x, f.pe - afrAltura() * f.esc * 0.35, 9);
+  if (!minoOk(AFR.espumaV)) afrEspuma(f.x, f.pe - afrAltura() * f.esc * 0.35, 9);   // o vídeo já tem a própria espuma
 }
 function afrDesfazTodas(b) {
   const copias = b.figs.filter(f => !f.real);
@@ -112,7 +116,7 @@ function afrTick(dt) {
   const b = boss;
   if (!b || b.kind !== 'afrodite') return;
   for (const s of b.somem) s.t += dt;
-  b.somem = b.somem.filter(s => s.t < 0.6);
+  b.somem = b.somem.filter(s => s.t < AFR_ESPUMA_T);
   if (b.phase !== 'fight') { if (b.figs.length > 1) afrDesfazTodas(b); b.alvo = b.eu.alvo = null; }
   const c = afrCasa(), solta = b.passo !== 'reflexo' && b.passo !== 'mostra';
   if (solta) b.eu.vai = b.passo === 'parado' || b.phase !== 'fight' ? { x: c.x, pe: c.pe, esc: 1 } : null;       // sozinha: volta para o meio
@@ -168,7 +172,13 @@ function afrSprite(pose, x, pe, esc, sy, vira) {
   const im = minoOk(AFR[pose]) ? AFR[pose] : AFR.parada;
   if (!minoOk(im)) return;
   const k = afrAltura() / 640 * esc, w = im.naturalWidth * k, h = im.naturalHeight * k;
-  ctx.save(); ctx.translate(x, pe); ctx.scale(vira ? -1 : 1, sy || 1); ctx.drawImage(im, -w * AFR_POSES[pose], -h, w, h); ctx.restore();
+  ctx.save(); ctx.translate(x, pe); ctx.scale(vira ? -1 : 1, sy || 1); vivoPinta(im, -w * AFR_POSES[pose], -h, w, h); ctx.restore();
+}
+function afrEscorre(s, u) {            // a cópia escorrendo; mesma escala e mesmo pé das outras poses
+  const im = AFR.espumaV;
+  if (!minoOk(im)) { ctx.globalAlpha *= 1 - u; return afrSprite('parada', s.x, s.pe, s.esc); }
+  const fw = im.naturalWidth / 4, fh = im.naturalHeight / 4, k = afrAltura() / 640 * s.esc * 1.706, q = Math.min(15, Math.floor(u * 16));
+  ctx.drawImage(im, q % 4 * fw, (q >> 2) * fh, fw, fh, s.x - 176 * k, s.pe - 401.7 * k, fw * k, fh * k);
 }
 const AFR_CHEGA = 1.0;                 // segundos da entrada em que ela surge da espuma
 function afrDesenha() {
@@ -178,11 +188,11 @@ function afrDesenha() {
   if (b.phase === 'entry' && !b.surgiu) { b.surgiu = true; shake = 0.25; for (const q of [0.05, 0.3, 0.6]) afrEspuma(b.eu.x, b.eu.pe - h * q, 11, 130); }
   const chega = b.phase === 'entry' ? bossEase((b.t - AFR_CHEGA) / 0.5) : 1, alpha = fim ? Math.max(0, 1 - Math.max(0, fim - 1.5)) : chega;
   for (const s of b.somem) {                                                   // as cópias escorrem em espuma
-    const u = s.t / 0.6;
-    ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 1.8); terraSombra(s.x, s.pe - 5, h * s.esc * 0.24, 0.6 * (1 - u)); afrSprite('espuma', s.x, s.pe, s.esc * (1 + 0.05 * u), 1 - 0.45 * u * u); ctx.restore();
+    const u = s.t / AFR_ESPUMA_T;
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 5); terraSombra(s.x, s.pe - 5, h * s.esc * 0.24, 0.6 * Math.max(0, 1 - u * 1.4)); afrEscorre(s, u); ctx.restore();
   }
   for (const f of b.figs.slice().sort((p, q) => p.pe - q.pe)) {
-    let x = f.x, pe = f.pe, sy = 1 + Math.sin(b.t * 2.1) * 0.007;               // todas respiram igual: o corpo não entrega a verdadeira
+    let x = f.x, pe = f.pe, sy = 1 + Math.sin(b.t * 2.1) * (vivoOk(AFR.parada) && vivoOk(AFR.olha) ? 0 : 0.007);               // todas respiram igual: o corpo não entrega a verdadeira
     if (f.real) {
       if (b.phase === 'entry') sy *= 0.7 + 0.3 * chega;
       if (fim) sy = 1 - 0.05 * bossEase(fim / 1.4);

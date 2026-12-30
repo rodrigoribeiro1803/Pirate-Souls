@@ -258,7 +258,7 @@ function drawEnguia() {
   const im = eOk(ENG[pose]) ? ENG[pose] : eOk(ENG.apagada) ? ENG.apagada : null;
   ctx.scale(g.face * pulse, pulse);
   if (im) {
-    ctx.drawImage(im, -g.w / 2, -g.h / 2, g.w, g.h);
+    vivoPinta(im, -g.w / 2, -g.h / 2, g.w, g.h);
   } else {
     enguiaProvisoria(g, luz, pose);
   }

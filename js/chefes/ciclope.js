@@ -36,7 +36,8 @@ function cicCarrega() {
   if (CIC.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of [...Object.keys(CIC_POSES), 'bigorna']) CIC[k] = cria('chefes/ciclope/ciclope-' + k + '.png');
-  CIC.fundo = cria('fundos/fundo-ciclope-base.jpg');
+  vivoLiga(CIC.parado, 'ciclope/ciclope-parado');
+  CIC.fundo = cria('fundos/fundo-ciclope-base.jpg'); cenaLiga(CIC.fundo, 'ciclope', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ele) ----------
@@ -175,7 +176,7 @@ function cicSprite(pose, x, pe, esc, giro) {
   if (!minoOk(im)) return;
   const P = CIC_POSES[pose], h = P.h * cicAltura() * esc / 640, w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(x, pe); if (giro) ctx.rotate(giro);
-  ctx.drawImage(im, -w * P.px, -h, w, h);
+  vivoPinta(im, -w * P.px, -h, w, h);
   ctx.restore();
 }
 function cicDesenhaBigorna(b, alpha) {
@@ -211,7 +212,7 @@ function cicDesenha() {
   ctx.globalAlpha = alpha;
   terraSombra(b.x, chao - 4, cicAltura() * 0.3 * b.esc, 0.7);
   if (pose === 'parado') {                                                     // respira (os pés ficam no chão)
-    ctx.translate(x, pe); ctx.scale(1, 1 + Math.sin(b.t * 2.4) * 0.01); cicSprite(pose, 0, 0, b.esc, 0);
+    ctx.translate(x, pe); ctx.scale(1, vivoOk(CIC.parado) ? 1 : 1 + Math.sin(b.t * 2.4) * 0.01); cicSprite(pose, 0, 0, b.esc, 0);
   } else cicSprite(pose, x, pe, b.esc, giro);
   ctx.restore();
   if (!longe) cicDesenhaBigorna(b, alpha);

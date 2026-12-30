@@ -258,7 +258,7 @@ function drawBruxa() {
   const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0);
   ctx.scale(pulse, pulse);
   const im = xOk(BRU[pose]) ? BRU[pose] : xOk(BRU.costurando) ? BRU.costurando : null;
-  if (im) ctx.drawImage(im, -g.w / 2, -g.h / 2, g.w, g.h);
+  if (im) vivoPinta(im, -g.w / 2, -g.h / 2, g.w, g.h);
   else bruxaProvisoria(g, pose);
   ctx.restore();
 }

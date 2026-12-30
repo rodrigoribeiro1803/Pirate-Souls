@@ -1,11 +1,12 @@
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 let W = 0, H = 0;
 
 // Nitidez máxima do desenho. 2 = tela "retina" cheia; 1.5 desenha quase metade dos pixels de 2 e
 // quase não se nota no celular (esse é o maior alívio para o celular não esquentar).
 const NITIDEZ_MAX = 2;   // (1.5 deixava as animações lentas andando aos pulinhos; voltou para 2 em 15-12)
-function telaDpr() { return Math.min(NITIDEZ_MAX, window.devicePixelRatio || 1); }
+let nitidez = NITIDEZ_MAX;   // só desce (nitidezVigia) se o aparelho não estiver aguentando; volta ao máximo ao abrir o jogo de novo
+function telaDpr() { return Math.min(nitidez, window.devicePixelRatio || 1); }
 function resize() {
     const dpr = telaDpr();
     const M = telaMede();   // sempre em pé (tela.js)
@@ -112,12 +113,8 @@ let wallet = load('pirateGold');
 const MOEDA_VALE = 2;
 const PREMIO_ESTRELA = 20;   // moedas por estrela NOVA numa ilha (ilhas.js)
 function ganhaOuro(n) { gold += n; wallet += n * MOEDA_VALE; save('pirateGold', wallet); }
-// teste com os amigos (15-12): abrir o jogo com ?moedas no endereço deixa 99999 moedas (salva no aparelho)
-if (/[?&]moedas\b/.test(location.search)) { wallet = 99999; save('pirateGold', wallet); }
-// FASE DE TESTE (15-12, pedido dele): todo mundo ganha 99999 moedas UMA vez (também quem tem o app instalado,
-// que abre sem o ?moedas). Tirar estas 2 linhas antes de lançar o jogo de verdade.
-const TESTE_MOEDAS = false;   // desligado em 21-12 (pedido dele): moedas de teste só pelo link com ?moedas
-if (TESTE_MOEDAS && !load('pirateTesteMoedas')) { wallet = Math.max(wallet, 99999); save('pirateGold', wallet); save('pirateTesteMoedas', 1); }
+// só para testar no computador (TESTE_AQUI, capitulos.js): abrir o jogo com ?moedas no endereço deixa 99999 moedas
+if (TESTE_AQUI && /[?&]moedas\b/.test(location.search)) { wallet = 99999; save('pirateGold', wallet); }
 // 16-12: os capitães viraram roupas do Jasper. Decisão dele: quem tinha capitão perde a compra, sem devolver ouro.
 // Só apaga as compras antigas da loja (a roupa equipada volta sozinha para a de sempre, conves.js).
 if (CAPITAES_ANTIGOS.some(id => tavDono['capitaes:' + id])) { for (const id of CAPITAES_ANTIGOS) delete tavDono['capitaes:' + id]; tavSalvaDono(); }
@@ -654,12 +651,19 @@ function drawCannon() {
 }
 const fxImgs = {};
 for (const n of ['bala', 'explosao']) { fxImgs[n] = new Image(); fxImgs[n].src = 'assets/images/barco/' + n + '.png'; }
-// estouro do barril em 4 quadros (assets/images/barco/estouro-1..4.png); sem eles, usa explosao.png
-const ESTOURO = [];
-for (let n = 1; n <= 4; n++) { const im = new Image(); im.src = 'assets/images/barco/estouro-' + n + '.png'; ESTOURO.push(im); }
-const ESTOURO_FIM = [0.05, 0.2, 0.36, 0.52];   // quando cada quadro termina (s)
-const ESTOURO_TAM = [95, 150, 165, 175];       // tamanho de cada quadro (px); o 1º bate com o barril de 84 px
-const POP_DURA = ESTOURO_FIM[3];
+// estouro animado, tirado do vídeo dele (scripts/barril_video.py): folha com 16 quadros, 4 por linha; sem ela, usa explosao.png
+const ESTOURO_V = new Image();
+ESTOURO_V.src = 'assets/images/barco/estouro-video.webp';
+const ESTOURO_V_LARG = 262;                    // largura de um quadro na tela (px); a fumaça fica com uns 180
+const ESTOURO_V_RITMO = [.028, .028, .028, .028, .032, .034, .038, .04, .042, .042, .042, .042, .044, .044, .046, .046];   // duração de cada quadro (s)
+const POP_DURA = ESTOURO_V_RITMO.reduce((a, b) => a + b, 0);
+function estouroVideo(p) {
+    let q = 0, t = p.t; while (q < 15 && t >= ESTOURO_V_RITMO[q]) t -= ESTOURO_V_RITMO[q++];
+    const fw = ESTOURO_V.naturalWidth / 4, fh = ESTOURO_V.naturalHeight / 4, w = ESTOURO_V_LARG, h = w * fh / fw;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+    ctx.drawImage(ESTOURO_V, q % 4 * fw, (q >> 2) * fh, fw, fh, -w / 2, -h / 2, w, h);
+    ctx.restore();
+}
 // marca o alvo como já acertado. Coco: só quando os 2 símbolos já foram desenhados. Barril de pedra: só no 2º golpe (medusa.js)
 function alvoMarca(t) {
     if (t.kind === 'barrilmed') { t.mira++; t.doomed = t.mira >= (t.pedra ? 2 : 1); }
@@ -737,7 +741,9 @@ function drawCaptainSprite(jy) {
         if (terraVira()) ctx.scale(-1, 1);   // chefe atrás dele (terra.js)
         const gu = capPose === 'golpe' && capT > 0 && !over ? 1 - capT / capDur : -1, golpe = gu >= 0 ? terraPoseGolpe(gu) : null;   // golpe com a lâmina (terra.js)
         if (golpe) ctx.translate(terraAvanco(gu), 0);
-        ctx.drawImage(golpe || (medJasper && medJasper.cv) || CAP_IMG[capitaoAtual()][capQuadroAtual()], -w / 2, -h, w, h);   // Jasper com a roupa equipada (conves.js)
+        const roupa = capitaoAtual();                    // Jasper com a roupa equipada (conves.js); parado, ele respira e pisca (vivos.js)
+        vivoLiga(CAP_IMG[roupa].parado1, '../' + (CAPITAES[roupa].pasta || 'capitao/roupas/' + roupa + '/') + 'capitao-parado-1');
+        vivoPinta(golpe || (medJasper && medJasper.cv) || CAP_IMG[roupa][capQuadroAtual()], -w / 2, -h, w, h);
         ctx.restore();
         return true;
     }
@@ -897,27 +903,25 @@ function chestTarget() {
     return { x: cp.x, y: cp.base - CHEST_H * CHEST_MOUTH };
 }
 
-// ---------- baú animado (4 quadros: fechado, abrindo, aberto com moedas, moeda caindo) ----------
-const BAU_Q_META = { w: 462, h: 483, corpo: 322, base: 2 };   // medidas dos quadros (corpo = altura do baú fechado)
-const BAU_Q_CORPO = 70;       // altura do baú fechado na tela (px)
+// ---------- baú animado ----------
 const bauQ = [];
-for (let i = 1; i <= 4; i++) { bauQ[i] = new Image(); bauQ[i].src = 'assets/images/barco/bau-' + i + '.png'; }
+// o baú em vídeo: folha de 16 quadros (4x4). 0 = fechado, 1 a 7 = a tampa abrindo, 8 a 15 = aberto com brilhos (em ciclo)
+const BAU_V = { w: 380, h: 393, cx: 180, pe: 383.6, k: 0.3109 };   // quadro, meio e pé do baú dentro dele, tamanho na tela
+bauQ[0] = new Image();
+bauQ[0].src = 'assets/images/barco/bau-video.webp';
 let bauAbre = 0, bauUltimo = null;   // 0 = fechado, 1 = aberto
-function bauNovo() { for (let i = 1; i <= 4; i++) if (!ok(bauQ[i])) return false; return true; }
 
 function drawChest() {
     const cp = chestPos();
-    if (bauNovo()) {
+    if (ok(bauQ[0])) {
         const dt = bauUltimo === null ? 0 : Math.min(0.1, Math.max(0, clock - bauUltimo)); bauUltimo = clock;
         const vindo = coins.some(c => c.t > COIN_TIME * 0.35);     // moeda já no meio do caminho
         const alvo = (chestOpenT > 0 || vindo) ? 1 : 0;            // abre antes da moeda chegar
-        bauAbre += Math.sign(alvo - bauAbre) * Math.min(Math.abs(alvo - bauAbre), dt * (alvo ? 9 : 4));
-        let q = bauAbre < 0.2 ? 1 : bauAbre < 0.75 ? 2 : 3;
-        if (q === 3 && coinBump > 0.04) q = 4;                      // moeda caindo dentro
-        const M = BAU_Q_META, k = BAU_Q_CORPO / M.corpo, w = M.w * k, h = M.h * k;
-        const pula = q === 4 ? 1 + coinBump * 0.6 : 1;
-        ctx.save(); ctx.translate(cp.x, cp.base + M.base * k); ctx.scale(pula, pula);
-        ctx.drawImage(bauQ[q], -w / 2, -h, w, h);
+        bauAbre += Math.sign(alvo - bauAbre) * Math.min(Math.abs(alvo - bauAbre), dt * (alvo ? 5 : 4));
+        const V = BAU_V, n = bauAbre >= 1 ? 8 + Math.floor(clock * 11) % 8 : Math.min(7, Math.ceil(bauAbre * 7));
+        const p = bauAbre >= 1 ? 1 + coinBump * 0.6 : 1;         // dá um pulinho quando a moeda cai dentro
+        ctx.save(); ctx.translate(cp.x, cp.base + 0.4); ctx.scale(p * V.k, p * V.k);
+        ctx.drawImage(bauQ[0], n % 4 * V.w, (n >> 2) * V.h, V.w, V.h, -V.cx, -V.pe, V.w, V.h);
         ctx.restore();
         return;
     }
@@ -1517,7 +1521,7 @@ function desenhaIconeFim(ic, x, y, r) {
 }
 
 function render() {
-    ctx.clearRect(0, 0, W, H);
+    if (state !== 'play' || !W) ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -1526,8 +1530,9 @@ function render() {
     ctx.save();   // tremor: mexe o cenário inteiro (o save fecha antes do botão de pausa)
     if (tremor > 0 && !paused) ctx.translate(Math.sin(clock * 83) * tremor * TREMOR_PX, Math.cos(clock * 67) * tremor * TREMOR_PX * 0.6);
 
-    drawBackground();
-    if (typeof chegadaClima === 'function') chegadaClima();   // modo história: clima da ilha por cima do mar (historia.js)
+    const tapado = chefeTapaTudo();   // (chefes.js) na luta, o cenário do chefe cobre o mar inteiro
+    if (!tapado) drawBackground();
+    if (!tapado && typeof chegadaClima === 'function') chegadaClima();   // modo história: clima da ilha por cima do mar (historia.js)
     drawBossBackground();   // fundo do chefe (chefes.js)
     drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
@@ -1586,18 +1591,8 @@ function render() {
         ctx.restore();
     }
 
-    const estouroOk = ESTOURO.every(ok);
     for (const p of pops) {
-        if (estouroOk) {
-            let q = 0; while (q < 3 && p.t >= ESTOURO_FIM[q]) q++;
-            const ini = q ? ESTOURO_FIM[q - 1] : 0, u = (p.t - ini) / (ESTOURO_FIM[q] - ini);
-            const sz = ESTOURO_TAM[q] * (q ? 1 + u * 0.08 : 1);
-            ctx.globalAlpha = q === 3 ? 1 - u : 1;
-            ctx.save(); ctx.translate(p.x, p.y); if (q) ctx.rotate(p.rot || 0);
-            ctx.drawImage(ESTOURO[q], -sz / 2, -sz / 2, sz, sz);
-            ctx.restore(); ctx.globalAlpha = 1;
-            continue;
-        }
+        if (ok(ESTOURO_V)) { estouroVideo(p); continue; }
         if (p.t >= 0.4) continue;
         if (ok(fxImgs.explosao)) {
             const u = p.t / 0.4, sz = 70 + u * 60;
@@ -1783,9 +1778,21 @@ function telaCalma(now) {
     // menu e taverna têm mar, navio e vendedores mexendo: a 30 quadros eles trepidam (ele reparou), ficam a 60
     return false;   // telas de menu sempre a 60 (a 30 ele achou que o jogo parecia travado); só pausa e fim de partida economizam
 }
+// Celular fraco ou quente: se a partida ficar uns 4 segundos abaixo de ~38 quadros por segundo, desenha com um pouco menos de nitidez.
+// Em aparelho que aguenta, nada muda.
+const NITIDEZ_MIN = 1.25, NITIDEZ_LENTO = 26, NITIDEZ_CONTA = 150;
+let nitN = 0, nitSoma = 0;
+function nitidezVigia(ms) {
+    if (state !== 'play' || paused || over || ms > 250 || document.hidden) { nitN = nitSoma = 0; return; }   // (250 ms = travada solta ou volta de outra aba)
+    nitSoma += ms;
+    if (++nitN < NITIDEZ_CONTA) return;
+    const media = nitSoma / nitN; nitN = nitSoma = 0;
+    if (media > NITIDEZ_LENTO && telaDpr() > NITIDEZ_MIN) { nitidez = Math.max(NITIDEZ_MIN, telaDpr() - 0.25); resize(); }
+}
 function loop(now) {
     if (now - last < (telaCalma(now) ? QUADRO_CALMO : QUADRO_MIN) - 2) { requestAnimationFrame(loop); return; }
     if (typeof cargaCobrindo === 'function' && cargaCobrindo()) { last = now; cargaDesenha(); requestAnimationFrame(loop); return; }   // tela de carregamento (carregando.js)
+    nitidezVigia(now - last);
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     try {   // um erro num quadro não pode parar o jogo inteiro: registra e segue no próximo quadro

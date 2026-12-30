@@ -66,6 +66,8 @@ const FANT_POSES = {
 const FANT_H = 680;          // altura de referência do desenho (para escala)
 const trocaImg = bossImg('fantasma/maldicao-troca.png');     // redemoinho que aparece no escudo quando o símbolo troca (opcional)
 const maldicaoImg = bossImg('fantasma/maldicao-onda.png');   // opcional: sem o arquivo, desenha um arco de luz
+// a onda em vídeo: folha de 16 quadros (4x4), só baixa quando a luta dele começa. larg = largura da maldicao-onda.png dentro do quadro; cx,cy = centro dela
+const MALDICAO_V = { w: 720, h: 368, larg: 665, cx: 360, cy: 210, n: 16, img: null };
 const capangaImg = bossImg('fantasma/capanga.png');    // opcional: sem o arquivo, desenha um capanga provisório
 const potionImg = bossImg('sereia/pocao.png');
 const shellImg = bossImg('sereia/concha.png');
@@ -97,7 +99,7 @@ function rollBossAt(from) {
   return from + BOSS_MIN + Math.floor(Math.random() * (BOSS_MAX - BOSS_MIN + 1));
 }
 
-const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa', 'medusa', 'minotauro', 'ciclope', 'hidra', 'cerbero', 'zeus', 'hades', 'ares', 'afrodite'];
+const CHEFES_TODOS = ['sereia', 'fantasma', 'caranguejo', 'tubarao', 'kraken', 'baleia', 'tartaruga', 'enguia', 'musico', 'bruxa', 'medusa', 'minotauro', 'ciclope', 'hidra', 'cerbero', 'zeus', 'hades', 'ares', 'afrodite', 'poseidon'];
 // chefes do Capítulo 2 em diante: cada um se registra no próprio arquivo (ex.: medusa.js) com
 // nome, aviso, vencido, tema, som, hp, terra (luta a pé: terra.js), carrega, reset, init, geom, tick, fight, desenha, fx, fundoOk e fundo
 // opcionais: alvo(sym) e acerto(t) = símbolo no próprio chefe; imune(b) = quando os acertos não tiram vida dele (minotauro.js)
@@ -110,7 +112,7 @@ function chefesSorteaveis() {
   return v.length ? v : CHEFES_TODOS.filter(k => !CHEFES_NOVOS[k]);   // (lista vazia só acontece no teste com ?boss)
 }
 function chefeNaPartida() {   // vai ter chefe nesta partida?
-  if (/[?&]boss/.test(location.search)) return true;
+  if (TESTE_AQUI && /[?&]boss/.test(location.search)) return true;
   if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return true;
   return typeof chefesDoInfinito !== 'function' || chefesDoInfinito().length > 0;
 }
@@ -129,7 +131,7 @@ function resetBoss() {
   if (novo) for (const k of novo) if (CHEFES_NOVOS[k]) { CHEFES_NOVOS[k].carrega(); if (CHEFES_NOVOS[k].terra) terraCarrega(); }
   boss = null; bossPending = false; potions = []; splashes = [];
   blurT = 0; blurMix = 0; potionFlash = 0; curses = []; curseFlash = 0;
-  nextBossAt = /[?&]boss/.test(location.search) ? 1                    // ?boss no endereço = chefe logo (teste)
+  nextBossAt = TESTE_AQUI && /[?&]boss/.test(location.search) ? 1                    // ?boss no endereço = chefe logo (teste)
     : (typeof modoJogo !== 'undefined' && modoJogo === 'historia') ? ilhaBarris()   // ilha: o chefe dela vem depois de X de ouro (ilhas.js)
     : chefeNaPartida() ? rollBossAt(0) : Infinity;
 }
@@ -144,7 +146,7 @@ function chefeNomeTela(padrao) {
   return padrao;
 }
 function pickBossKind() {
-  const m = /[?&]boss=(\w+)/.exec(location.search);
+  const m = TESTE_AQUI && /[?&]boss=(\w+)/.exec(location.search);
   if (m && CHEFES_TODOS.includes(m[1])) return m[1];
   if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return ilhaChefeLuta(ilhaAtual);   // ilha: sempre o chefe dela (ilhas.js; no Cap. 2, o provisório)
   // Mar Sem Fim: na mesma partida nenhum chefe repete até todos aparecerem (depois começa outra rodada)
@@ -173,6 +175,8 @@ function startBoss() {
   bossPending = false;
   enemies = [];
   spawnIn = 1;
+  if (kind === 'fantasma' && !MALDICAO_V.img) MALDICAO_V.img = bossImg('fantasma/maldicao-video.webp');
+  vivoDoChefe(kind);                         // a pose parada respira e pisca (vivos.js)
   if (kind === 'kraken') krakenInit(boss);   // (kraken.js)
   if (kind === 'baleia') baleiaInit(boss);   // (baleia.js)
   if (kind === 'tartaruga') tartarugaInit(boss);   // (tartaruga.js)
@@ -867,7 +871,7 @@ function drawTubarao() {
     gr.addColorStop(0, 'rgba(255,60,50,0.45)'); gr.addColorStop(1, 'rgba(255,60,50,0)');
     ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
   }
-  ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  vivoPinta(im, -iw / 2, -ih / 2, iw, ih);
   ctx.restore();
 }
 
@@ -897,7 +901,7 @@ function drawCaranguejo() {
   ctx.globalAlpha = alpha;
   ctx.translate(x, y + (g.h - ih) / 2);   // pés sempre na mesma altura, qualquer pose
   ctx.rotate(rot); ctx.scale(pulse * flip, pulse);
-  ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  vivoPinta(im, -iw / 2, -ih / 2, iw, ih);
   if (b.pose === 'fechado') {             // brilho metálico de "cofre trancado"
     const k = 0.5 + 0.5 * Math.sin(clock * 10);
     ctx.globalCompositeOperation = 'lighter';
@@ -909,15 +913,21 @@ function drawCaranguejo() {
 }
 
 // fundo do chefe por cima do fundo normal
+// o cenário deste chefe já carregou?
+function chefeFundoPronto() {
+  const nv = CHEFES_NOVOS[boss.kind], k = boss.kind;
+  if (nv) return !!nv.fundoOk();
+  const pronto = { bruxa: bruxaBackgroundReady, musico: musicoBackgroundReady, enguia: enguiaBackgroundReady, tartaruga: tartarugaBackgroundReady, baleia: baleiaBackgroundReady,
+    kraken: krakenBackgroundReady, caranguejo: caranguejoBackgroundReady, tubarao: tubaraoBackgroundReady, fantasma: fantasmaBackgroundReady }[k] || sereiaBackgroundReady;
+  return !!pronto();
+}
+// o cenário do chefe já tapa a tela toda? (aí o mar e o clima da ilha, que ficam atrás, nem são desenhados: metade do trabalho a menos)
+function chefeTapaTudo() { return !!boss && boss.phase !== 'out' && (boss.phase !== 'entry' || boss.t > BOSS_ENTRY) && chefeFundoPronto(); }
 function drawBossBackground() {
-  if (!boss) return;
+  if (!boss || !chefeFundoPronto()) return;
   const nv = CHEFES_NOVOS[boss.kind];
   const gh = boss.kind === 'fantasma', cr = boss.kind === 'caranguejo', tb = boss.kind === 'tubarao', kr = boss.kind === 'kraken', bl = boss.kind === 'baleia';
   const tt = boss.kind === 'tartaruga', eg = boss.kind === 'enguia', ms = boss.kind === 'musico', bx = boss.kind === 'bruxa';
-  const pronto = nv ? nv.fundoOk() : bx ? bruxaBackgroundReady() : ms ? musicoBackgroundReady() : eg ? enguiaBackgroundReady() : tt ? (typeof tartarugaBackgroundReady === 'function' && tartarugaBackgroundReady()) : bl ? (typeof baleiaBackgroundReady === 'function' && baleiaBackgroundReady()) : kr ? (typeof krakenBackgroundReady === 'function' && krakenBackgroundReady()) : cr ? (typeof caranguejoBackgroundReady === 'function' && caranguejoBackgroundReady())
-    : tb ? (typeof tubaraoBackgroundReady === 'function' && tubaraoBackgroundReady())
-    : gh ? fantasmaBackgroundReady() : sereiaBackgroundReady();
-  if (!pronto) return;
   const b = boss;
   const desenha = (e) => nv ? nv.fundo(b.t, e) : bx ? drawBruxaBackground(ctx, W, H, b.t, e) : ms ? drawMusicoBackground(ctx, W, H, b.t, e) : eg ? drawEnguiaBackground(ctx, W, H, b.t, e) : tt ? drawTartarugaBackground(ctx, W, H, b.t, e) : bl ? drawBaleiaBackground(ctx, W, H, b.t, e) : kr ? drawKrakenBackground(ctx, W, H, b.t, e) : cr ? drawCaranguejoBackground(ctx, W, H, b.t, e) : tb ? drawTubaraoBackground(ctx, W, H, b.t, e, b.vermelho) : gh ? drawFantasmaBackground(ctx, W, H, b.t, e) : drawSereiaBackground(ctx, W, H, b.t, e);
   if (b.phase === 'out') {
@@ -956,7 +966,7 @@ function drawFantasma() {
     gr.addColorStop(0, 'rgba(150,255,140,0.55)'); gr.addColorStop(1, 'rgba(150,255,140,0)');
     ctx.fillStyle = gr; ctx.fillRect(-r, -40 - r, r * 2, r * 2);
   }
-  ctx.drawImage(P.img, -P.ax * g.s, -P.ay * g.s, P.img.naturalWidth * g.s, P.img.naturalHeight * g.s);
+  vivoPinta(P.img, -P.ax * g.s, -P.ay * g.s, P.img.naturalWidth * g.s, P.img.naturalHeight * g.s);
   ctx.restore();
 }
 
@@ -995,7 +1005,7 @@ function drawSereia() {
   ctx.translate(x, y);
   ctx.rotate(rot);
   ctx.scale(pulse, pulse);
-  ctx.drawImage(P.img, -P.ax * g.s, -P.ay * g.s, P.img.naturalWidth * g.s, P.img.naturalHeight * g.s);
+  vivoPinta(P.img, -P.ax * g.s, -P.ay * g.s, P.img.naturalWidth * g.s, P.img.naturalHeight * g.s);
 
   // aviso: brilho roxo pulsando em volta da poção
   if (b.pose === 'preparando') {
@@ -1029,7 +1039,10 @@ function drawBossFX() {
       ctx.globalAlpha = Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.3) * 0.95;
       ctx.translate(W / 2 + (cu.x - W / 2) * (1 - u), y);
       ctx.rotate(Math.sin(u * 7) * 0.05);
-      ctx.drawImage(maldicaoImg, -w / 2, -h / 2, w, h);
+      if (ok(MALDICAO_V.img)) {         // o fogo vivo: a energia corre pela onda e as caveiras abrem a boca
+        const V = MALDICAO_V, k = w / V.larg, q = Math.min(V.n - 1, Math.floor(u * V.n));
+        ctx.drawImage(V.img, q % 4 * V.w, Math.floor(q / 4) * V.h, V.w, V.h, -V.cx * k, -V.cy * k, V.w * k, V.h * k);
+      } else ctx.drawImage(maldicaoImg, -w / 2, -h / 2, w, h);
     } else {
       ctx.globalAlpha = Math.max(0, 1 - u) * 0.9;
       ctx.lineCap = 'round';

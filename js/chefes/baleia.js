@@ -32,6 +32,9 @@ const BALEIA_MAR_Y = 690;             // altura da superfície do mar no desenho
 function balImg(n) { const i = new Image(); i.src = 'assets/images/chefes/baleia/' + n; return i; }
 for (const p of Object.values(BALEIA_POSES)) p.img = balImg(p.arq);
 const BALEIA_CAUDA = balImg('baleia-mergulho.png');
+// esguicho em vídeo: folha de 12 quadros (3 colunas x 4 linhas), só baixa quando a luta dela começa
+// w,h = quadro; larg = comprimento da imagem baleia-esguicho.png dentro dele; cx,pe = meio e pé dela no quadro
+const BALEIA_JATO_V = { w: 702, h: 612, larg: 580.5, cx: 351, pe: 603, n: 12, dur: 0.9, some: 0.16, img: null };
 const bOk = im => im && im.complete && im.naturalWidth > 0;
 
 // ---------- Estado ----------
@@ -40,6 +43,7 @@ let baleiaJato = 0;          // tempo restante do jato desenhado
 
 function baleiaReset() { baleiaMolhado = null; baleiaJato = 0; baleiaAneis = []; }
 function baleiaInit(b) {
+  if (!BALEIA_JATO_V.img) BALEIA_JATO_V.img = balImg('esguicho-video.webp');
   b.cx = W / 2; b.proxAtaque = Math.random() < 0.5 ? 'esguicho' : 'mergulho';
   b.atkIn = 4; b.subida = 0; b.ondeVolta = null;
 }
@@ -152,7 +156,7 @@ function baleiaEsguicha(b, g) {
   if (n) floaters.push({ x: W / 2, y: H * 0.42, t: 0, text: 'Pra cima!', col: '#9FE4FF' });
   // chuva de gotas saindo do jato
   const p = baleiaBuraco(g);
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < (bOk(BALEIA_JATO_V.img) ? 10 : 34); i++) {   // (o vídeo já traz as gotas dele)
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 260 + Math.random() * 380;
     debris.push({ x: p.x, y: p.y - 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: 0, vr: 0,
       dw: 5 + Math.random() * 7, dh: 0, col: Math.random() < 0.5 ? '#9FE4FF' : '#E8FAFF', round: true, life: 1.3, t: 0 });
@@ -187,7 +191,16 @@ function baleiaPose(nome, g, x, base) {
   if (!bOk(P.img)) return;
   const s = g.w * P.k / P.compr;                          // deixa a baleia do mesmo comprimento em todas as poses
   const w = P.img.naturalWidth * s, h = P.img.naturalHeight * s;
-  ctx.drawImage(P.img, x - w * P.cx, base - h, w, h);
+  vivoPinta(P.img, x - w * P.cx, base - h, w, h);
+}
+
+// a água jorrando: u = segundos desde que o jato saiu. No fim o jato some e ela volta à pose parada
+function baleiaJatoVideo(g, x, base, u) {
+  const V = BALEIA_JATO_V, k = g.w / V.larg, q = Math.min(V.n - 1, Math.floor(u / V.dur * V.n)), some = Math.min(1, Math.max(0, (V.dur - u) / V.some));
+  if (some < 1) baleiaPose('parada', g, x, base);
+  ctx.save(); ctx.globalAlpha *= some;
+  ctx.drawImage(V.img, q % 3 * V.w, Math.floor(q / 3) * V.h, V.w, V.h, x - V.cx * k, base - V.pe * k, V.w * k, V.h * k);
+  ctx.restore();
 }
 
 // espuma na linha d'água, só onde a baleia corta a superfície
@@ -280,7 +293,7 @@ function drawBaleia() {
   if (b.hurt > 0 && pose === 'parada' && b.phase === 'fight') pose = 'dano';
   if (p === 'preparando') x += Math.sin(clock * 45) * 2;
   if (b.hurt > 0) x += Math.sin(clock * 80) * 3 * Math.min(1, b.hurt / 0.25);
-  baleiaNoMar(g, x, () => baleiaPose(pose, g, x, base), 1);
+  baleiaNoMar(g, x, () => { if (pose === 'esguicho' && bOk(BALEIA_JATO_V.img)) baleiaJatoVideo(g, x, base, b.poseT); else baleiaPose(pose, g, x, base); }, 1);
   ctx.restore();
 }
 
@@ -320,7 +333,7 @@ function bolhaBurst(t) {
 // por cima dos inimigos: o jato d'água e a tela molhada
 function drawBaleiaFX() {
   const b = boss && boss.kind === 'baleia' ? boss : null;
-  if (b && baleiaJato > 0) {                                    // coluna de água subindo do buraco
+  if (b && baleiaJato > 0 && !bOk(BALEIA_JATO_V.img)) {         // coluna de água subindo do buraco (reserva, sem o vídeo)
     const g = baleiaGeom(), p = baleiaBuraco(g), u = 1 - baleiaJato / 0.9;
     const alto = Math.min(1, u / 0.25) * (p.y + 40), larg = 26 + Math.sin(clock * 30) * 3;
     ctx.save();

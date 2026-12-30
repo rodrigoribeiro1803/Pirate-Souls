@@ -46,7 +46,7 @@ function mascoteAtual() { return mascoteOk(mascoteEquip) ? mascoteEquip : 'gaivo
 // ---------- Navios (só visuais: trocam convés, mastro e bandeira) ----------
 // O baú, o canhão e o mascote continuam iguais em todos.
 // Cada navio novo fica em assets/images/barco/navios/<id>/ com:
-//   barco-conves.png (1600×319), mastro.png, bandeira-1/2/3.png (248×200)
+//   barco-conves.png (1600×319), mastro.png, bandeira-1.png (248×200, com o mastro na ponta esquerda)
 //   e, opcional, garrafa.png (o navio na garrafa do livro; sem ela o livro mostra uma miniatura do convés).
 // Sem as imagens, o navio aparece como "Em breve" no livro e não dá para comprar.
 const NAVIOS = {
@@ -73,7 +73,7 @@ const NAVIOS = {
 };
 // saíram do Estaleiro em 2026-12-22 (não combinam com o tema pirata; as artes seguem em barco/navios/): quem tinha recebe o ouro de volta (game.js)
 const NAVIOS_RETIRADOS = { coral: 2000, robo: 7000 };
-const NAVIO_PECAS = ['barco-conves', 'mastro', 'bandeira-1', 'bandeira-2', 'bandeira-3'];
+const NAVIO_PECAS = ['barco-conves', 'mastro', 'bandeira-1'];   // (bandeira-2 e -3 saíram de uso: o pano ondula por código, a partir da bandeira-1)
 const NAVIO_IMG = {};
 for (const id in NAVIOS) {
     const pasta = 'assets/images/' + (NAVIOS[id].pasta || 'barco/navios/' + id + '/');
@@ -160,13 +160,49 @@ const convOk = n => { const im = CONVES_IMG[n]; return im && im.complete && im.n
 
 // ---------- Ajustes ----------
 const BANDEIRA_H = 112;        // altura do quadro da bandeira na tela (px)
-const BANDEIRA_FPS = 7;        // velocidade do tremular
+// o vento na bandeira: a mesma arte (bandeira-1) ondula do mastro até as pontas, com sombra e luz nas dobras
+const VENTO = { n: 20, ciclo: 1.15, preso: 50, onda: 175, alto: 11, esc: 1.5, folga: 16, luz: 0.24 };
+//  n = quadros do ciclo; ciclo = segundos de cada volta; preso = até onde o pano fica parado (mastro e cordas, px da arte);
+//  onda = distância entre duas dobras; alto = quanto a ponta sobe e desce; esc = nitidez; folga = espaço em cima e embaixo; luz = força das dobras
 const CORDA_H = 34;            // altura do rolo de corda
 const PET_VAO = { x: 0, y: -5, cap: 40, bau: 38 };   // mascote: x (+ direita, - esquerda) e y (+ desce, - sobe) em px. Ele fica no meio do vão entre o capitão e o baú (cap/bau = folga de cada lado)
 const GAIVOTA_H = 60;          // altura do quadro do mascote (gaivota e os outros)
 
 let gaivotaAsas = 0, gaivotaProx = 4;   // tempo de asas abertas / tempo até abrir de novo
 let gaivotaUltimo = null;
+
+// ---------- bandeira ao vento ----------
+// os quadros são montados uma vez por navio, aos poucos (não engasga: um a cada 3 desenhos da tela), e depois só repetem
+let ventoNavio = '', ventoQ = [], ventoVez = 0;
+function ventoQuadro(im, i) {
+    const V = VENTO, lw = im.naturalWidth, lh = im.naturalHeight, e = V.esc, fase = i / V.n * Math.PI * 2;
+    const c = document.createElement('canvas'), q = c.getContext('2d');
+    c.width = Math.ceil((lw + 8) * e); c.height = Math.ceil((lh + V.folga * 2) * e);
+    q.scale(e, e); q.translate(0, V.folga); q.imageSmoothingQuality = 'high';
+    q.drawImage(im, 0, 0, V.preso, lh, 0, 0, V.preso, lh);                       // mastro e cordas: parados
+    const solta = x => Math.pow(Math.max(0, (x - V.preso) / (lw - V.preso)), 1.15);   // quanto mais longe do mastro, mais solto
+    const sobe = (x, atraso) => { const a = x / V.onda * Math.PI * 2 - fase - atraso; return V.alto * solta(x) * (Math.sin(a) + 0.22 * Math.sin(2 * a + 1)); };
+    const anda = x => -3.5 * solta(x) * (1 + Math.sin(x / V.onda * Math.PI * 2 - fase + 1.2));   // o pano encolhe um pouco quando dobra
+    for (let x = V.preso; x < lw; x++) {
+        const alto = sobe(x, 0), baixo = sobe(x, 0.7), x0 = x + anda(x), x1 = x + 1 + anda(x + 1);
+        q.drawImage(im, x, 0, 1, lh, x0, alto, x1 - x0 + 0.7, lh + baixo - alto);
+    }
+    q.globalCompositeOperation = 'source-atop';                                    // dobras: sombra de um lado, luz do outro
+    const g = q.createLinearGradient(V.preso, 0, lw, 0);
+    for (let k = 0; k <= 16; k++) {
+        const x = V.preso + (lw - V.preso) * k / 16, s = Math.cos(x / V.onda * Math.PI * 2 - fase - 0.35) * Math.min(1, solta(x) * 2.2);
+        g.addColorStop(k / 16, s > 0 ? 'rgba(0,0,0,' + (V.luz * s).toFixed(3) + ')' : 'rgba(255,255,255,' + (-V.luz * 0.6 * s).toFixed(3) + ')');
+    }
+    q.fillStyle = g; q.fillRect(V.preso, -V.folga, lw + 8 - V.preso, lh + V.folga * 2);
+    return c;
+}
+function ventoDesenha(nv, im, k) {
+    if (ventoNavio !== nv) { ventoNavio = nv; ventoQ = []; }
+    if (ventoQ.length < VENTO.n && ventoVez++ % 3 === 0) ventoQ.push(ventoQuadro(im, ventoQ.length));
+    if (ventoQ.length < VENTO.n) { ctx.drawImage(im, 0, 0, im.naturalWidth * k, im.naturalHeight * k); return; }
+    const c = ventoQ[Math.floor(clock / VENTO.ciclo * VENTO.n) % VENTO.n];
+    ctx.drawImage(c, 0, -VENTO.folga * k, c.width / VENTO.esc * k, c.height / VENTO.esc * k);
+}
 
 // mastro com a bandeira, encostado na beirada direita (atrás do baú)
 function convesBandeira(m) {
@@ -179,9 +215,7 @@ function convesBandeira(m) {
     ctx.save();
     ctx.translate(px, topo); ctx.scale(-1, 1);             // espelhado: o pano voa para a esquerda
     ctx.drawImage(mast, 0, 0, mw, mh);
-    const seq = [1, 2, 3, 2], n = seq[Math.floor(clock * BANDEIRA_FPS) % seq.length];
-    const im = navioImg('bandeira-' + n);
-    ctx.drawImage(im, 0, 0, im.naturalWidth * k, BANDEIRA_H);
+    ventoDesenha(nv, fr, k);
     ctx.restore();
     return { x: px - mw * 0.5, topo: topo, baseBandeira: topo + BANDEIRA_H * 0.92 };
 }

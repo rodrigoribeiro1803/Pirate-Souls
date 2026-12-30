@@ -42,7 +42,7 @@ function cerCarrega() {
   if (CER.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of ['parado', 'salto', 'dir-dorme-salto', 'dir-morde-salto', 'vao-dir-salto', ...CER_NOMES.flatMap(n => [n + '-dorme', n + '-morde', n + '-dor', 'vao-' + n + '-dorme', 'vao-' + n + '-morde'])]) CER[k] = cria('chefes/cerbero/' + k + '.png');
-  CER.fundo = cria('fundos/fundo-cerbero-base.jpg');
+  CER.fundo = cria('fundos/fundo-cerbero-base.jpg'); cenaLiga(CER.fundo, 'cerbero', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ele) ----------
@@ -224,11 +224,24 @@ function cerMonta(corpo, e) {
   cerFeitas.set(k, c);
   return c;
 }
+// de pé: o peito enche (as três cabeças sobem juntas) e o rabo balança. Fatias da mesma arte: as patas não saem do lugar
+const CER_VIVO = { alto: 300, baixo: 450, sobe: 6, rabo: 672, fatia: 3, abana: 11 };   // pixels da arte (777 x 655)
+function cerVivo(im, x, y, forca) {
+  const V = CER_VIVO, s = V.sobe * forca * (0.5 - 0.5 * Math.cos(clock * 2)), m = V.baixo - V.alto, w = CER_Q.w, h = CER_Q.h;
+  const poe = (sx, sy, sw, sh, dy, dh) => ctx.drawImage(im, sx, sy, sw, sh, x + sx, y + dy, sw, dh);
+  poe(0, V.baixo - 1, w, h - V.baixo + 1, V.baixo - 1, h - V.baixo + 1);
+  poe(0, V.alto, V.rabo + 1, m, V.alto - s, m + s);
+  for (let i = V.rabo; i < w; i += V.fatia) {
+    const c = Math.pow((i - V.rabo) / (w - V.rabo), 1.4), n = Math.min(V.fatia + 0.6, w - i);
+    poe(i, V.alto, n, m, V.alto - s + V.abana * forca * c * Math.sin(clock * 4 - c * 1.4), m + s);
+  }
+  poe(0, 0, w, V.alto + 1, -s, V.alto + 1);
+}
 function cerDesenha() {
   const b = boss;
   if (b.phase === 'entry' && b.t < 1.0) return;
   const fim = b.phase === 'dying' || b.phase === 'out' ? (b.phase === 'out' ? 2.6 + b.outT : b.dyingT) : 0, u = cerU(b), ar = cerNoAr(b);
-  let alpha = 1, x = b.x, sx = 1, sy = 1 + Math.sin(b.t * 2) * 0.008, giro = 0;
+  let alpha = 1, x = b.x, sx = 1, sy = ar ? 1 + Math.sin(b.t * 2) * 0.008 : 1, giro = 0;
   if (b.phase === 'entry') alpha = bossEase((b.t - 1.0) / 0.9);
   if (fim) { alpha = Math.max(0, 1 - Math.max(0, fim - 1.7) / 0.9); sy = 1 - 0.05 * bossEase(fim / 1.6); }
   if (b.phase === 'fight') {
@@ -243,7 +256,8 @@ function cerDesenha() {
   const chao = ar ? cerCasa().pe + (shipMetrics().deckY - cerCasa().pe) * Math.max(0, Math.min(1, (cerCasa().x - b.x) / 120)) * 0.8 : b.pe;
   ctx.save(); ctx.globalAlpha = alpha;
   terraSombra(x + 4, chao - 8, cerAltura() * b.esc * 0.46, ar ? 0.45 : 0.75);
-  ctx.translate(x, b.pe); ctx.rotate(giro); ctx.scale(u * sx, u * sy); ctx.drawImage(im, -CER_Q.px, -CER_Q.pe);
+  ctx.translate(x, b.pe); ctx.rotate(giro); ctx.scale(u * sx, u * sy);
+  if (ar || alpha < 1) ctx.drawImage(im, -CER_Q.px, -CER_Q.pe); else cerVivo(im, -CER_Q.px, -CER_Q.pe, fim ? 0 : 1);
   ctx.restore();
   if (fim > 1.5 && alpha > 0 && Math.random() < 0.6) minoPoeira(b.x + (Math.random() - 0.5) * 190, b.pe - Math.random() * cerAltura() * 0.5, 1);
   if (b.phase === 'fight' && b.passo === 'bote') {                             // os olhos acendem conforme a mordida chega

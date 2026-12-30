@@ -219,7 +219,7 @@ function drawKraken() {
   let x = g.x;
   if (b.pose === 'preparando') x += Math.sin(clock * 50) * 2.5;
   if (b.hurt > 0) x += Math.sin(clock * 80) * 4 * Math.min(1, b.hurt / 0.25);
-  if (kOk(im)) ctx.drawImage(im, x - g.w / 2, y - g.h / 2, g.w, g.h);
+  if (kOk(im)) vivoPinta(im, x - g.w / 2, y - g.h / 2, g.w, g.h);
   // tentáculos por cima do corpo, saindo dos tocos
   const GT = Object.assign({}, G, { x: x });
   b.tentaculos.forEach((v, i) => {

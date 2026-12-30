@@ -8,11 +8,14 @@
 //   1. criar a lista de ilhas dele no ilhas.js (CAPITULOS[n].ilhas = ...), na mesma ordem dos chefes daqui;
 //   2. ter a luta própria, a arte e os textos (6 idiomas) dos 10 chefes;
 //   3. trocar para pronto: true.
-// Capítulo com ilhas e pronto: false só abre com ?ilhas no endereço (teste).
+// Capítulo com ilhas e pronto: false só abre com ?ilhas no endereço (teste, e só no computador: TESTE_AQUI).
 //
 // chefes[].id = nome salvo no aparelho do jogador (pirateIlhas): nunca renomear depois de lançado.
 // Os textos daqui são referência de desenvolvimento e ainda não aparecem no jogo (só o "titulo" aparece).
 // ============================================================
+// Atalhos de teste (?ilhas, ?boss, ?sub, ?moedas): só funcionam com o jogo aberto no próprio computador.
+// No site e no app publicados eles não fazem nada. Para testar também pelo site: trocar por  const TESTE_AQUI = true;
+const TESTE_AQUI = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname);
 const CAPITULOS = [
     {
         num: 1, pronto: true, titulo: 'As Ilhas Amaldiçoadas',
@@ -34,7 +37,7 @@ const CAPITULOS = [
         ]
     },
     {
-        num: 2, pronto: false, titulo: 'O Oceano dos Deuses',
+        num: 2, pronto: true, titulo: 'O Oceano dos Deuses',
         tema: 'Mitologia grega',
         ambiente: 'Mármore, templos, colunas e mitologia grega',
         descricao: 'Jasper e Baltazar chegam a uma região de templos, criaturas e divindades gregas. Morgana entra na história.',

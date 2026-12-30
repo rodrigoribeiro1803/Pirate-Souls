@@ -36,8 +36,9 @@ function hadCarrega() {
   if (HAD.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in HAD_POSES) HAD[k] = cria('chefes/hades/hades-' + k + '.png');
+  vivoLiga(HAD.parado, 'hades/hades-parado');
   HAD.pagina = cria('chefes/hades/pagina.png');
-  HAD.fundo = cria('fundos/fundo-hades-base.jpg');
+  HAD.fundo = cria('fundos/fundo-hades-base.jpg'); cenaLiga(HAD.fundo, 'hades', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ele) ----------
@@ -168,13 +169,13 @@ function hadAlvo(sym) {                // só vale o próximo da ordem
 function hadSprite(pose, x, pe, sy) {
   const im = minoOk(HAD[pose]) ? HAD[pose] : HAD.parado; if (!minoOk(im)) return;
   const P = HAD_POSES[pose], h = P.h * hadAltura() / 640, w = h * im.naturalWidth / im.naturalHeight;
-  ctx.save(); ctx.translate(x, pe); ctx.scale(1, sy); ctx.drawImage(im, -w * P.px, -h, w, h); ctx.restore();
+  ctx.save(); ctx.translate(x, pe); ctx.scale(1, sy); vivoPinta(im, -w * P.px, -h, w, h); ctx.restore();
 }
 function hadDesenha() {
   const b = boss, T0 = 0.9;
   if (b.phase === 'entry' && b.t < T0) return;
   const pose = hadPose(b), h = hadAltura(), fim = b.phase === 'dying' || b.phase === 'out' ? (b.phase === 'out' ? 2.6 + b.outT : b.dyingT) : 0;
-  let alpha = 1, x = b.x, pe = b.pe, sy = 1 + Math.sin(b.t * 1.7) * 0.007;
+  let alpha = 1, x = b.x, pe = b.pe, sy = vivoOk(HAD[pose]) ? 1 : 1 + Math.sin(b.t * 1.7) * 0.007;
   if (b.phase === 'entry') { const u = bossEase((b.t - T0) / 1.0); alpha = u; pe -= (1 - u) * 26; }   // vem andando do fundo do salão
   if (fim) {                                                                    // vencido: as páginas voam e ele se desfaz na sombra
     alpha = Math.max(0, 1 - Math.max(0, fim - 1.5) / 1.0); sy = 1 - 0.03 * bossEase(fim / 1.4);

@@ -36,8 +36,9 @@ function areCarrega() {
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in ARE_POSES) ARE[k] = cria('chefes/ares/ares-' + k + '.png');
   for (const k in ARE_MOR_POSES) ARE['mor-' + k] = cria('chefes/ares/morgana-' + k + '.png');
+  vivoLiga(ARE.parado, 'ares/ares-parado'); vivoLiga(ARE['mor-parada'], 'ares/morgana-parada');
   ARE.escudo = cria('chefes/ares/escudo.png');
-  ARE.fundo = cria('fundos/fundo-ares-base.jpg');
+  ARE.fundo = cria('fundos/fundo-ares-base.jpg'); cenaLiga(ARE.fundo, 'ares', cria);
 }
 
 // ---------- Estado (fica no boss: some junto com ele) ----------
@@ -182,14 +183,14 @@ function areAlvo(sym) {
 function areSprite(im, px, h, x, pe, esq, sy) {
   if (!minoOk(im)) return;
   const w = h * im.naturalWidth / im.naturalHeight;
-  ctx.save(); ctx.translate(x, pe); ctx.scale(esq ? -1 : 1, sy); ctx.drawImage(im, -w * px, -h, w, h); ctx.restore();
+  ctx.save(); ctx.translate(x, pe); ctx.scale(esq ? -1 : 1, sy); vivoPinta(im, -w * px, -h, w, h); ctx.restore();
 }
 const ARE_CHEGA = 1.0;                 // segundos da entrada em que ele salta na arena
 function areDesenha() {
   const b = boss;
   if (b.phase === 'entry' && b.t < ARE_CHEGA) return;
   const [pose, esq] = arePose(b), im = minoOk(ARE[pose]) ? ARE[pose] : ARE.parado, k = areAltura() / 640, fim = b.phase === 'dying' || b.phase === 'out' ? (b.phase === 'out' ? 2.6 + b.outT : b.dyingT) : 0;
-  let alpha = 1, x = b.x, pe = b.pe, sy = 1 + Math.sin(b.t * 2.1) * 0.008;
+  let alpha = 1, x = b.x, pe = b.pe, sy = vivoOk(im) ? 1 : 1 + Math.sin(b.t * 2.1) * 0.008;
   if (!minoOk(im)) return;
   if (b.phase === 'entry') {                                                   // salta das arquibancadas e cai na areia
     const u = (b.t - ARE_CHEGA) / 0.32;
@@ -215,7 +216,7 @@ function areDesenhaMorgana(b) {
   const x = areMorX() + b.mor.dx + (1 - ent) * (W - areMorX() + 90) + (b.mor.pose === 'dano' ? Math.sin(clock * 60) * 3 * Math.min(1, b.mor.t / 0.7) : 0);
   ctx.save(); if (b.phase === 'out') ctx.globalAlpha = Math.max(0, 1 - b.outT * 1.6);
   terraSombra(x, deck + 3, 44, 1);
-  areSprite(im, ARE_MOR_POSES[b.mor.pose], im.naturalHeight * k, x, deck + 4 - anda - terraPulo, false, 1 + Math.sin(b.t * 2.6) * 0.008);
+  areSprite(im, ARE_MOR_POSES[b.mor.pose], im.naturalHeight * k, x, deck + 4 - anda - terraPulo, false, vivoOk(im) ? 1 : 1 + Math.sin(b.t * 2.6) * 0.008);
   ctx.restore();
 }
 // por cima dos barris: Morgana, os escudinhos, os símbolos e o corte em X
@@ -261,9 +262,9 @@ CHEFES_NOVOS.ares = {
 // ---------- Traduções ----------
 const ARE_TR = {
   en: { 'Lutem lado a lado!': 'Fight side by side!', 'Ares derrotado!': 'Ares defeated!', 'Defenda os dois!': 'Defend both of you!', 'Agora, juntos!': 'Now, together!', 'Ares ataca os dois!': 'Ares attacks you both!' },
-  es: { 'Lutem lado a lado!': '¡Luchad codo con codo!', 'Ares derrotado!': '¡Ares derrotado!', 'Defenda os dois!': '¡Defiende a los dos!', 'Agora, juntos!': '¡Ahora, juntos!', 'Ares ataca os dois!': '¡Ares ataca a los dos!' },
+  es: { 'Lutem lado a lado!': '¡Luchen codo con codo!', 'Ares derrotado!': '¡Ares derrotado!', 'Defenda os dois!': '¡Defiende a los dos!', 'Agora, juntos!': '¡Ahora, juntos!', 'Ares ataca os dois!': '¡Ares ataca a los dos!' },
   it: { 'Lutem lado a lado!': 'Combattete fianco a fianco!', 'Ares derrotado!': 'Ares sconfitto!', 'Defenda os dois!': 'Difendi entrambi!', 'Agora, juntos!': 'Ora, insieme!', 'Ares ataca os dois!': 'Ares attacca entrambi!' },
-  fr: { 'Lutem lado a lado!': 'Battez-vous côte à côte !', 'Ares derrotado!': 'Arès vaincu !', 'Defenda os dois!': 'Protège les deux !', 'Agora, juntos!': 'Maintenant, ensemble !', 'Ares ataca os dois!': 'Arès vous attaque tous les deux !' },
+  fr: { 'Ares': 'Arès', 'Lutem lado a lado!': 'Battez-vous côte à côte !', 'Ares derrotado!': 'Arès vaincu !', 'Defenda os dois!': 'Protège les deux !', 'Agora, juntos!': 'Maintenant, ensemble !', 'Ares ataca os dois!': 'Arès vous attaque tous les deux !' },
   ja: { 'Ares': 'アレス', 'Lutem lado a lado!': '肩を並べて戦え！', 'Ares derrotado!': 'アレスを倒した！', 'Defenda os dois!': '二人とも守れ！', 'Agora, juntos!': '今だ、一緒に！', 'Ares ataca os dois!': 'アレスが二人を狙う！' }
 };
 for (const l in ARE_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) for (const k in ARE_TR[l]) if (!(k in TRADUCOES[l])) TRADUCOES[l][k] = ARE_TR[l][k];
