@@ -26,6 +26,22 @@ const VIVOS = {                        // sobe: quanto a cabeça sobe com o ar; 
   'medusa/medusa-parada': { sobe: 3.2 },
   'minotauro/minotauro-parado': { sobe: 5 },
   'zeus/zeus-parado': { sobe: 4.2, olhos: [179, 64, 67, 23] },
+  // poses que o chefe segura por mais tempo (sem piscar)
+  'afrodite/afrodite-golpe': { sobe: 3, ciclo: 1.8, folga: 12 },
+  'ares/ares-ergue': { sobe: 4, ciclo: 1.8, folga: 12 },
+  'bruxa/bruxa-feitico': { sobe: 4, ciclo: 1.8, folga: 12 },
+  'ciclope/ciclope-ergue': { sobe: 4, ciclo: 1.6, folga: 12 },
+  'ciclope/ciclope-tonto': { sobe: 6, ciclo: 3, folga: 12 },
+  'fantasma/capitao-fantasma-preparando': { sobe: 5, ciclo: 2.4, folga: 12 },
+  'hades/hades-arma': { sobe: 3, ciclo: 2.2, folga: 12 },
+  'hades/hades-livro': { sobe: 3, ciclo: 3, folga: 12 },
+  'medusa/medusa-petrificando': { sobe: 3, ciclo: 2.6, folga: 12 },
+  'minotauro/minotauro-raspa-frente': { sobe: 4, ciclo: 1.3, folga: 12 },
+  'minotauro/minotauro-tonto': { sobe: 6, ciclo: 3, folga: 12 },
+  'poseidon/poseidon-ergue': { sobe: 3.5, ciclo: 2.2, folga: 12 },
+  'sereia/sereia-preparando': { sobe: 3.6, ciclo: 2.4, folga: 12 },
+  'zeus/zeus-ergue': { sobe: 3.5, ciclo: 2, folga: 12 },
+  'zeus/zeus-lanca': { sobe: 3, ciclo: 2, folga: 12 },
   // Guardiões (js/chefes/subchefes.js): cada um no seu ritmo (ciclo) e com borda maior (folga), para asa e rabo não cortarem
   '../subchefes/aranha': { sobe: 0, ciclo: 1.7, folga: 24 },
   '../subchefes/arraia': { sobe: 0, ciclo: 2, folga: 24 },
@@ -52,7 +68,22 @@ const VIVOS = {                        // sobe: quanto a cabeça sobe com o ar; 
   '../subchefes/tambor': { sobe: 0, ciclo: 1.5, folga: 24 },
   '../subchefes/tentaculo': { sobe: 0, ciclo: 3, folga: 24 },
   '../subchefes/tentaculo-2': { sobe: 0, ciclo: 3, folga: 24 },
-  // vendedores da taverna (js/menu/taverna.js)
+  '../subchefes/baiacu-2': { sobe: 0, ciclo: 1.1, folga: 24 },
+  '../subchefes/cavalo-mares-2': { sobe: 0, ciclo: 1.1, folga: 24 },
+  '../subchefes/concha-2': { sobe: 5, ciclo: 1.3, folga: 24 },
+  '../subchefes/ermitao-2': { sobe: 0, ciclo: 1.2, folga: 24 },
+  '../subchefes/livro-2': { sobe: 0, ciclo: 0.9, folga: 24 },
+  '../subchefes/morcego-2': { sobe: 0, ciclo: 1.3, folga: 24 },
+  '../subchefes/narval-2': { sobe: 0, ciclo: 0.7, folga: 24 },
+  '../subchefes/sapo-2': { sobe: 0, ciclo: 1.2, folga: 24 },
+  '../subchefes/serpente-pedra-2': { sobe: 6, ciclo: 2.4, folga: 24 },
+  // vendedores da taverna (js/menu/taverna.js); acenando = o joinha de quando você chega ou compra
+  '../taverna/castor-acenando': { sobe: 5, ciclo: 1.1, folga: 12 },
+  '../taverna/espadarte-acenando': { sobe: 5, ciclo: 1.1, folga: 12 },
+  '../taverna/garca-acenando': { sobe: 5, ciclo: 1.1, folga: 12 },
+  '../taverna/morsa-acenando': { sobe: 5, ciclo: 1.1, folga: 12 },
+  '../taverna/orangotango-acenando': { sobe: 5, ciclo: 1.1, folga: 12 },
+  '../taverna/taverneiro-acenando': { sobe: 5, ciclo: 1.1, folga: 12 },
   '../taverna/castor-parado': { sobe: 4, olhos: [174, 66, 84, 22] },
   '../taverna/espadarte-parado': { sobe: 3.6, olhos: [200, 82, 28, 19] },
   '../taverna/garca-parada': { sobe: 3.4, olhos: [127, 46, 76, 29] },
@@ -80,7 +111,10 @@ function vivoLiga(im, nome) {
 // no lugar de ctx.drawImage(im, x, y, w, h)
 // (fase: segundos a mais, para dois iguais na tela não se mexerem juntos)
 function vivoPinta(im, x, y, w, h, fase) {
-  if (!vivoOk(im)) { ctx.drawImage(im, x, y, w, h); return; }
+  if (!vivoOk(im)) {                                                       // pose rápida, sem folha: só respira, sem tirar o pé do chão
+    const ar = 0.004 * Math.sin(clock * 3.6 + (fase || 0));
+    ctx.drawImage(im, x + w * ar / 2, y - h * ar * 2, w * (1 - ar), h * (1 + ar * 2)); return;
+  }
   const V = VIVO, iw = im.naturalWidth, ih = im.naturalHeight, kx = w / iw, ky = h / ih, F = im.vivo, fw = F.naturalWidth / V.col, fh = F.naturalHeight / (V.n / V.col);
   const t = clock + (im.vivoDados.fase || 0) + (fase || 0), q = Math.floor(t / (im.vivoDados.ciclo || V.ciclo) * V.n) % V.n, fo = im.vivoDados.folga || V.folga;
   const [rx, rw] = im.vivoDados.rec || [0, iw];
@@ -92,10 +126,10 @@ function vivoPinta(im, x, y, w, h, fase) {
 }
 // Capítulo 1: a arte parada já vem no carregamento do jogo; a folha só baixa quando o chefe vai aparecer (startBoss, em chefes.js)
 const VIVO_CAP1 = {
-  sereia: () => [[SEREIA_POSES.parada.img, 'sereia/sereia-parada']], fantasma: () => [[FANT_POSES.parado.img, 'fantasma/capitao-fantasma-parado']],
+  sereia: () => [[SEREIA_POSES.parada.img, 'sereia/sereia-parada'], [SEREIA_POSES.preparando.img, 'sereia/sereia-preparando']], fantasma: () => [[FANT_POSES.parado.img, 'fantasma/capitao-fantasma-parado'], [FANT_POSES.preparando.img, 'fantasma/capitao-fantasma-preparando']],
   tartaruga: () => [[TARTARUGA_POSES.parada.img, 'tartaruga/tartaruga-parada']], tubarao: () => [[TUB_POSES.parado, 'tubarao/tubarao-parado']],
   caranguejo: () => [[CARANG_POSES.parado, 'caranguejo/caranguejo-parado']], enguia: () => [[ENG.apagada, 'enguia/enguia-apagada'], [ENG.acesa, 'enguia/enguia-acesa']],
   musico: () => [[MUS.tocando, 'musico/musico-tocando']], baleia: () => [[BALEIA_POSES.parada.img, 'baleia/baleia-parada']],
-  bruxa: () => [[BRU.costurando, 'bruxa/bruxa-costurando']], kraken: () => [[KR.corpo, 'kraken/kraken-corpo'], [KR.furioso, 'kraken/kraken-furioso']]
+  bruxa: () => [[BRU.costurando, 'bruxa/bruxa-costurando'], [BRU.feitico, 'bruxa/bruxa-feitico']], kraken: () => [[KR.corpo, 'kraken/kraken-corpo'], [KR.furioso, 'kraken/kraken-furioso']]
 };
 function vivoDoChefe(kind) { if (VIVO_CAP1[kind]) for (const [im, nome] of VIVO_CAP1[kind]()) vivoLiga(im, nome); }

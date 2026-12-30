@@ -41,7 +41,7 @@ function minoCarrega() {
   if (MINO.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in MINO_POSES) MINO[k] = cria('chefes/minotauro/minotauro-' + k + '.png');
-  vivoLiga(MINO.parado, 'minotauro/minotauro-parado');
+  vivoLiga(MINO.parado, 'minotauro/minotauro-parado'); vivoLiga(MINO.tonto, 'minotauro/minotauro-tonto'); vivoLiga(MINO['raspa-frente'], 'minotauro/minotauro-raspa-frente');
   MINO.fundo = cria('fundos/fundo-minotauro-base.jpg'); cenaLiga(MINO.fundo, 'minotauro', cria);
 }
 const minoOk = im => !!im && im.complete && im.naturalWidth > 0;

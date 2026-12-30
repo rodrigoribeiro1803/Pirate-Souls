@@ -35,7 +35,7 @@ function afrCarrega() {
   if (AFR.parada) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in AFR_POSES) AFR[k] = cria('chefes/afrodite/afrodite-' + k + '.png');
-  vivoLiga(AFR.parada, 'afrodite/afrodite-parada'); vivoLiga(AFR.olha, 'afrodite/afrodite-olha');
+  vivoLiga(AFR.parada, 'afrodite/afrodite-parada'); vivoLiga(AFR.olha, 'afrodite/afrodite-olha'); vivoLiga(AFR.golpe, 'afrodite/afrodite-golpe');
   AFR.tufos = [1, 2, 3, 4].map(n => cria('chefes/afrodite/tufo-' + n + '.png'));
   AFR.espumaV = cria('chefes/afrodite/espuma-video.webp');
   AFR.fundo = cria('fundos/fundo-afrodite-base.jpg'); cenaLiga(AFR.fundo, 'afrodite', cria);

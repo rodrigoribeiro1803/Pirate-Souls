@@ -107,6 +107,25 @@ const ilhasImgs = {};
 function ilhasLoad(nome) { const im = new Image(); im.src = 'assets/images/ilhas/' + nome; return im; }
 ilhasImgs.fundo = ilhasLoad('ilhas-fundo.jpg');
 for (const il of ILHAS_CAP1.concat(CAPITULOS[1].pronto || ILHAS_TESTE ? ILHAS_CAP2 : [])) ilhasImgs[il.chefe] = ilhasLoad('ilha-' + il.chefe + '.png');
+// Ilhas vivas: a água bate em volta, a lava e as cachoeiras correm, o fogo, a névoa, as palmeiras e os tentáculos se mexem.
+// viva-<chefe>.webp = 16 quadros em ciclo (4x4), feitos por scripts/ilhas_vivas.py a partir da própria ilha. Só as ilhas abertas
+// têm vida (as trancadas seguem paradas e sem cor), e a folha só baixa quando a ilha aparece no mapa. Sem a folha: ilha parada.
+const ILHA_VIVA = { n: 16, col: 4, seg: 2.6, folga: 10 };
+const ilhasVivas = {};
+function ilhaPinta(i, im, x, y, w, h) {
+    const id = ILHAS[i].chefe;
+    let v = ilhasVivas[id];
+    if (!v && im === ilhasImgs[id]) {
+        v = ilhasVivas[id] = { im: new Image(), ok: false };
+        v.im.src = 'assets/images/ilhas/viva-' + id + '.webp';
+        const foi = () => { v.ok = true; };
+        v.im.decode().then(foi, foi);   // decodifica antes, para o mapa não engasgar (se o navegador recusar, vale a folha carregada)
+    }
+    if (!v || !v.ok || !ilhasOk(v.im)) { ctx.drawImage(im, x, y, w, h); return; }
+    const V = ILHA_VIVA, q = Math.floor((clock + i * 0.7) / V.seg * V.n) % V.n, fw = v.im.naturalWidth / V.col, fh = v.im.naturalHeight / V.col;
+    const fx = V.folga * w / im.naturalWidth, fy = V.folga * h / im.naturalHeight;
+    ctx.drawImage(v.im, q % V.col * fw, Math.floor(q / V.col) * fh, fw, fh, x - fx, y - fy, w + 2 * fx, h + 2 * fy);
+}
 const ilhaProvisoria = new Image(); ilhaProvisoria.src = 'assets/images/menu/ilha-jogar.png';   // enquanto a ilha do chefe não chega
 const ilhasOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -615,7 +634,7 @@ function ilhasDesenhaIlha(i) {
     // ilha
     const im = ilhaImg(i), w = r.w * esc, h = r.h * esc;
     if (ilhasOk(im)) {
-        if (aberta) ctx.drawImage(im, r.x - w / 2, r.y - h / 2, w, h);
+        if (aberta) ilhaPinta(i, im, r.x - w / 2, r.y - h / 2, w, h);
         else desenhaFiltrada(im, 'grayscale(1) sepia(0.35) brightness(0.72)', r.x - w / 2, r.y - h / 2, w, h);
     }
     // névoa nas trancadas

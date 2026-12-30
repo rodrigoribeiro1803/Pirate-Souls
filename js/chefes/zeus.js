@@ -38,7 +38,7 @@ function zeuCarrega() {
   if (ZEU.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in ZEU_POSES) ZEU[k] = cria('chefes/zeus/zeus-' + k + '.png');
-  vivoLiga(ZEU.parado, 'zeus/zeus-parado');
+  vivoLiga(ZEU.parado, 'zeus/zeus-parado'); vivoLiga(ZEU.ergue, 'zeus/zeus-ergue'); vivoLiga(ZEU.lanca, 'zeus/zeus-lanca');
   ZEU.raio = cria('chefes/zeus/raio.png');
   ZEU.raioV = cria('chefes/zeus/raio-video.webp');   // o raio vivo: folha de 16 quadros (2 colunas x 8 linhas), em ciclo
   ZEU.fundo = cria('fundos/fundo-zeus-base.jpg'); cenaLiga(ZEU.fundo, 'zeus', cria);

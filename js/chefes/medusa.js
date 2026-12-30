@@ -38,7 +38,7 @@ function medusaCarrega() {
   if (MED.parada) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of ['parada', 'petrificando', 'dano']) MED[k] = cria('chefes/medusa/medusa-' + k + '.png');
-  vivoLiga(MED.parada, 'medusa/medusa-parada');
+  vivoLiga(MED.parada, 'medusa/medusa-parada'); vivoLiga(MED.petrificando, 'medusa/medusa-petrificando');
   // vídeo dela virando pedra: folha de 16 quadros (4x4) + a estátua rachada na mesma pose
   MED.virando = cria('chefes/medusa/medusa-pedra-video.webp'); MED.rachada = cria('chefes/medusa/medusa-pedra-rachada.webp');
   MED.pedra = cria('chefes/medusa/barril-pedra.png');

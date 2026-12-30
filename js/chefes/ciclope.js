@@ -36,7 +36,7 @@ function cicCarrega() {
   if (CIC.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k of [...Object.keys(CIC_POSES), 'bigorna']) CIC[k] = cria('chefes/ciclope/ciclope-' + k + '.png');
-  vivoLiga(CIC.parado, 'ciclope/ciclope-parado');
+  vivoLiga(CIC.parado, 'ciclope/ciclope-parado'); vivoLiga(CIC.tonto, 'ciclope/ciclope-tonto'); vivoLiga(CIC.ergue, 'ciclope/ciclope-ergue');
   CIC.fundo = cria('fundos/fundo-ciclope-base.jpg'); cenaLiga(CIC.fundo, 'ciclope', cria);
 }
 

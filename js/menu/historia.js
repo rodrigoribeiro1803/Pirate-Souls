@@ -809,7 +809,7 @@ function histPagEsq(i, G) {
     histPapel(R, G);
     if (ilhasOk(im)) {   // zoom da página: corta a margem clara pintada em algumas artes
         const sc = Math.max(R.w / im.naturalWidth, R.h / im.naturalHeight) * (p.zoom || 1), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
-        ctx.drawImage(im, R.x + (R.w - iw) * (p.fx != null ? p.fx : 0.5), R.y + (R.h - ih) / 2, iw, ih);   // fx: puxa o corte para o lado (0 = esquerda, 1 = direita)
+        ctx.drawImage(im === histImgs[p.img] ? pagViva(im, p.img) : im, R.x + (R.w - iw) * (p.fx != null ? p.fx : 0.5), R.y + (R.h - ih) / 2, iw, ih);   // fx: puxa o corte para o lado (0 = esquerda, 1 = direita)
         ctx.fillStyle = 'rgba(232,206,150,0.15)'; ctx.fillRect(R.x, R.y, R.w, R.h);
     }
     histSombra(R, G);

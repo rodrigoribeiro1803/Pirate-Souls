@@ -519,7 +519,7 @@ function tavCenaSala(s) {
     const r = tavVendedorRect(s);
     if (r) {
         tavSombra(r.pe.x + Math.sign(r.pe.x - tavTx(TAV.lampiao.x, 0).x) * 4 * r.k, r.pe.y - 2 * r.k, r.w * 0.42, 10 * r.k, 0.55);   // sombra no chão
-        const V = TAV_SALAS[s].vendedor; if (r.im === tavImgs[V.parado]) vivoLiga(r.im, '../taverna/' + V.parado.slice(0, -4));   // a folha viva só baixa quando a loja aparece
+        const V = TAV_SALAS[s].vendedor; for (const n of [V.parado, V.acenando]) if (tavOk(tavImgs[n])) vivoLiga(tavImgs[n], '../taverna/' + n.slice(0, -4));   // as folhas vivas só baixam quando a loja aparece
         const vivo = vivoOk(r.im), resp = vivo ? 1 : 1 + Math.sin(clock * 2.2) * 0.01;          // respirando
         ctx.save(); ctx.translate(r.pe.x, r.pe.y); ctx.scale(1, resp);
         if (vivo) vivoPinta(r.im, -r.w / 2, -r.h, r.w, r.h);   // (a luz da sala já vem na folha)
@@ -642,7 +642,7 @@ function tavCenaTaverna() {
       const im = tavImgs[tavAceno > 0 ? 'taverneiro-acenando.png' : 'taverneiro-parado.png'];
       if (tavOk(im)) {
           const w = TAV.polvo.w * p.k, h = w * im.naturalHeight / im.naturalWidth;
-          if (im === tavImgs['taverneiro-parado.png']) vivoLiga(im, '../taverna/taverneiro-parado');
+          for (const n of ['taverneiro-parado', 'taverneiro-acenando']) if (tavOk(tavImgs[n + '.png'])) vivoLiga(tavImgs[n + '.png'], '../taverna/' + n);
           const resp = vivoOk(im) ? 1 : 1 + Math.sin(clock * 2.2) * 0.012;
           ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, resp);
           vivoPinta(im, -w / 2, -h, w, h); ctx.restore();

@@ -37,6 +37,7 @@ function posCarrega() {
   if (POS.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; }, n2 = n => String(n).padStart(2, '0');
   for (const k in POS_POSES) POS[k] = cria('chefes/poseidon/poseidon-' + k + '.png');
+  vivoLiga(POS.ergue, 'poseidon/poseidon-ergue');
   POS.vivo = cria('chefes/poseidon/vivo.webp'); POS.pisca = cria('chefes/poseidon/pisca.png');
   POS.onda = Array.from({ length: 6 }, (_, i) => cria('chefes/poseidon/onda-' + n2(i + 1) + '.webp'));
   POS.abre = Array.from({ length: 14 }, (_, i) => cria('chefes/poseidon/abre-' + n2(i + 1) + '.webp'));
@@ -167,7 +168,7 @@ function posSprite(pose, x, pe, sy) {
   const k = posAltura() / 760, w = im.naturalWidth * k, h = im.naturalHeight * k;
   ctx.save(); ctx.translate(x, pe); ctx.scale(1, sy || 1);
   if (pose === 'parado' && minoOk(POS.vivo)) posDesenhaVivo(POS.vivo, k);
-  else ctx.drawImage(im, -w * POS_POSES[minoOk(POS[pose]) ? pose : 'parado'], -h, w, h); ctx.restore();
+  else vivoPinta(im, -w * POS_POSES[minoOk(POS[pose]) ? pose : 'parado'], -h, w, h); ctx.restore();
 }
 function posTufo(i, x, y, w, rot) {
   const im = POS.tufos && POS.tufos[i % 4];

@@ -36,7 +36,7 @@ function hadCarrega() {
   if (HAD.parado) return;
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in HAD_POSES) HAD[k] = cria('chefes/hades/hades-' + k + '.png');
-  vivoLiga(HAD.parado, 'hades/hades-parado');
+  vivoLiga(HAD.parado, 'hades/hades-parado'); vivoLiga(HAD.livro, 'hades/hades-livro'); vivoLiga(HAD.arma, 'hades/hades-arma');
   HAD.pagina = cria('chefes/hades/pagina.png');
   HAD.fundo = cria('fundos/fundo-hades-base.jpg'); cenaLiga(HAD.fundo, 'hades', cria);
 }

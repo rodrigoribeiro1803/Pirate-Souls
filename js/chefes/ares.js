@@ -36,7 +36,7 @@ function areCarrega() {
   const cria = p => { const i = new Image(); i.src = 'assets/images/' + p; return i; };
   for (const k in ARE_POSES) ARE[k] = cria('chefes/ares/ares-' + k + '.png');
   for (const k in ARE_MOR_POSES) ARE['mor-' + k] = cria('chefes/ares/morgana-' + k + '.png');
-  vivoLiga(ARE.parado, 'ares/ares-parado'); vivoLiga(ARE['mor-parada'], 'ares/morgana-parada');
+  vivoLiga(ARE.parado, 'ares/ares-parado'); vivoLiga(ARE['mor-parada'], 'ares/morgana-parada'); vivoLiga(ARE.ergue, 'ares/ares-ergue');
   ARE.escudo = cria('chefes/ares/escudo.png');
   ARE.fundo = cria('fundos/fundo-ares-base.jpg'); cenaLiga(ARE.fundo, 'ares', cria);
 }
