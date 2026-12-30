@@ -1281,6 +1281,12 @@ function desenhaAjustes(P) {
     const tw = ctx.measureText('Créditos').width;
     if (tw > C.w * 0.82) fs *= C.w * 0.82 / tw;
     uiTxt('Créditos', C.x + C.w / 2, C.y + C.h / 2 + 1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+    // versão instalada, ao lado dos Créditos (vem do sw.js; aberto direto do computador não aparece)
+    if (window.VERSAO_JOGO) {
+        ctx.save(); ctx.globalAlpha = 0.75;
+        ajTxtEsq(window.VERSAO_JOGO, C.x + C.w + P.w * 0.022, C.y + C.h / 2 + 1, Math.min(P.w * 0.034, 15), '#4a2a10', '#F4E6BC');
+        ctx.restore();
+    }
     // lista de idiomas aberta: por cima de tudo, desenrolando como um pergaminho
     if (ajIdiomaAberto) {
         const L = A.lista, u = Math.min(1, (clock - ajIdiomaT) / 0.16), e = 1 - Math.pow(1 - u, 3);

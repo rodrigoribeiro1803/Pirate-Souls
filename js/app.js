@@ -7,12 +7,12 @@
     if (location.protocol === 'file:') return;   // aberto direto do computador: sem app
 
     const TEXTOS = {
-        pt: ['Nova versão disponível!', 'Atualizar', 'Atualizando...'],
-        en: ['New version available!', 'Update', 'Updating...'],
-        es: ['¡Nueva versión disponible!', 'Actualizar', 'Actualizando...'],
-        it: ['Nuova versione disponibile!', 'Aggiorna', 'Aggiornamento...'],
-        fr: ['Nouvelle version disponible !', 'Mettre à jour', 'Mise à jour...'],
-        ja: ['新しいバージョンがあります！', '更新', '更新中...']
+        pt: ['Nova versão disponível!', 'Atualizar', 'Atualizando...', 'Baixando a versão nova'],
+        en: ['New version available!', 'Update', 'Updating...', 'Downloading new version'],
+        es: ['¡Nueva versión disponible!', 'Actualizar', 'Actualizando...', 'Descargando la nueva versión'],
+        it: ['Nuova versione disponibile!', 'Aggiorna', 'Aggiornamento...', 'Scarico la nuova versione'],
+        fr: ['Nouvelle version disponible !', 'Mettre à jour', 'Mise à jour...', 'Téléchargement en cours'],
+        ja: ['新しいバージョンがあります！', '更新', '更新中...', '新バージョンをダウンロード中']
     };
     let recarregando = false;
 
@@ -22,13 +22,16 @@
     function emPartida() {
         return typeof state !== 'undefined' && state === 'play' && !(typeof over !== 'undefined' && over);
     }
+    let baixando = -1;   // % da versão nova que já baixou (-1 = nada baixando)
     function mostraAviso(reg) {
-        regPendente = reg;
+        if (baixando >= 0) dispensado = false;   // escondeu a barra de baixando: o "Atualizar" aparece mesmo assim
+        regPendente = reg; baixando = -1;
         if (!caixa) criaCaixa();
         confere();
     }
     function confere() {
-        if (!regPendente || !caixa) return;
+        if ((!regPendente && baixando < 0) || !caixa) return;
+        pintaCaixa();
         const jogando = emPartida();
         if (estavaJogando && !jogando) dispensado = false;   // a partida acabou: o aviso volta
         estavaJogando = jogando;
@@ -39,6 +42,19 @@
         caixa.style.pointerEvents = ver ? 'auto' : 'none';
     }
     setInterval(confere, 400);
+    let caixaTxt = null, caixaBt = null;
+    function pintaCaixa() {   // baixando: só o texto com a porcentagem; pronto: texto e botão
+        const t = TEXTOS[typeof idioma !== 'undefined' && TEXTOS[idioma] ? idioma : 'pt'];
+        caixaTxt.textContent = regPendente ? t[0] : t[3] + ' ' + baixando + '%';
+        caixaBt.style.display = regPendente ? '' : 'none';
+        caixa.style.paddingRight = regPendente ? '12px' : '16px';
+    }
+    function mostraBaixando(pct) {
+        if (regPendente || !navigator.serviceWorker.controller) return;
+        baixando = Math.min(99, pct);
+        if (!caixa) criaCaixa();
+        confere();
+    }
     function criaCaixa() {
         const t = TEXTOS[typeof idioma !== 'undefined' && TEXTOS[idioma] ? idioma : 'pt'];
         caixa = document.createElement('div');
@@ -79,6 +95,7 @@
         };
         caixa.addEventListener('pointerup', solta);
         caixa.addEventListener('pointercancel', solta);
+        caixaTxt = txt; caixaBt = bt;
         caixa.append(alca, txt, bt);
         document.body.appendChild(caixa);
     }
@@ -109,22 +126,31 @@
             const temVersaoAntiga = !!navigator.serviceWorker.controller;
             reg.update().catch(() => { });   // confere já na abertura se saiu versão nova
             if (reg.waiting && temVersaoAntiga) mostraAviso(reg);
-            reg.addEventListener('updatefound', () => {
-                const nova = reg.installing;
+            const segue = nova => {
                 if (!nova) return;
                 nova.addEventListener('statechange', () => {
                     if (nova.state === 'installed' && navigator.serviceWorker.controller) mostraAviso(reg);
+                    if (nova.state === 'redundant' && !regPendente && caixa) { baixando = -1; dispensado = true; caixa.style.opacity = '0'; caixa.style.transform = 'translate(-50%,-140%)'; }   // o download parou: continua na próxima vez
                 });
-            });
+            };
+            segue(reg.installing);   // o navegador pode ter começado a baixar antes desta linha: sem isto o aviso nunca aparecia
+            reg.addEventListener('updatefound', () => segue(reg.installing));
             // voltou para o jogo depois de um tempo fora: confere se saiu versão nova
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { }); });
+            setInterval(() => { if (document.visibilityState === 'visible' && !emPartida() && !regPendente && !reg.installing) reg.update().catch(() => { }); }, 300000);   // jogo aberto por muito tempo: confere a cada 5 min
+            const ativo = navigator.serviceWorker.controller || reg.active;
+            if (ativo) ativo.postMessage('versao');
         }).catch(() => { });
 
         // a troca não veio, mas os arquivos novos já entraram (ver sw.js)
-        navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'pronta') recarrega(); });
+        navigator.serviceWorker.addEventListener('message', e => {
+            if (e.data === 'pronta') recarrega();
+            else if (e.data && e.data.versao) window.VERSAO_JOGO = e.data.versao;          // aparece nos Ajustes (js/game.js)
+            else if (e.data && e.data.baixando >= 0) mostraBaixando(e.data.baixando);
+        });
         // a versão nova assumiu: recarrega uma vez
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!document.getElementById('aviso-versao')) return;   // 1ª instalação não recarrega no meio do jogo
+            if (!regPendente) return;   // 1ª instalação não recarrega no meio do jogo
             recarrega();
         });
     });

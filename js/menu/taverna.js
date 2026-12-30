@@ -364,9 +364,12 @@ function tavPlaquinha(txt, r) {
     ctx.save(); const s = Math.min(1, W / 430) * 0.62; ctx.translate(r.x + r.w / 2, r.y + r.h + 4); ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore();
 }
 // placa grande com o nome da sala (na frente do balcão)
+// altura da placa: no lugar dela na arte, mas sempre com espaço para as bolinhas das lojas embaixo (no tablet elas cobriam a placa)
+const tavIconeR = () => Math.max(17, Math.min(23, W / 19));
+function tavPlacaY() { const s = Math.min(1.3, W / 330), r = tavIconeR(); return Math.max(30 * s, Math.min(tavTx(tavCentroX, TAV.placa.y).y, H - 2 * r - 32 - 44 * s)); }
 function tavPlacaSala(txt) {
     const q = tavTx(tavCentroX, TAV.placa.y);   // placa sempre no meio da tela
-    if (typeof mapaPlaca === 'function') { ctx.save(); const s = Math.min(1.3, W / 330); ctx.translate(q.x, Math.max(q.y, 30 * s));   // (tela larga: a placa não some para cima)
+    if (typeof mapaPlaca === 'function') { ctx.save(); const s = Math.min(1.3, W / 330); ctx.translate(q.x, tavPlacaY());
         ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); }
 }
 // retângulo do vendedor da sala na tela (null se não tem ou a imagem não existe)
@@ -525,7 +528,7 @@ function tavCenaSala(s) {
     }
     tavPoeira();
     if (!tavSub) tavPlacaSala(TAV_SALAS[s].nome);   // com o livro aberto a placa aparecia atrás do número da página
-    if (r && tavFalaT > 0 && tavFalaSala === s) tavBalao(tavFala, r.pe.x + r.w * 0.15, r.y + r.h * 0.13, Math.min(1, tavFalaT * 3));
+    if (r && tavFalaT > 0 && tavFalaSala === s) tavBalao(tavFala, r.pe.x + r.w * 0.15, r.y + r.h * (TAV_SALAS[s].vendedor.balao || 0.02), Math.min(1, tavFalaT * 3));
 }
 function tavSalaOk(s) { const S = TAV_SALAS[s]; return s === 0 || (!!S && (tavOk(tavImgs[S.fundo]) || (!!S.prov && tavOk(tavImgs[S.prov.fundo])))); }
 // as setas dão a volta: depois do Estaleiro vem Mascotes de novo (e vice-versa)
@@ -547,7 +550,7 @@ function tavIrPara(para, dir) {
 // setas dos lados da placa
 function tavSetas() {
     const q = tavTx(tavCentroX, TAV.placa.y), s = Math.min(1.3, W / 330), d = Math.min(W / 2 - 30, 125 * s);
-    return { esq: { x: q.x - d, y: q.y + 2, r: 22 }, dir: { x: q.x + d, y: q.y + 2, r: 22 } };
+    const y = tavPlacaY() + 2; return { esq: { x: q.x - d, y: y, r: 22 }, dir: { x: q.x + d, y: y, r: 22 } };
 }
 function tavDesenhaSetas() {
     const S = tavSetas();
@@ -565,8 +568,8 @@ function tavDesenhaSetas() {
 // fileira de bolinhas embaixo da placa: uma por loja, a aberta maior e com aro dourado
 function tavIconesGeom() {
     const lista = TAV_ORDEM.filter(tavSalaOk);
-    const r = Math.max(17, Math.min(23, W / 19)), passo = r * 2.55;
-    const y = Math.min(H - r - 18, tavTx(TAV.placa.x, TAV.placa.y).y + Math.min(1.3, W / 330) * 44 + r + 14);   // no chão, embaixo da placa (perto do dedão)
+    const r = tavIconeR(), passo = r * 2.55;
+    const y = Math.min(H - r - 18, tavPlacaY() + Math.min(1.3, W / 330) * 44 + r + 14);   // no chão, embaixo da placa (perto do dedão)
     const x0 = W / 2 - passo * (lista.length - 1) / 2;
     return lista.map((s, i) => ({ s: s, x: x0 + passo * i, y: y, r: r }));
 }

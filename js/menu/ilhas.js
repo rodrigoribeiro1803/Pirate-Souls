@@ -81,7 +81,7 @@ function ilhaChefeLuta(i) { const il = ILHAS[i]; return il ? (il.prov || il.chef
 const ILHAS_MW = 756;          // largura do mapa
 const ILHAS_PASSO = 300;       // distância na altura entre uma ilha e a próxima
 const ILHAS_TOPO = 580;        // espaço acima da última ilha (névoa do "em breve")
-const ILHAS_BASE = 300;        // espaço abaixo da 1ª ilha
+const ILHAS_BASE = 345;        // espaço abaixo da 1ª ilha
 const ILHAS_LARG = 300;        // largura de cada ilha
 const ILHAS_ZIGUE = [378, 215, 535, 245, 510, 225, 540, 260, 500, 230];   // x de cada ilha quando ela não tem 'x'
 const ILHAS_FAIXA = { y: 330, h: 680 };   // faixa do mapa-fundo.jpg repetida enquanto não há ilhas-fundo.jpg
@@ -481,8 +481,9 @@ function ilhasEmBreve() {
 // faixa "Capítulo 1" no começo do mapa, abaixo da 1ª ilha
 function ilhasFaixaCapitulo() {
     const p = ilhaMapaPos(0);
-    ilhasFita('Capítulo ' + (capAtual + 1), ilhasTx(ILHAS_MW / 2, p.y + 205), 30);
-    if (capAtual === 1) ilhasFita('Voltar ao Capítulo 1', ilhasTx(ILHAS_MW / 2, p.y + 265), 22, 'cap1');
+    const c = ilhasTx(ILHAS_MW / 2, p.y + 205);
+    ilhasFita('Capítulo ' + (capAtual + 1), c, 30);
+    if (capAtual === 1) ilhasFita('Voltar ao Capítulo 1', { x: c.x, y: c.y + Math.max(66 * c.k, 44), k: c.k }, 22, 'cap1');   // 44 px no mínimo: em tela pequena as fitas encostavam
 }
 let ilhasFitas = [];   // fitas que dá para tocar (trocam de capítulo), refeitas a cada quadro
 function ilhasFita(texto, c, tam0, acao) {   // fita de pergaminho com texto
@@ -757,7 +758,7 @@ function ilhasPlacaCapitulo(cx, cy) {   // capítulo + estrelas do capítulo, lo
     ctx.beginPath(); ctx.moveTo(x0 + wc + gap / 2, cy - 7); ctx.lineTo(x0 + wc + gap / 2, cy + 7); ctx.stroke();
     ctx.restore();
     uiTxt(cap, x0 + wc / 2, cy + 1, fc, '#E8C98A', '#2a1a10', FONTE_TXT, 4);
-    estrelaDesenha(x0 + wc + gap + er, cy, er, ilhasEstrelasTotal() > 0);
+    estrelaDesenha(x0 + wc + gap + er, cy, er, true);   // sempre dourada: apagada sumia no fundo escuro
     uiTxt(tot, x0 + wc + gap + er * 2 + 5 + wn / 2, cy + 1, fn, '#FFE9A8', '#2a1a10', FONTE_NUM, 4);
 }
 function ilhasSetaVolta(x, y, r) {   // seta para a esquerda (voltar)

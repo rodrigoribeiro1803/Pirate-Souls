@@ -1835,7 +1835,7 @@ const FIM_ESTRELAS_H = 46;   // altura da fila de estrelas no topo do cartão de
 function fimCardHistoria(cx, y0, cw, ch) {
     const H_ = histIlha(ilhaAtual);
     // estrelas ganhas nesta partida, uma de cada vez com um pulinho
-    estrelasFila(cx, y0 + 30, 17, ilhaEstrelasGanhas, k => {
+    estrelasFila(cx, y0 + 35, 17, ilhaEstrelasGanhas, k => {
         const t = clock - overEm - ESTRELA_ESPERA - k * ESTRELA_PASSO;
         return t <= 0 ? 0 : t < 0.3 ? 0.4 + 0.6 * easeBack(t / 0.3) : 1;
     });
