@@ -1,6 +1,6 @@
 // ======================================================
 //  CONQUISTAS
-//  - Pontos numa partida: 100, 250, 500, 750 e 1000
+//  - Pontos numa partida: 100, 250, 500, 750, 1000 e 1500
 //    (bloqueada: medalha apagada, mas já mostrando a meta)
 //  - Um chefe derrotado = conquista com o rosto dele
 //    (bloqueada: "?" no lugar do rosto)
@@ -8,7 +8,7 @@
 //  (carregue ANTES do game.js)
 // ======================================================
 
-const CONQ_PONTOS = [100, 250, 500, 750, 1000];
+const CONQ_PONTOS = [100, 250, 500, 750, 1000, 1500];
 // material de cada medalha. Se existir a arte própria (assets/images/conquistas/medalha-<material>.png), ela é usada;
 // senão, a medalha de ouro é "pintada" no código com o filtro abaixo.
 const CONQ_MATERIAL = {
@@ -16,7 +16,8 @@ const CONQ_MATERIAL = {
   250: { nome: 'Prata', img: 'medalha-prata', filtro: 'grayscale(1) brightness(1.18) contrast(1.05)', txt: '#2a2e36', cont: '#F2F4F8' },
   500: { nome: 'Ouro', img: 'medalha', filtro: 'none', txt: '#7a2a0a', cont: '#FFF1C2' },
   750: { nome: 'Esmeralda', img: 'medalha-esmeralda', filtro: 'hue-rotate(100deg) saturate(1.8) brightness(0.72) contrast(1.15)', txt: '#073a22', cont: '#C9F7DD' },
-  1000: { nome: 'Pérola Negra', img: 'medalha-perola-negra', filtro: 'grayscale(1) brightness(0.42) contrast(1.4)', txt: '#F4ECFF', cont: '#120c18' },
+  1000: { nome: 'Diamante Azul', img: 'medalha-diamante-azul', filtro: 'hue-rotate(180deg) saturate(1.8) brightness(0.7) contrast(1.15)', txt: '#F2F8FF', cont: '#0a1a4e' },
+  1500: { nome: 'Pérola Negra', img: 'medalha-perola-negra', filtro: 'grayscale(1) brightness(0.42) contrast(1.4)', txt: '#F4ECFF', cont: '#120c18' },
 };
 
 // Chefes: para colocar um novo (Tubarão, Kraken, Caranguejo...), copie uma linha.
@@ -79,7 +80,7 @@ const CONQ_ORDEM = ['sereia', 'fantasma', 'tartaruga', 'tubarao', 'caranguejo', 
 CONQ_CHEFES.sort((a, b) => CONQ_ORDEM.indexOf(a.id) - CONQ_ORDEM.indexOf(b.id));
 
 const conqImgs = {};
-for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-perola-negra', 'diario-fechado']) {
+for (const n of ['icone-conquistas', 'medalha', 'moldura-chefe', 'livro-fechado', 'medalha-bronze', 'medalha-prata', 'medalha-esmeralda', 'medalha-diamante-azul', 'medalha-perola-negra', 'diario-fechado']) {
   conqImgs[n] = new Image(); conqImgs[n].src = 'assets/images/conquistas/' + n + '.png';
 }
 for (const c of CONQ_CHEFES) {
@@ -105,9 +106,9 @@ function conqQuantas() {
 }
 
 // ---------- Selos da Jornada (Capítulo 1, 2ª edição) ----------
-// Selos de cera desenhados no código. 'conta' = progresso mostrado no balãozinho (ex.: 12/30).
+// Nove por aba (pedido dele, 30-12-2026). aba: 'facanhas' (Desafios), 'cap2'; sem nada = Capítulo 1. 'conta' = progresso mostrado no balãozinho (ex.: 12/30).
 // Quem já tinha progresso ganha os selos em silêncio ao abrir o jogo (conqJornadaCheck(false)).
-const CONQ_GUARD_META = 30;
+const CONQ_GUARD_META = 30, CONQ_PARRY_META = 10, CONQ_CASCO_META = 300;
 const CONQ_SELOS = [
   { id: 'terra', nome: 'Terra à Vista!', desc: 'Conquiste a primeira ilha.', cor: '#2d6a4a' },
   { id: 'adaga', nome: 'A Adaga da Rosa', desc: 'Encontre a adaga perdida na Praia do Tesouro.', cor: '#8a1c2a' },
@@ -115,13 +116,32 @@ const CONQ_SELOS = [
   { id: 'guardioes', nome: 'Caçador de Guardiões', desc: 'Derrote 30 Guardiões.', cor: '#2a4f8a',
     conta: () => Math.min(CONQ_GUARD_META, conqGuardTotal()) + '/' + CONQ_GUARD_META },
   { id: 'perfeita', nome: 'Ilha Perfeita', desc: 'Conquiste uma ilha com 3 estrelas.', cor: '#a8641a' },
-  { id: 'lobo', nome: 'Lobo do Mar', desc: 'Faça 500 pontos no modo Difícil.', cor: '#5a2a1a' },
-  { id: 'marsemfim', nome: 'Mar Sem Fim', desc: 'Derrote 3 chefes numa só partida do Infinito ou do Difícil.', cor: '#1d5a66' },
+  { id: 'porumfio', nome: 'Por um Fio', desc: 'Vença um chefe com uma única vida restante.', cor: '#b0566a' },
+  { id: 'lobo', aba: 'facanhas', nome: 'Lobo do Mar', desc: 'Faça 500 pontos no modo Difícil.', cor: '#5a2a1a' },
+  { id: 'marsemfim', aba: 'facanhas', nome: 'Mar Sem Fim', desc: 'Derrote 3 chefes numa só partida do Infinito ou do Difícil.', cor: '#1d5a66' },
+  { id: 'casco', aba: 'facanhas', nome: 'Casco Intacto', desc: 'Faça 300 pontos no Infinito ou no Difícil sem perder nenhuma vida.', cor: '#5f6b78' },
   { id: 'imbativel', nome: 'Imbatível', desc: 'Vença o Kraken sem perder nenhuma vida.', cor: '#6a2a78' },
   { id: 'mapa', nome: 'O Mapa dos Deuses', desc: 'Complete o Capítulo 1.', cor: '#9a3a12' },
   { id: 'dourado', nome: 'Selo Dourado', desc: 'Junte as 30 estrelas do Capítulo 1.', cor: 'ouro',
     conta: () => (typeof ILHAS_CAP1 !== 'undefined' ? ILHAS_CAP1.reduce((n, il) => n + (ilhasEstrelas()[il.chefe] || 0), 0) : 0) + '/30' },
+  // Capítulo 2: O Oceano dos Deuses
+  { id: 'trovao', aba: 'cap2', nome: 'Queda do Trovão', desc: 'Vença Zeus.', cor: '#3f8fc8' },
+  { id: 'nome', aba: 'cap2', nome: 'Nome Riscado', desc: 'Vença Hades.', cor: '#33343a' },
+  { id: 'instante', aba: 'cap2', nome: 'No Último Instante', desc: 'Faça 10 defesas perfeitas.', cor: '#a01f2a',
+    conta: () => Math.min(CONQ_PARRY_META, conqConta('pirateDefesas')) + '/' + CONQ_PARRY_META },
+  { id: 'olimpo', aba: 'cap2', nome: 'Guardas do Olimpo', desc: 'Derrote 30 Guardiões do Capítulo 2.', cor: '#8a5a2a',
+    conta: () => Math.min(CONQ_GUARD_META, conqGuard2Total()) + '/' + CONQ_GUARD_META },
+  { id: 'favor', aba: 'cap2', nome: 'Favor dos Deuses', desc: 'Conquiste uma ilha do Capítulo 2 com 3 estrelas.', cor: '#b9b2a2' },
+  { id: 'mares', aba: 'cap2', nome: 'Senhor das Marés', desc: 'Vença Poseidon sem perder nenhuma vida.', cor: '#12606a' },
+  { id: 'tronos', aba: 'cap2', nome: 'Os Três Tronos', desc: 'Vença Zeus, Hades e Poseidon.', cor: '#1e2c5c' },
+  { id: 'oceano', aba: 'cap2', nome: 'O Oceano dos Deuses', desc: 'Chegue ao reino de Poseidon.', cor: '#5a2f8a' },
+  { id: 'louros', aba: 'cap2', nome: 'Louros de Ouro', desc: 'Junte as 30 estrelas do Capítulo 2.', cor: 'ouro',
+    conta: () => (typeof ILHAS_CAP2 !== 'undefined' ? ilhasEstrelasTotal(ILHAS_CAP2) : 0) + '/30' },
 ];
+function conqConta(k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }
+function conqMais(k) { const n = conqConta(k) + 1; try { localStorage.setItem(k, String(n)); } catch (e) { } return n; }
+// Guardiões do Capítulo 2: quem já tinha vencido ilhas de lá começa com os três de cada uma
+function conqGuard2Total() { return Math.max(conqConta('pirateGuardioes2'), typeof ILHAS_CAP2 !== 'undefined' ? 3 * ILHAS_CAP2.filter(il => ilhasVencidas().includes(il.chefe)).length : 0); }
 function conqGuardTotal() { try { return +localStorage.getItem('pirateGuardioes') || 0; } catch (e) { return 0; } }
 function conqSelo(id, aviso) {
   const s = CONQ_SELOS.find(x => x.id === id);
@@ -140,14 +160,31 @@ function conqJornadaCheck(aviso) {
   if ((est.kraken || 0) >= 3) conqSelo('imbativel', aviso);
   if (ILHAS_CAP1.reduce((n, il) => n + (est[il.chefe] || 0), 0) >= ILHAS_CAP1.length * 3) conqSelo('dourado', aviso);
   if (conqGuardTotal() >= CONQ_GUARD_META) conqSelo('guardioes', aviso);
+  if (typeof ILHAS_CAP2 === 'undefined') return;                 // Capítulo 2
+  if (v.includes('zeus')) conqSelo('trovao', aviso);
+  if (v.includes('hades')) conqSelo('nome', aviso);
+  if (['zeus', 'hades', 'poseidon'].every(d => v.includes(d))) conqSelo('tronos', aviso);
+  if (ILHAS_CAP2.some(il => (est[il.chefe] || 0) >= 3)) conqSelo('favor', aviso);
+  if ((est.poseidon || 0) >= 3) conqSelo('mares', aviso);
+  if (v.includes('poseidon')) conqSelo('oceano', aviso);         // (cai no começo da luta: startBoss, em chefes.js)
+  if (ilhasEstrelasTotal(ILHAS_CAP2) >= ILHAS_CAP2.length * 3) conqSelo('louros', aviso);
+  if (conqGuard2Total() >= CONQ_GUARD_META) conqSelo('olimpo', aviso);
 }
+// uma defesa perfeita: parry no último instante (parryBrilha, em impacto.js)
+function conqDefesa() { if (conqMais('pirateDefesas') >= CONQ_PARRY_META) conqSelo('instante'); }
 // um Guardião derrotado (subchefes.js)
 function conqGuardiao() {
   const n = conqGuardTotal() + 1;
   try { localStorage.setItem('pirateGuardioes', String(n)); } catch (e) { }
   if (n >= CONQ_GUARD_META) conqSelo('guardioes');
+  if (modoJogo === 'historia' && ilhaCap(ilhaAtual) === 1) {
+    const m = conqGuard2Total() + 1; try { localStorage.setItem('pirateGuardioes2', String(m)); } catch (e) { }
+    if (m >= CONQ_GUARD_META) conqSelo('olimpo');
+  }
 }
 let conqPartidaChefes = 0, conqUltPts = 0;   // chefes vencidos na partida atual (Mar Sem Fim)
+let conqVidas = null, conqFerido = false;    // perdeu alguma vida nesta partida? (Casco Intacto)
+function conqPartidaNova() { conqPartidaChefes = 0; conqUltPts = 0; conqVidas = null; conqFerido = false; }   // restart(), em game.js
 
 // ---------- ganhar ----------
 let conqAvisos = [];   // fila de avisos "Conquista!" na tela
@@ -163,8 +200,11 @@ function conqGanhar(id, titulo, desenho) {
 function conqCheckPontos() {
   if (score < conqUltPts) conqPartidaChefes = 0;   // partida nova
   conqUltPts = score;
+  if (conqVidas !== null && lives < conqVidas) conqFerido = true;
+  conqVidas = lives;
   if (typeof modoJogo !== 'undefined' && modoJogo === 'dificil' && score >= 500) conqSelo('lobo');
   if (typeof modoJogo !== 'undefined' && modoJogo === 'historia') return;   // medalhas de pontos: só Infinito/Difícil
+  if (!conqFerido && score >= CONQ_CASCO_META) conqSelo('casco');
   for (const p of CONQ_PONTOS) {
     if (score >= p && !conqTem('pts' + p)) conqGanhar('pts' + p, p + ' pontos', { tipo: 'pts', valor: p });
   }
@@ -174,6 +214,7 @@ function conqChefe(kind) {
   const c = CONQ_CHEFES.find(x => x.id === kind);
   if (c) conqGanhar('chefe-' + c.id, c.nome + (c.fem ? ' derrotada' : ' derrotado'), { tipo: 'chefe', chefe: c });
   if (typeof modoJogo !== 'undefined' && modoJogo !== 'historia' && ++conqPartidaChefes >= 3) conqSelo('marsemfim');
+  if (lives > 0 && lives <= 1) conqSelo('porumfio');
 }
 
 // ---------- desenhos ----------
@@ -189,11 +230,11 @@ function conqDesenhaMedalha(x, y, s, valor, feita) {
   const filtro = !feita ? 'grayscale(1)' : (!propria && M.filtro !== 'none') ? M.filtro : 'none';
   if (okc(im)) desenhaFiltrada(im, filtro, x - s / 2, y - s / 2, s, s);
   else { ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(x, y + s * 0.1, s * 0.38, 0, Math.PI * 2); ctx.fill(); }
-  // brilho girando nas duas mais raras
-  if (feita && (valor === 750 || valor === 1000)) {
+  // brilho girando nas três mais raras
+  if (feita && valor >= 750) {
     const a = Math.max(0, Math.sin(clock * 2 + valor)) ** 8;
     if (a > 0.05) {
-      ctx.globalAlpha = a; ctx.fillStyle = valor === 750 ? '#E8FFF2' : '#F2E8FF';
+      ctx.globalAlpha = a; ctx.fillStyle = valor === 750 ? '#E8FFF2' : valor === 1000 ? '#E6F6FF' : '#F2E8FF';
       const pequeno = valor === 750;                                   // esmeralda: brilho bem discreto
       if (pequeno) ctx.globalAlpha = a * 0.5;
       const sx = x + s * 0.2, sy = y - s * 0.02, r = s * (pequeno ? 0.05 : 0.12) * (0.5 + a);
@@ -212,7 +253,25 @@ function conqDesenhaMedalha(x, y, s, valor, feita) {
 }
 
 // moldura com o rosto do chefe (ou "?" se ainda não derrotou)
+// retrato pronto: a moldura com o rosto é montada uma vez por tamanho e reaproveitada (a arte do chefe é grande para um retrato tão pequeno)
+const conqMolduras = new Map();
+function conqMoldura(s, c, feita) {
+  const k = Math.min(2, typeof telaDpr === 'function' ? telaDpr() : 1), t = Math.ceil(s * 1.1 * k), id = c.id + '|' + !!feita + '|' + t;
+  let m = conqMolduras.get(id);
+  if (m) return m;
+  if (!okc(conqImgs['moldura-chefe']) || (feita && !okc(c.im)) || (document.fonts && document.fonts.status !== 'loaded')) return null;
+  if (conqMolduras.size > 90) conqMolduras.clear();
+  m = document.createElement('canvas'); m.width = m.height = t;
+  const era = ctx; ctx = m.getContext('2d'); ctx.scale(t / (s * 1.1), t / (s * 1.1));
+  try { conqPintaChefe(s * 0.55, s * 0.55, s, c, feita); } finally { ctx = era; }
+  conqMolduras.set(id, m);
+  return m;
+}
 function conqDesenhaChefe(x, y, s, c, feita) {
+  const m = conqMoldura(s, c, feita);
+  if (m) ctx.drawImage(m, x - s * 0.55, y - s * 0.55, s * 1.1, s * 1.1); else conqPintaChefe(x, y, s, c, feita);
+}
+function conqPintaChefe(x, y, s, c, feita) {
   const hx = x + (0.498 - 0.5) * s, hy = y + (0.527 - 0.5) * s, hr = s * 0.325;   // buraco da moldura
   ctx.save();
   ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.clip();
@@ -390,6 +449,7 @@ const CONQ_AVISO_T = 2.8;
 function conqUpdate(dt) {
   if (!conqAvisos.length) return;
   const a = conqAvisos[0];
+  if (a.t === 0 && typeof boss !== 'undefined' && boss && (boss.phase === 'entry' || boss.t < 3.4) && boss.phase !== 'dying' && boss.phase !== 'out') return;   // espera a faixa com o nome do chefe sair
   if (a.t === 0 && typeof Som !== 'undefined') {
     if (Som.temAmostra('medalha')) Som.tocar('medalha');                          // fanfarra da medalha (assets/audio/sfx/medalha.mp3)
     else for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 90);     // sem o arquivo: 3 moedas
@@ -745,6 +805,7 @@ const SALA_MEDALHAS = {
   500: { nome: 'Contramestre', desc: 'Faça 500 pontos numa partida do Infinito ou do Difícil.' },
   750: { nome: 'Imediato', desc: 'Faça 750 pontos numa partida do Infinito ou do Difícil.' },
   1000: { nome: 'Senhor dos Mares', desc: 'Faça 1000 pontos numa partida do Infinito ou do Difícil.' },
+  1500: { nome: 'Lenda dos Sete Mares', desc: 'Faça 1500 pontos numa partida do Infinito ou do Difícil.' },
 };
 // selos secretos: só mostram uma dica até serem conquistados
 const SALA_SECRETOS = {
@@ -801,31 +862,31 @@ function salaGeom() {
   const seta = 34, F = { x: cx - rw / 2 + seta, y: abaY, w: rw - seta * 2 - (deitado ? 34 : 0), h: abaH }, aw = F.w / 3;
   const abas = SALA_ABAS.map((a, n) => ({ id: a.id, nome: a.nome, cap: a.cap, tranc: salaAbaTrancada(a), x0: n * aw, x: F.x + n * aw - salaAbaRola, y: abaY, w: aw, h: abaH }));
   salaAbaMax = Math.max(0, abas.length * aw - F.w);
-  return { cx: cx, rw: rw, placa: placa, abas: abas, faixaAbas: F, setas: [{ x: F.x - 18, y: abaY + abaH / 2, r: 15, d: -1 }, { x: F.x + F.w + 18, y: abaY + abaH / 2, r: 15, d: 1 }], quadro: quadro, titH: titH, borda: borda, lista: lista, est: est, cols: lista.w > (deitado ? 400 : 470) ? 4 : 3,
+  return { cx: cx, rw: rw, placa: placa, abas: abas, faixaAbas: F, setas: [{ x: F.x - 18, y: abaY + abaH / 2, r: 15, d: -1 }, { x: F.x + F.w + 18, y: abaY + abaH / 2, r: 15, d: 1 }], quadro: quadro, titH: titH, borda: borda, lista: lista, est: est, cols: 3,   // nove por aba: três fileiras de três
+   
     fechar: { x: deitado ? W - 28 : Math.min(W - 30, placa.x + placa.w - 4), y: topo + 14, r: deitado ? 18 : 20 } };
 }
 function salaAbaPara(a, F) { const w = a.w; return Math.max(0, Math.min(salaAbaMax, Math.round((a.x0 - w) / w) * w)); }   // a aba escolhida no meio, sem cortar as vizinhas
 function salaItens(aba) {
   aba = aba || salaAba;
-  const SELOS_MODOS = ['lobo', 'marsemfim'];   // selos do Infinito/Difícil (ficam fora dos capítulos)
   const selo = s => {
     const feita = conqTem('selo-' + s.id), secreto = !feita && SALA_SECRETOS[s.id];
     let prog = null;
     if (s.conta) { const m = String(s.conta()).split('/'); prog = [+m[0] || 0, +m[1] || 1]; }
     return { tipo: 'selo', cid: 'selo-' + s.id, s: s, feita: feita, nome: secreto ? '???' : s.nome, desc: secreto ? SALA_SECRETOS[s.id] : s.desc, prog: prog, secreto: !!secreto,
-      grupo: SELOS_MODOS.includes(s.id) ? 'Desafios' : 'Capítulo 1' };
+      grupo: s.aba === 'facanhas' ? 'Desafios' : s.aba === 'cap2' ? 'Capítulo 2' : 'Capítulo 1' };
   };
   if (aba === 'facanhas') {
     const rec = salaRecorde();
     return [{ tipo: 'titulo', nome: 'Modos Infinito e Difícil' }]
       .concat(CONQ_PONTOS.map(p => ({ tipo: 'medalha', cid: 'pts' + p, p: p, feita: conqTem('pts' + p), nome: SALA_MEDALHAS[p].nome, desc: SALA_MEDALHAS[p].desc, grupo: 'Desafios',
         prog: [conqTem('pts' + p) ? p : Math.min(rec, p), p] })))
-      .concat(CONQ_SELOS.filter(s => SELOS_MODOS.includes(s.id)).map(selo));
+      .concat(CONQ_SELOS.filter(s => s.aba === 'facanhas').map(selo));
   }
   if (aba === 'cap1') {
-    return [{ tipo: 'titulo', nome: 'As Ilhas Amaldiçoadas' }].concat(CONQ_SELOS.filter(s => !SELOS_MODOS.includes(s.id)).map(selo));
+    return [{ tipo: 'titulo', nome: 'As Ilhas Amaldiçoadas' }].concat(CONQ_SELOS.filter(s => !s.aba).map(selo));
   }
-  if (aba === 'cap2') return [{ tipo: 'titulo', nome: 'O Oceano dos Deuses' }, { tipo: 'aviso', disco: true, nome: 'O Oceano dos Deuses', desc: 'Os selos desta jornada ainda estão por vir. Uma nova lenda aguarda além do horizonte.' }];
+  if (aba === 'cap2' && salaCapAberto(1)) return [{ tipo: 'titulo', nome: 'O Oceano dos Deuses' }].concat(CONQ_SELOS.filter(s => s.aba === 'cap2').map(selo));
   const a = SALA_ABAS.find(x => x.id === aba);
   return [{ tipo: 'titulo', nome: a ? a.nome : '???' }, { tipo: 'aviso', tranca: true, nome: '???', desc: 'Esta parte da lenda ainda não foi revelada.' }];
 }
@@ -1067,7 +1128,7 @@ function conqDesenhaTela() {
   else { ctx.fillStyle = '#EFDDB0'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4; rrect(G.quadro.x, G.quadro.y, G.quadro.w, G.quadro.h, 12); ctx.fill(); ctx.stroke(); }
   if (itens.length) salaTitulo(G, itens);
   const selos = itens.filter(it => it.cid), aviso = itens.find(it => it.tipo === 'aviso');
-  const cw = L.w / G.cols, nl = Math.ceil(selos.length / G.cols), ch = nl ? Math.max(104, Math.min(158, L.h / nl)) : 0;
+  const cw = L.w / G.cols, nl = Math.ceil(selos.length / G.cols), ch = nl ? Math.max(84, Math.min(158, L.h / nl)) : 0;
   salaMax = Math.max(0, nl * ch - L.h); if (salaMax < 2) salaMax = 0;
   if (!salaToque) {   // inércia e volta elástica
     salaRola += salaVel * dt; salaVel *= Math.pow(0.04, dt);

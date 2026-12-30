@@ -54,7 +54,7 @@ function drawCaranguejoBackground(ctx, W, H, t, entry) {
     ctx.drawImage(cbgBase, 0, 0, CBG_W, CBG_H);
 
     // 2) água do fundo da caverna ondulando de leve (parte de cima, onde entra a luz)
-    cbgFatias(ctx, 230, 720, 60, 560, 6, y => Math.sin(t * 1.1 + y * 0.02) * 3);
+    cbgFatias(ctx, 230, 720, 60, 560, 8, y => Math.sin(t * 1.1 + y * 0.02) * 3);
     // 3) algas balançando
     for (const [x0, x1, yTop, yBase, amp, fase] of CBG_ALGAS) {
         cbgFatias(ctx, x0, x1, yTop, yBase, 5, y => {

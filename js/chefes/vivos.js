@@ -90,12 +90,31 @@ const VIVOS = {                        // sobe: quanto a cabeça sobe com o ar; 
   '../taverna/morsa-parada': { sobe: 4, olhos: [180, 73, 89, 33] },
   '../taverna/orangotango-parado': { sobe: 3.5, olhos: [159, 124, 64, 26] },
   '../taverna/taverneiro-parado': { sobe: 3.6, olhos: [262, 60, 97, 68] },
+  // mascotes do convés (scripts/mascotes_vivos.py; o piscar já vem na folha)
+  '../barco/gaivota-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/gaivota-2': { sobe: 0, ciclo: 0.42, folga: 24 },
+  '../barco/rato-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/rato-2': { sobe: 0, ciclo: 0.5, folga: 24 },
+  '../barco/gato-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/gato-2': { sobe: 0, ciclo: 0.5, folga: 24 },
+  '../barco/cachorro-1': { sobe: 0, ciclo: 2, folga: 24 },
+  '../barco/cachorro-2': { sobe: 0, ciclo: 0.44, folga: 24 },
+  '../barco/papagaio-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/papagaio-2': { sobe: 0, ciclo: 0.42, folga: 24 },
+  '../barco/tucano-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/tucano-2': { sobe: 0, ciclo: 0.42, folga: 24 },
+  '../barco/macaco-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/macaco-2': { sobe: 0, ciclo: 0.46, folga: 24 },
+  '../barco/arara-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/arara-2': { sobe: 0, ciclo: 0.42, folga: 24 },
+  '../barco/coruja-1': { sobe: 0, ciclo: 3.2, folga: 24 },
+  '../barco/coruja-2': { sobe: 0, ciclo: 0.42, folga: 24 },
   // Jasper, em cada roupa (rec: só essa faixa da largura foi guardada na folha: x, largura)
   '../capitao/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [185, 65, 50, 23] },
   '../capitao/roupas/almirante/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 23] },
   '../capitao/roupas/corsario/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [187, 67, 50, 23] },
   '../capitao/roupas/esqueleto/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 24] },
-  '../capitao/roupas/explorador/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [187, 66, 51, 23] },
+  '../capitao/roupas/explorador/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 23] },
   '../capitao/roupas/fantasma/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 23] },
   '../capitao/roupas/rei/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 67, 51, 23] },
 };
@@ -110,11 +129,19 @@ function vivoLiga(im, nome) {
 }
 // Movimento liso: as folhas têm poucos quadros por segundo (6 ou 7), e trocar de um para o outro dava a impressão de engasgo.
 // Aqui os dois quadros vizinhos são misturados na proporção certa, 60 vezes por segundo, numa telinha do tamanho do quadro.
-// pos = quadro com fração; devolve a telinha pronta para desenhar
-function vivoLiso(F, col, n, pos, fw, fh) {
+// pos = quadro com fração; larg = largura em que vai aparecer (px da tela); devolve a telinha pronta para desenhar
+// Celular frio: a telinha tem só o tamanho que aparece, e a mistura só é refeita quando mudou de verdade (um quinto de quadro,
+// umas 30 vezes por segundo nas folhas lentas); entre uma e outra vale a mesma telinha.
+const LISO_PASSO = 0.2;
+function vivoLiso(F, col, n, pos, fw, fh, larg) {
   const q = Math.floor(pos) % n, u = pos - Math.floor(pos), p = (q + 1) % n;
   let c = F.liso;
-  if (!c) { c = F.liso = document.createElement('canvas'); c.width = Math.round(fw); c.height = Math.round(fh); c.g = c.getContext('2d'); }
+  if (!c) { c = F.liso = document.createElement('canvas'); c.g = c.getContext('2d'); c.k = 0; c.pos = -9; }
+  const e = larg ? larg * telaDpr() / fw : 1, k = Math.max(c.k, e <= 0.5 ? 0.5 : e <= 0.75 ? 0.75 : 1);
+  if (k !== c.k) { c.k = k; c.pos = -9; c.width = Math.round(fw * k); c.height = Math.round(fh * k); }
+  const anda = pos - c.pos;
+  if (anda >= 0 && anda < LISO_PASSO) return c;
+  c.pos = pos;
   const g = c.g;
   g.globalCompositeOperation = 'copy'; g.globalAlpha = 1 - u; g.drawImage(F, q % col * fw, Math.floor(q / col) * fh, fw, fh, 0, 0, c.width, c.height);
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = u; g.drawImage(F, p % col * fw, Math.floor(p / col) * fh, fw, fh, 0, 0, c.width, c.height);
@@ -130,7 +157,7 @@ function vivoPinta(im, x, y, w, h, fase) {
   const V = VIVO, iw = im.naturalWidth, ih = im.naturalHeight, kx = w / iw, ky = h / ih, F = im.vivo, fw = F.naturalWidth / V.col, fh = F.naturalHeight / (V.n / V.col);
   const t = clock + (im.vivoDados.fase || 0) + (fase || 0), q = t / (im.vivoDados.ciclo || V.ciclo) * V.n % V.n, fo = im.vivoDados.folga || V.folga;
   const [rx, rw] = im.vivoDados.rec || [0, iw];
-  ctx.drawImage(vivoLiso(F, V.col, V.n, q, fw, fh), x + (rx - fo) * kx, y - fo * ky, (rw + 2 * fo) * kx, (ih + 2 * fo) * ky);
+  ctx.drawImage(vivoLiso(F, V.col, V.n, q, fw, fh, (rw + 2 * fo) * kx), x + (rx - fo) * kx, y - fo * ky, (rw + 2 * fo) * kx, (ih + 2 * fo) * ky);
   const u = (t % V.cada) / V.fecha, o = im.vivoDados.olhos;                // pisca: meio fechado, fechado, meio fechado
   if (!o || u >= 1 || !im.pisca.complete || !im.pisca.naturalWidth) return;
   const p = im.pisca, ph = p.naturalHeight / 2, ar = 0.5 - 0.5 * Math.cos(q / V.n * Math.PI * 2);

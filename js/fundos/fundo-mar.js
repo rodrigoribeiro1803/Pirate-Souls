@@ -43,7 +43,7 @@ function drawSeaBackground(ctx, W, H, t) {
   const arte = typeof chegadaBase === 'function' ? chegadaBase() : null, base = arte || seaBase;
   // chegadas do Cap. 2: as ruínas saem do mar perto do horizonte, então ali a água fica parada (senão as colunas quebram)
   const calmo = arte && typeof ilhaCap === 'function' && ilhaCap(ilhaAtual) === 1 ? SEA_CALMO_CAP2 : 0;
-  // só a parte de cima: da linha da água para baixo as faixas ondulando (passo 5) cobrem tudo, desenhar duas vezes só esquenta o celular
+  // só a parte de cima: da linha da água para baixo as faixas ondulando (passo 8) cobrem tudo, desenhar duas vezes só esquenta o celular
   const parado = (calmo || SEA_HORIZON) + 12, fk = base.naturalHeight / SEA_H;
   ctx.drawImage(base, 0, 0, base.naturalWidth, parado * fk, 0, 0, SEA_W, parado);
   if (!arte && typeof chegadaIlha === 'function') chegadaIlha(ctx, t);
@@ -88,7 +88,7 @@ function drawSeaBackground(ctx, W, H, t) {
   }
 
   // 5) mar ondulando: faixas horizontais balançando (mais forte perto de nós)
-  const sliceH = 5;
+  const sliceH = 8;   // (8 na arte = 4 px na tela: não se vê degrau, e são 40% menos desenhos por quadro que com 5)
   for (let y = calmo || SEA_HORIZON; y < SEA_H; y += sliceH) {
     const f = calmo ? Math.min(1, (y - calmo) / 160) : 1;          // a ondulação cresce aos poucos abaixo da parte parada
     const hh = Math.min(sliceH + 2, SEA_H - y);                   // cada faixa passa 2 px por baixo da próxima, para não abrir fresta entre elas

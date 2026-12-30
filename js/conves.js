@@ -60,7 +60,7 @@ const NAVIOS = {
                 texto: 'Tomado da frota do rei numa noite de tempestade. Até hoje a coroa oferece ouro por quem o comanda.' },
     junco:    { nome: 'Junco do Dragão', preco: 3200,
                 texto: 'Veio dos mares do Oriente, com lanternas vermelhas e um dragão dourado na vela. Nunca perdeu uma batalha.' },
-    nordico:  { nome: 'Drakkar Nórdico', preco: 3600,
+    nordico:  { nome: 'Drakkar Nórdico', preco: 3600, capitulo: 4,   // decisão dele (30-12-2026): guardado para os Reinos Nórdicos; só aparece na loja para quem já tem
                 texto: 'Escudos na amurada e uma cabeça de dragão na proa. Os guerreiros que o remavam nunca voltaram para casa.' },
     fantasma: { nome: 'Navio Fantasma', preco: 4000,
                 texto: 'Ninguém sabe quem era o dono. À noite, ainda se ouvem passos no convés vazio.' },
@@ -101,7 +101,7 @@ const CAPITAES = {   // coleção de 7 roupas criada por ele (16-12); preços pr
     classico:   { nome: 'Pirata Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
                   texto: 'A roupa com que Jasper deixou o porto. Gasta pelo sal e pelo vento, mas sempre pronta para a próxima viagem.' },
     explorador: { nome: 'Explorador', preco: 1000,
-                  texto: 'Feita para quem segue os mapas até onde eles terminam. Lenço, óculos de viagem e um bolso para cada descoberta.' },
+                  texto: 'Feita para quem segue os mapas até onde eles terminam. Lenço, luneta e uma bolsa para cada descoberta.' },
     almirante:  { nome: 'Almirante', preco: 1500,
                   texto: 'Azul-marinho e dourado, o uniforme de quem comanda frotas inteiras. Impõe respeito em qualquer porto.' },
     fantasma:   { nome: 'Pirata Fantasma', preco: 2500,
@@ -233,19 +233,14 @@ function convesGaivota(m) {
     const id = mascoteAtual(), M = MASCOTES[id];
     if (!mascoteOk(id) || !m.deck) return;
     const dt = gaivotaUltimo === null ? 0 : Math.min(0.1, Math.max(0, clock - gaivotaUltimo)); gaivotaUltimo = clock;
-    gaivotaAsas = Math.max(0, gaivotaAsas - dt);
-    gaivotaProx -= dt;
-    const gaivotaGrita = () => { if (state === 'play' && !paused) sfx(M.som); };   // (assets/audio/sfx/<som>.mp3)
-    if (gaivotaProx <= 0) { gaivotaAsas = 0.7; gaivotaProx = 5 + Math.random() * 6; if (Math.random() < 0.5) gaivotaGrita(); }   // grita em metade das vezes (para não cansar)
-    if (capPose === 'dano' && capT > 0.5 && gaivotaAsas <= 0) { gaivotaAsas = 0.6; gaivotaGrita(); }   // susto junto com o capitão
-    const pose = gaivotaAsas > 0 ? 2 : 1, im = MASCOTE_IMG[id + '-' + pose];
+    const P = mascoteVida(dt, M, id), im = MASCOTE_IMG[id + '-' + P.pose];   // pose, pulo e virada (navio-vivo.js)
+    for (const f of [1, 2]) vivoLiga(MASCOTE_IMG[id + '-' + f], '../barco/' + id + '-' + f);   // a folha viva só baixa para o mascote escolhido
     const h = GAIVOTA_H * (M.esc || 1), w = h * im.naturalWidth / im.naturalHeight;   // esc: tamanho do bicho (1 = gaivota)
     const cp = chestPos(), px = mascoteX(), py = cp.base + PET_VAO.y;   // no chão do convés, no vão entre o capitão e o baú
-    const resp = gaivotaAsas > 0 ? 1 : 1 + Math.sin(clock * 2.6) * 0.015;
-    ctx.save(); ctx.translate(px, py); ctx.scale(-1, resp);              // olhando para a esquerda (para o capitão)
-    const chao = M.chao ? M.chao[pose - 1] * h / im.naturalHeight : 0;   // desce o que sobra embaixo dos pés
-    const pe = Array.isArray(M.pe) ? M.pe[pose - 1] : M.pe;
-    ctx.drawImage(im, -w * pe, -h + chao, w, h);
+    ctx.save(); ctx.translate(px, py + P.y); ctx.scale(-P.sx, P.sy);     // olhando para a esquerda (para o capitão)
+    const chao = M.chao ? M.chao[P.pose - 1] * h / im.naturalHeight : 0;   // desce o que sobra embaixo dos pés
+    const pe = Array.isArray(M.pe) ? M.pe[P.pose - 1] : M.pe;
+    vivoPinta(im, -w * pe, -h + chao, w, h);
     ctx.restore();
 }
 

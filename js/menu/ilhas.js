@@ -119,26 +119,80 @@ for (const il of ILHAS_CAP1.concat(CAPITULOS[1].pronto || ILHAS_TESTE ? ILHAS_CA
 // têm vida (as trancadas seguem paradas e sem cor), e a folha só baixa quando a ilha aparece no mapa. Sem a folha: ilha parada.
 const ILHA_VIVA = { n: 16, col: 4, seg: 2.6, folga: 10 };
 const ilhasVivas = {};
+// Rolagem sem engasgo: com o mapa correndo, ninguém repara na água batendo. Nessa hora nenhuma folha nova entra (preparar uma
+// folha grande no meio do movimento dava uma travadinha) e as que já estavam vivas ficam no quadro em que pararam.
+// Parou: elas voltam, uma de cada vez. As de ilhas longe da tela são soltas (menos memória, celular mais frio).
+let ilhasRapidoT = -9, ilhasRapidoS = null, ilhaEntrouT = -9;
+const ilhasCorre = () => clock - ilhasRapidoT < 0.15 && clock >= ilhasRapidoT;
+function ilhasMedeRolagem(dt) {
+    if (ilhasRapidoS !== null && dt > 0 && Math.abs(ilhasScroll - ilhasRapidoS) / dt > 450) ilhasRapidoT = clock;
+    ilhasRapidoS = ilhasScroll;
+}
+function ilhaVivaPede(id) {
+    const v = ilhasVivas[id] = { im: null, ok: false }, url = 'assets/images/ilhas/viva-' + id + '.webp';
+    const porImagem = () => { const im = new Image(), foi = () => { if (!v.solta && ilhasOk(im)) { v.im = im; v.ok = true; } }; im.src = url; im.decode().then(foi, foi); };
+    if (typeof createImageBitmap !== 'function') { porImagem(); return v; }
+    fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b)).then(b => { if (v.solta) b.close(); else { v.im = b; v.ok = true; } }).catch(porImagem);   // decodifica fora do caminho do desenho
+    return v;
+}
+function ilhasSoltaLonge() {
+    const meio = ilhasScroll + H / ilhasK() / 2, longe = H / ilhasK() / 2 + ILHAS_PASSO * 2.5;
+    ILHAS.forEach((il, i) => { const v = ilhasVivas[il.chefe]; if (v && Math.abs(ilhaMapaPos(i).y - meio) > longe) ilhaVivaSolta(il.chefe); });
+}
+function ilhaVivaSolta(id) { const v = ilhasVivas[id]; v.solta = true; if (v.im && v.im.close) v.im.close(); delete ilhasVivas[id]; }
+function ilhasSoltaTudo() { for (const id in ilhasVivas) ilhaVivaSolta(id); }
 function ilhaPinta(i, im, x, y, w, h) {
-    const id = ILHAS[i].chefe;
+    const id = ILHAS[i].chefe, corre = ilhasCorre();
     let v = ilhasVivas[id];
-    if (!v && im === ilhasImgs[id]) {
-        v = ilhasVivas[id] = { im: new Image(), ok: false };
-        v.im.src = 'assets/images/ilhas/viva-' + id + '.webp';
-        const foi = () => { v.ok = true; };
-        v.im.decode().then(foi, foi);   // decodifica antes, para o mapa não engasgar (se o navegador recusar, vale a folha carregada)
-    }
-    if (!v || !v.ok || !ilhasOk(v.im)) { ctx.drawImage(im, x, y, w, h); return; }
-    const V = ILHA_VIVA, q = (clock + i * 0.7) / V.seg * V.n % V.n, fw = v.im.naturalWidth / V.col, fh = v.im.naturalHeight / V.col;
+    if (!v && im === ilhasImgs[id] && !corre) v = ilhaVivaPede(id);
+    if (v && v.ok && !v.entrou && !corre && (clock - ilhaEntrouT > 0.12 || clock < ilhaEntrouT)) { v.entrou = true; ilhaEntrouT = clock; }
+    if (!v || !v.entrou || (corre && !v.im.liso)) { ctx.drawImage(im, x, y, w, h); return; }
+    const V = ILHA_VIVA, q = (clock + i * 0.7) / V.seg * V.n % V.n, fw = (v.im.naturalWidth || v.im.width) / V.col, fh = (v.im.naturalHeight || v.im.height) / V.col;
     const fx = V.folga * w / im.naturalWidth, fy = V.folga * h / im.naturalHeight;
-    ctx.drawImage(vivoLiso(v.im, V.col, V.n, q, fw, fh), x - fx, y - fy, w + 2 * fx, h + 2 * fy);
+    ctx.drawImage(corre ? v.im.liso : vivoLiso(v.im, V.col, V.n, q, fw, fh, w + 2 * fx), x - fx, y - fy, w + 2 * fx, h + 2 * fy);
+}
+// Com o mapa parado, vai deixando prontas as peças das ilhas que ainda vão aparecer (retrato, ilha sem cor), uma de cada vez
+let ilhasPronta = {}, ilhasProntaT = 0, ilhasProntaK = '';
+function ilhasAdianta() {
+    const k = W + 'x' + H + ILHAS.length;
+    if (k !== ilhasProntaK) { ilhasProntaK = k; ilhasPronta = {}; }
+    if (ilhasToque || ilhasVel || ilhasCorre() || fecho || (clock - ilhasProntaT < 0.05 && clock >= ilhasProntaT)) return;
+    ilhasProntaT = clock;
+    const meio = ilhasScroll + H / ilhasK() / 2;
+    let i = -1, d = 1e9;
+    ILHAS.forEach((il, n) => { const q = Math.abs(ilhaMapaPos(n).y - meio), a = ilhaAberta(n); if (ilhasPronta[il.chefe] !== a && ilhasOk(ilhasImgs[il.chefe]) && q < d) { d = q; i = n; } });
+    if (i < 0) { ilhasSoltaLonge(); return; }
+    const il = ILHAS[i], a = ilhaAberta(i), r = ilhaTela(i), c = CONQ_CHEFES.find(x => x.id === il.chefe);
+    ilhasPronta[il.chefe] = a;
+    ctx.save(); ctx.globalAlpha = 0.004;                             // invisível: só para deixar pronto
+    if (a) ctx.drawImage(ilhasImgs[il.chefe], 0, 0, r.w, r.h); else desenhaFiltrada(ilhasImgs[il.chefe], ILHA_CINZA, 0, 0, r.w, r.h);
+    ctx.restore();
+    if (c) conqMoldura(104 * r.k, c, a);
+}
+const ILHA_CINZA = 'grayscale(1) sepia(0.35) brightness(0.72)';
+// bola de névoa ou de luz: um degradê redondo desenhado uma vez por cor e reaproveitado
+const nevoaBolas = {};
+function nevoaBola(g, cor, x, y, r, a) {
+    let c = nevoaBolas[cor];
+    if (!c) {
+        c = nevoaBolas[cor] = document.createElement('canvas'); c.width = c.height = 128;
+        const q = c.getContext('2d'), l = q.createRadialGradient(64, 64, 0, 64, 64, 64);
+        l.addColorStop(0, 'rgba(' + cor + ',1)'); l.addColorStop(1, 'rgba(' + cor + ',0)'); q.fillStyle = l; q.fillRect(0, 0, 128, 128);
+    }
+    const era = g.globalAlpha; g.globalAlpha = era * a; g.drawImage(c, x - r, y - r, r * 2, r * 2); g.globalAlpha = era;
 }
 const ilhaProvisoria = new Image(); ilhaProvisoria.src = 'assets/images/menu/ilha-jogar.png';   // enquanto a ilha do chefe não chega
 const ilhasOk = im => im && im.complete && im.naturalWidth > 0;
 
 // ---------- Progresso (salvo no aparelho) ----------
+// (o texto salvo só é interpretado de novo quando muda: o mapa pergunta isso dezenas de vezes por quadro)
+let ilhasVencTxt = null, ilhasVencLista = [], ilhasEstTxt = null, ilhasEstLista = {};
 function ilhasVencidas() {
-    try { const v = JSON.parse(localStorage.getItem('pirateIlhas') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    try {
+        const t = localStorage.getItem('pirateIlhas') || '[]';
+        if (t !== ilhasVencTxt) { const v = JSON.parse(t); ilhasVencLista = Array.isArray(v) ? v : []; ilhasVencTxt = t; }
+        return ilhasVencLista.slice();
+    } catch (e) { return []; }
 }
 function ilhaVencida(i) { return ilhasVencidas().includes(ILHAS[i].chefe); }
 function ilhaAberta(i) {   // destravada: todas as de antes foram vencidas
@@ -257,7 +311,11 @@ function ilhaFimChefe(b) {
 // corações VERMELHOS no fim da ilha: 3 = 3 estrelas, 2 = 2, 1 = 1 (o dourado do Rum de Vida não conta). Guarda a melhor de cada ilha.
 let ilhaEstrelasGanhas = 0, ilhaEstrelasMelhorou = false, ilhaPremioEstrelas = 0;
 function ilhasEstrelas() {
-    try { const o = JSON.parse(localStorage.getItem('pirateEstrelas') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+    try {
+        const t = localStorage.getItem('pirateEstrelas') || '{}';
+        if (t !== ilhasEstTxt) { const o = JSON.parse(t); ilhasEstLista = o && typeof o === 'object' ? o : {}; ilhasEstTxt = t; }
+        return Object.assign({}, ilhasEstLista);
+    } catch (e) { return {}; }
 }
 function ilhaEstrelas(i) { return ilhasEstrelas()[ILHAS[i].chefe] || 0; }
 function ilhasEstrelasTotal(lista) { const o = ilhasEstrelas(); return (lista || ILHAS).reduce((s, il) => s + (o[il.chefe] || 0), 0); }
@@ -349,7 +407,7 @@ function ilhasBotaoVolta() { return { x: 38, y: 42, r: 24 }; }
 // abre o mapa das ilhas centrado na ilha da vez (ou na que acabou de destravar)
 function ilhasAbre() {
     const alvo = ilhasNova >= 0 ? ilhasNova : (modoJogo === 'historia' ? ilhaAtual : ilhaDaVez());
-    ilhasSegue = ilhasNova > 0 && ilhasOk(ilhasBarcoImg);
+    ilhasRapidoS = null; ilhasSegue = ilhasNova > 0 && ilhasOk(ilhasBarcoImg);
     ilhasScroll = ilhasScrollDe(ilhasSegue ? ilhasNova - 1 : alvo);
     ilhasVel = 0; ilhasToque = null; ilhasNovaT = 0;
     livroAdivinhaMapa();   // ilustrações dos livros que podem abrir daqui (historia.js)
@@ -431,10 +489,11 @@ function ilhasDesenha() {
     }
 
     fechoTick(dt);   // fim de capítulo (reage.js)
+    ilhasMedeRolagem(dt);
     ilhasFundo();
-    ilhasTrilha();
     ilhasEmBreve();
     ilhasMaldicao();   // mar sombrio que ganha cor a cada ilha vencida
+    ilhasTrilha();
     ilhasFaixaCapitulo();   // por cima da maldição: a fita do capítulo novo fica dourada
     fechoBrilho();
     for (let i = 0; i < ILHAS.length; i++) ilhasDesenhaIlha(i);
@@ -443,6 +502,7 @@ function ilhasDesenha() {
     ilhasCabecalho();
     histPergDesenha(dt);   // pergaminho da ilha (historia.js)
     histNoMapa();
+    ilhasAdianta();
     if (typeof jornadaMapaTopo === 'function') jornadaMapaTopo();   // avisos de conquista (diario.js)
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
@@ -512,9 +572,7 @@ function ilhasEmBreve() {
     for (let n = 0; n < 7; n++) {
         const ox = Math.sin(clock * 0.3 + n * 1.7) * 30 * c.k + (n - 3) * 70 * c.k, oy = Math.cos(clock * 0.25 + n) * 10 * c.k;
         const r = (90 + (n % 3) * 25) * c.k;
-        const g = ctx.createRadialGradient(c.x + ox, c.y + oy, 0, c.x + ox, c.y + oy, r);
-        g.addColorStop(0, 'rgba(245,235,215,0.55)'); g.addColorStop(1, 'rgba(245,235,215,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x + ox, c.y + oy, r, 0, Math.PI * 2); ctx.fill();
+        nevoaBola(ctx, '245,235,215', c.x + ox, c.y + oy, r, 0.55);
     }
     // trilha apagada saindo do Kraken para dentro da névoa
     const k0 = ilhasTx(ult.x + 20, ult.y - 120);
@@ -555,57 +613,49 @@ function ilhasFita(texto, c, tam0) {   // fita de pergaminho com texto
 const MALD_FORCA = 0.92, MALD_MIN = 0.45;   // força com 0 ilhas e com 9 ilhas vencidas
 const MALD_RAIO = 1.2;                      // raio da cor devolvida, em larguras da ilha
 const MALD_REVELA = 1.8;                     // segundos da cor se espalhando na ilha recém-vencida
-let maldCanvas = null, maldCtx = null, maldBase = null, maldBaseCtx = null, maldBaseScroll = -1e9, maldBaseT = -1e9;
-function ilhasMaldicao() {
-    const venc = ILHAS.map((il, i) => ilhaVencida(i));
-    const n = venc.filter(Boolean).length;
-    const recem = ilhasNova > 0 ? ilhasNova - 1 : -1;   // acabou de vencer: a cor vem se espalhando
-    if (n >= ILHAS.length && recem < 0 && !fecho) return;          // tudo vencido: mapa livre da maldição
-    const cUlt = capInis.length - 1, ini = capInis[cUlt], tam = ILHAS.length - ini, nCap = Math.max(0, n - ini);   // a maldição é a do último capítulo aberto (os de antes já estão livres)
+let maldCanvas = null, maldCtx = null;
+// O mapa inteiro sem cor é pintado UMA vez, numa folha comprida, e rolar só muda o pedaço que aparece (antes ele era refeito a
+// cada quadro da rolagem, e era isso que dava a travadinha). 'cinza' = sem cor; 'fura' = já com a cor aberta nas ilhas vencidas.
+const MALD_SOBRA = 200;        // folga em cima e embaixo: o mapa estica um pouco nas pontas
+let maldFolha = { chave: '', cinza: null, fura: null, furaChave: '' };
+function maldTela(c, w, h) { c = c || document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function maldFolhaCinza() {
+    const k = ilhasK(), arte = ilhasOk(ilhasImgs.fundo), F = maldFolha;
+    const chave = [W, H, ILHAS.length, arte, typeof idioma !== 'undefined' ? idioma : '', document.fonts ? document.fonts.status : ''].join('|');
+    if (chave === F.chave) return F;
+    F.chave = chave; F.furaChave = '';
+    const tam = Math.ceil(ilhasAltura() * k) + MALD_SOBRA * 2, c = F.cinza = maldTela(F.cinza, Math.round(W), tam), g = c.getContext('2d');
+    const era = ctx, eraS = ilhasScroll;
+    ctx = g;
+    try {
+        for (let y = 0; y < tam; y += H) {
+            ilhasScroll = (y - MALD_SOBRA) / k;
+            g.save(); g.setTransform(1, 0, 0, 1, 0, y); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+            ilhasPapel(g, arte); ilhasEmBreve(); g.restore();
+        }
+    } finally { ctx = era; ilhasScroll = eraS; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+    g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, c.width, tam);       // sem cor...
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(28,34,52,0.42)'; g.fillRect(0, 0, c.width, tam);   // ...e num tom frio de assombração
+    return F;
+}
+let maldCantosCv = null, maldFeito = '', maldFeitoT = -9;
+function maldCantos(w, h) {
+    if (!maldCantosCv || maldCantosCv.width !== w || maldCantosCv.height !== h) { maldCantosCv = maldTela(maldCantosCv, w, h); mapaCantos(maldCantosCv.getContext('2d')); }
+    return maldCantosCv;
+}
+// apaga a maldição em volta das ilhas vencidas (e nos capítulos já livres); alt = altura da folha
+function maldFura(m, venc, recem, cUlt, ini, alt) {
     const divisa = cUlt ? ilhasTx(0, capDivisa(cUlt)).y : Infinity, fd = 170 * ilhasK();
-    if (divisa < -fd && !fecho) return;                            // só o capítulo já livre está na tela
-    const forca = fecho ? 0.85 : nCap >= tam ? MALD_MIN : MALD_FORCA - (MALD_FORCA - MALD_MIN) * nCap / Math.max(1, tam - 1);
-    // Desempenho (celular esquentando): a camada da maldição é feita na resolução da tela em pontos
-    // (1x, um quarto dos pixels num celular 2x) e o mapa "sem cor" só é refeito quando o mapa rola
-    // ou a cada 0,3 s; a névoa e a cor das ilhas vencidas continuam animando todo quadro.
-    const cw = Math.max(1, Math.round(W)), chh = Math.max(1, Math.round(H));
-    if (!maldCanvas) { maldCanvas = document.createElement('canvas'); maldCtx = maldCanvas.getContext('2d'); maldBase = document.createElement('canvas'); maldBaseCtx = maldBase.getContext('2d'); }
-    let refaz = false;
-    if (maldCanvas.width !== cw || maldCanvas.height !== chh) { maldCanvas.width = maldBase.width = cw; maldCanvas.height = maldBase.height = chh; refaz = true; }
-    if (refaz || Math.abs(ilhasScroll - maldBaseScroll) > 0.5 || clock - maldBaseT > 0.3 || clock < maldBaseT) {
-        const b = maldBaseCtx;
-        b.setTransform(1, 0, 0, 1, 0, 0);
-        b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1;
-        b.drawImage(canvas, 0, 0, cw, chh);                                 // o mapa como está agora...
-        b.globalCompositeOperation = 'saturation'; b.fillStyle = '#808080';  // ...sem cor
-        b.fillRect(0, 0, cw, chh);
-        b.globalCompositeOperation = 'source-over';
-        b.fillStyle = 'rgba(28,34,52,0.42)';                                // e num tom frio de assombração
-        b.fillRect(0, 0, cw, chh);
-        maldBaseScroll = ilhasScroll; maldBaseT = clock;
-    }
-    const m = maldCtx;
-    m.setTransform(1, 0, 0, 1, 0, 0);
-    m.globalCompositeOperation = 'copy'; m.globalAlpha = 1;
-    m.drawImage(maldBase, 0, 0);
-    m.globalCompositeOperation = 'source-over';
-    for (let k = 0; k < 6; k++) {                                       // névoa arrastando pelo mapa
-        const x = W * (((k * 0.37 + clock * (0.012 + k * 0.003)) % 1.4) - 0.2), y = H * (0.12 + k * 0.16) + Math.sin(clock * 0.3 + k) * 20;
-        const r = Math.max(W, 260) * (0.35 + (k % 3) * 0.08);
-        const g = m.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, 'rgba(200,205,220,0.22)'); g.addColorStop(1, 'rgba(200,205,220,0)');
-        m.fillStyle = g; m.beginPath(); m.arc(x, y, r, 0, Math.PI * 2); m.fill();
-    }
-    // a cor volta em volta das ilhas vencidas
     m.globalCompositeOperation = 'destination-out';
-    if (divisa < H + fd && !(fecho && fecho.b < ini)) {             // da divisa para baixo: capítulo já livre
+    if (divisa < alt + fd && !(fecho && fecho.b < ini)) {             // da divisa para baixo: capítulo já livre
         const g = m.createLinearGradient(0, divisa - fd, 0, divisa + fd); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-        m.fillStyle = g; m.fillRect(0, divisa - fd, W, H - divisa + fd + 4);
+        m.fillStyle = g; m.fillRect(0, divisa - fd, W, alt - divisa + fd + 4);
     }
     for (let i = 0; i < ILHAS.length; i++) {
         if (!venc[i] || (fecho && i === fecho.b + fecho.n)) continue;
         const r = ilhaTela(i);
-        if (r.y < -r.h * 2 || r.y > H + r.h * 2) continue;
+        if (r.y < -r.h * 2 || r.y > alt + r.h * 2) continue;
         let u = 1;
         if (i === recem && !ilhaFechaCap(i)) { u = Math.min(1, ilhasNovaT / MALD_REVELA); u = 1 - Math.pow(1 - u, 3); }
         if (u <= 0) continue;
@@ -617,17 +667,52 @@ function ilhasMaldicao() {
         if (i > 0 && venc[i - 1]) {
             const a = ilhaMapaPos(i - 1), b = ilhaMapaPos(i);
             const p0 = ilhasTx(a.x, a.y - 20), p3 = ilhasTx(b.x, b.y + 40), meio = ilhasTx((a.x + b.x) / 2 + ((i - 1) % 2 ? -60 : 60), (a.y + b.y) / 2);
-            const rr = r.w * 0.55;
             for (let k = 1; k < 8; k++) {
                 const t = k / 8 * u, x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * meio.x + t * t * p3.x, y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * meio.y + t * t * p3.y;
-                const gk = m.createRadialGradient(x, y, 0, x, y, rr);
-                gk.addColorStop(0, 'rgba(0,0,0,0.55)'); gk.addColorStop(1, 'rgba(0,0,0,0)');
-                m.fillStyle = gk; m.beginPath(); m.arc(x, y, rr, 0, Math.PI * 2); m.fill();
+                nevoaBola(m, '0,0,0', x, y, r.w * 0.55, 0.55);
             }
         }
     }
+}
+function ilhasMaldicao() {
+    const venc = ILHAS.map((il, i) => ilhaVencida(i));
+    const n = venc.filter(Boolean).length;
+    const recem = ilhasNova > 0 ? ilhasNova - 1 : -1;   // acabou de vencer: a cor vem se espalhando
+    if (n >= ILHAS.length && recem < 0 && !fecho) return;          // tudo vencido: mapa livre da maldição
+    const cUlt = capInis.length - 1, ini = capInis[cUlt], tam = ILHAS.length - ini, nCap = Math.max(0, n - ini);   // a maldição é a do último capítulo aberto (os de antes já estão livres)
+    const divisa = cUlt ? ilhasTx(0, capDivisa(cUlt)).y : Infinity, fd = 170 * ilhasK();
+    if (divisa < -fd && !fecho) return;                            // só o capítulo já livre está na tela
+    const forca = fecho ? 0.85 : nCap >= tam ? MALD_MIN : MALD_FORCA - (MALD_FORCA - MALD_MIN) * nCap / Math.max(1, tam - 1);
+    const cw = Math.max(1, Math.round(W)), chh = Math.max(1, Math.round(H)), k = ilhasK();
+    if (!maldCanvas) { maldCanvas = document.createElement('canvas'); maldCtx = maldCanvas.getContext('2d'); }
+    if (maldCanvas.width !== cw || maldCanvas.height !== chh) { maldCanvas.width = cw; maldCanvas.height = chh; }
+    const F = maldFolhaCinza(), mexe = fecho || (recem >= 0 && ilhasNovaT < MALD_REVELA);   // mexe: a cor está se espalhando agora
+    if (!mexe) {
+        const fk = venc.join();
+        if (F.furaChave !== fk) {                                       // abre a cor nas ilhas vencidas, no mapa inteiro de uma vez
+            F.furaChave = fk; F.fura = maldTela(F.fura, F.cinza.width, F.cinza.height);
+            const g = F.fura.getContext('2d'), eraS = ilhasScroll;
+            g.drawImage(F.cinza, 0, 0); ilhasScroll = -MALD_SOBRA / k;
+            maldFura(g, venc, -1, cUlt, ini, F.fura.height); ilhasScroll = eraS;
+        }
+    }
+    const m = maldCtx, sy = ilhasScroll * k + MALD_SOBRA, mk = F.chave + '|' + F.furaChave + '|' + sy;
+    if (mexe || mk !== maldFeito || clock - maldFeitoT > 0.05 || clock < maldFeitoT) {   // mapa parado: a névoa anda tão devagar que 20 vezes por segundo bastam
+    maldFeito = mexe ? '' : mk; maldFeitoT = clock;
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1;
+    m.globalCompositeOperation = 'copy';
+    m.drawImage(mexe ? F.cinza : F.fura, 0, -sy);
+    m.globalCompositeOperation = 'source-atop';                         // só onde ainda há maldição
+    m.drawImage(maldCantos(cw, chh), 0, 0);
+    for (let n = 0; n < 6; n++) {                                       // névoa arrastando pelo mapa
+        const x = W * (((n * 0.37 + clock * (0.012 + n * 0.003)) % 1.4) - 0.2), y = H * (0.12 + n * 0.16) + Math.sin(clock * 0.3 + n) * 20;
+        nevoaBola(m, '200,205,220', x, y, Math.max(W, 260) * (0.35 + (n % 3) * 0.08), 0.22);
+    }
+    if (mexe) maldFura(m, venc, recem, cUlt, ini, H);
+    m.globalCompositeOperation = 'destination-out';
     if (fecho) fechoApaga(m);
     m.globalCompositeOperation = 'source-over';
+    }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = forca;
@@ -658,33 +743,28 @@ function ilhasDesenhaIlha(i) {
 
     // brilho em volta da ilha da vez
     if (daVez) {
-        const g = ctx.createRadialGradient(r.x, r.y + r.h * 0.2, 0, r.x, r.y + r.h * 0.2, r.w * 0.75);
-        g.addColorStop(0, 'rgba(255,225,140,' + (0.35 + 0.15 * Math.sin(clock * 3)) + ')'); g.addColorStop(1, 'rgba(255,225,140,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(r.x, r.y + r.h * 0.2, r.w * 0.75, 0, Math.PI * 2); ctx.fill();
+        nevoaBola(ctx, '255,225,140', r.x, r.y + r.h * 0.2, r.w * 0.75, 0.35 + 0.15 * Math.sin(clock * 3));
     }
     // ilha
     const im = ilhaImg(i), w = r.w * esc, h = r.h * esc;
     if (ilhasOk(im)) {
         if (aberta) ilhaPinta(i, im, r.x - w / 2, r.y - h / 2, w, h);
-        else desenhaFiltrada(im, 'grayscale(1) sepia(0.35) brightness(0.72)', r.x - w / 2, r.y - h / 2, w, h);
+        else desenhaFiltrada(im, ILHA_CINZA, r.x - w / 2, r.y - h / 2, w, h);
     }
-    if (aberta && abrindo && tn < 0.6 && ilhasOk(im)) { ctx.save(); ctx.globalAlpha = 1 - tn / 0.6; desenhaFiltrada(im, 'grayscale(1) sepia(0.35) brightness(0.72)', r.x - w / 2, r.y - h / 2, w, h); ctx.restore(); }   // a cor chega
-    if (fecho && i === fecho.b + fecho.n && fechoDesde(i) < 0.5 && ilhasOk(im)) { ctx.save(); ctx.globalAlpha = 1 - Math.max(0, fechoDesde(i)) * 2; desenhaFiltrada(im, 'grayscale(1) sepia(0.35) brightness(0.72)', r.x - w / 2, r.y - h / 2, w, h); ctx.restore(); }
+    if (aberta && abrindo && tn < 0.6 && ilhasOk(im)) { ctx.save(); ctx.globalAlpha = 1 - tn / 0.6; desenhaFiltrada(im, ILHA_CINZA, r.x - w / 2, r.y - h / 2, w, h); ctx.restore(); }   // a cor chega
+    if (fecho && i === fecho.b + fecho.n && fechoDesde(i) < 0.5 && ilhasOk(im)) { ctx.save(); ctx.globalAlpha = 1 - Math.max(0, fechoDesde(i)) * 2; desenhaFiltrada(im, ILHA_CINZA, r.x - w / 2, r.y - h / 2, w, h); ctx.restore(); }
     // névoa nas trancadas
     if (aberta && abrindo) {                             // ela se abre em volta da ilha
         const u = tn / 1.6, e = 1 - (1 - u) * (1 - u);
         for (let n = 0; n < 9; n++) {
             const a = n * 0.698 + i, x = r.x + Math.cos(a) * r.w * (0.12 + 0.75 * e), y = r.y + r.h * 0.12 + Math.sin(a) * r.h * (0.1 + 0.55 * e), R = r.w * (0.42 - 0.14 * u);
-            const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(240,233,218,' + 0.5 * (1 - u) + ')'); g.addColorStop(1, 'rgba(240,233,218,0)');
-            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+            nevoaBola(ctx, '240,233,218', x, y, R, 0.5 * (1 - u));
         }
     }
     if (!aberta) {
         for (let n = 0; n < 3; n++) {
             const ox = Math.sin(clock * 0.4 + i + n * 2) * r.w * 0.18, oy = r.h * (0.05 + n * 0.12);
-            const g = ctx.createRadialGradient(r.x + ox, r.y + oy, 0, r.x + ox, r.y + oy, r.w * 0.45);
-            g.addColorStop(0, 'rgba(235,228,212,0.45)'); g.addColorStop(1, 'rgba(235,228,212,0)');
-            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(r.x + ox, r.y + oy, r.w * 0.45, 0, Math.PI * 2); ctx.fill();
+            nevoaBola(ctx, '235,228,212', r.x + ox, r.y + oy, r.w * 0.45, 0.45);
         }
     }
     // rabisco vermelho do Viajante nas ilhas que faltam (historia.js)

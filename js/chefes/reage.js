@@ -10,7 +10,7 @@
 // ---------- 1. Jasper ----------
 const ENCOLHE_T = 1.15;       // segundos do susto da fúria (mãos na cabeça, depois braços cruzados encarando)
 const ESPADA_ERGUIDA = 158;   // comprimento da espada na vitória (px do quadro 418x277)
-const PUNHO = { classico: [282, 62], explorador: [275, 69], almirante: [276, 69], fantasma: [276, 69], esqueleto: [280, 70], corsario: [275, 69], rei: [276, 66] };   // centro do punho erguido em comemorando-1. ROUPA NOVA: pôr aqui
+const PUNHO = { classico: [282, 62], explorador: [147, 61, 1], almirante: [276, 69], fantasma: [276, 69], esqueleto: [280, 70], corsario: [275, 69], rei: [276, 66] };   // centro do punho erguido em comemorando-1. 3º número = 1: punho do lado esquerdo, a espada espelha. ROUPA NOVA: pôr aqui
 let encolheEspera = 0;        // a fúria começou no meio de um golpe: espera a pose do golpe acabar
 let venceT = -1, venceEspada = false;   // segundos desde o golpe final (-1 = não venceu)
 
@@ -52,7 +52,7 @@ function reageEspada(k, w, h) {
   const im = tavCatImgs['taverna/espada-' + espadaEquip + '.png'], m = PUNHO[capitaoAtual()]; if (!im || !ok(im) || !m) return;
   const u = Math.min(1, venceT / 0.34), e = 1 - Math.pow(1 - u, 3), giro = (-8 - 76 * e + 9 * Math.sin(Math.min(1, venceT / 0.7) * Math.PI) * (u >= 1 ? 1 : 0)) * Math.PI / 180;
   const l = ESPADA_ERGUIDA * k, a = l * im.naturalHeight / im.naturalWidth;
-  ctx.save(); ctx.translate(-w / 2 + m[0] * k, -h + m[1] * k); ctx.rotate(giro); ctx.globalAlpha *= Math.min(1, venceT / 0.08);
+  ctx.save(); ctx.translate(-w / 2 + m[0] * k, -h + m[1] * k); if (m[2]) ctx.scale(-1, 1); ctx.rotate(giro); ctx.globalAlpha *= Math.min(1, venceT / 0.08);
   ctx.drawImage(im, -l * 0.2, -a / 2, l, a);
   const b = (venceT - 0.42) % 1.7;   // um brilho corre pela lâmina
   if (b > 0 && b < 0.45) { ctx.globalCompositeOperation = 'lighter'; const v = b / 0.45, x = l * (0.1 + 0.7 * v), f = Math.sin(v * Math.PI); impEstrela(x, 0, (12 + 14 * v) * f, 0.3 - giro, 4, 'rgba(255,250,226,' + 0.95 * f + ')'); }

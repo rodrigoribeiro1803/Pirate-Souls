@@ -172,6 +172,7 @@ function startBoss() {
     tempo: CARANG_TEMPO, cascoIn: CARANG_CASCO[0], fleeT: 0, fugiu: false,
     vermelho: 0, bote: null, engolidos: []
   };
+  if (kind === 'poseidon' && typeof modoJogo !== 'undefined' && modoJogo === 'historia') conqSelo('oceano');   // chegou ao reino dele (conquistas.js)
   bossPending = false;
   enemies = [];
   spawnIn = 1;

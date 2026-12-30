@@ -139,6 +139,7 @@ function parryNoFim(t) {               // antes de o golpe chegar: foi uma defes
 }
 let parryCala = false;                 // parry perfeito: o som dele entra no lugar do som comum da defesa (sfx do game.js)
 function parryBrilha(t) {
+  if (typeof conqDefesa === 'function') conqDefesa();   // selo No Último Instante (conquistas.js)
   sfx('parryPerfeito');
   parryT = 0; parryOnde = { x: t.x, y: t.y, giro: Math.random() * 1.5 };
   minoFaisca(t.x, t.y, 24); impacto(0.3, [25, 30, 25, 30, 90]);

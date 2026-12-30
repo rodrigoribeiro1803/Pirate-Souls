@@ -50,12 +50,12 @@ function drawFantasmaBackground(ctx, W, H, t, entry) {
     ctx.drawImage(fbgBase, 0, 0, FBG_W, FBG_H);
 
     // 2) céu e névoa "escorrendo" (ondulação lenta) + navio fantasma balançando
-    fbgFatias(ctx, 0, FBG_W, 0, 1060, 6, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2);
-    fbgFatias(ctx, 380, FBG_W, 200, 800, 6, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2
+    fbgFatias(ctx, 0, FBG_W, 0, 1060, 8, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2);
+    fbgFatias(ctx, 380, FBG_W, 200, 800, 8, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2
         + Math.sin(t * 0.9) * 9 * ((800 - y) / 600) + Math.sin(t * 1.7 + 1) * 2);
 
     // 3) mar ondulando
-    fbgFatias(ctx, 0, FBG_W, 1060, 1400, 5, y => {
+    fbgFatias(ctx, 0, FBG_W, 1060, 1400, 7, y => {
         const d = (y - 1060) / 340;
         return Math.sin(t * 1.5 + y * 0.035) * (3 + d * 8) + Math.sin(t * 2.6 + y * 0.09) * 2;
     });

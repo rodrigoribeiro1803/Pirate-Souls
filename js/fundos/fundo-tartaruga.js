@@ -29,8 +29,8 @@ const TBG2_BOLHAS = Array.from({ length: 12 }, (_, i) => ({
 // fatias horizontais da superfície do mar (as mesmas na água da frente da tartaruga)
 function tbg2Ondas(ctx, t) {
     const [o0, o1] = TBG2_ONDAS;
-    for (let y = o0; y < o1; y += 6) {
-        const h = Math.min(6, o1 - y);
+    for (let y = o0; y < o1; y += 8) {
+        const h = Math.min(8, o1 - y);
         const borda = Math.min(1, (y - o0) / 50, (o1 - y) / 50);
         ctx.drawImage(tbg2Base, 0, y, TBG2_W, h, Math.sin(y * 0.05 + t * 1.6) * 4 * borda, y, TBG2_W, h + 0.6);
     }

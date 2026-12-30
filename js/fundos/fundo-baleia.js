@@ -45,8 +45,8 @@ function drawBaleiaBackground(ctx, W, H, t, entry) {
 
     // superfície do mar balançando de lado (fatias horizontais)
     const [o0, o1] = BBG_ONDAS;
-    for (let y = o0; y < o1; y += 6) {
-        const h = Math.min(6, o1 - y);
+    for (let y = o0; y < o1; y += 8) {
+        const h = Math.min(8, o1 - y);
         const borda = Math.min(1, (y - o0) / 60, (o1 - y) / 60);           // some nas bordas da faixa
         const dx = Math.sin(y * 0.045 + t * 1.5) * 4 * borda;
         ctx.drawImage(bbgBase, 0, y, BBG_W, h, dx, y, BBG_W, h + 0.6);
@@ -121,8 +121,8 @@ function drawBaleiaMarNaFrente(ctx, W, H, t, x0, x1, topo, pe, alpha) {
     ctx.scale(s, s);
     const [o0, o1] = BBG_ONDAS;
     ctx.drawImage(bbgBase, 0, 0, BBG_W, BBG_H);
-    for (let y = o0; y < o1; y += 6) {                     // as mesmas ondas mexendo do fundo
-        const h = Math.min(6, o1 - y);
+    for (let y = o0; y < o1; y += 8) {                     // as mesmas ondas mexendo do fundo
+        const h = Math.min(8, o1 - y);
         const borda = Math.min(1, (y - o0) / 60, (o1 - y) / 60);
         ctx.drawImage(bbgBase, 0, y, BBG_W, h, Math.sin(y * 0.045 + t * 1.5) * 4 * borda, y, BBG_W, h + 0.6);
     }

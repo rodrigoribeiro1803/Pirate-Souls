@@ -56,7 +56,7 @@ function terraCarrega(arma) {
 }
 // espada elemental na mão: pose do golpe de mão vazia (capitao-mao-1/-3.png) + a imagem da espada da loja, montadas uma vez só
 const GOLPE_MAO = {           // onde está a mão (px do quadro 418x277): [pose 1, pose 3] (scripts/espada_mao.py). ROUPA NOVA: pôr aqui
-  classico: [[146.8, 95], [262.4, 182.7]], explorador: [[149, 93], [261.9, 183]], almirante: [[146.6, 97.7], [262, 183.7]], fantasma: [[141, 94], [266.3, 183.4]],
+  classico: [[146.8, 95], [262.4, 182.7]], explorador: [[145.7, 92.4], [262.4, 183.2]], almirante: [[146.6, 97.7], [262, 183.7]], fantasma: [[141, 94], [266.3, 183.4]],
   esqueleto: [[144.7, 97.8], [261.7, 183.9]], corsario: [[147.3, 94.4], [265.2, 182.7]], rei: [[143.3, 99.9], [257.5, 184.5]]
 };
 const GOLPE_ESPADA_TAM = 150; // comprimento da espada no quadro (px)

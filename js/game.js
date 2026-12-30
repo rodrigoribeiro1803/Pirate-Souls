@@ -119,6 +119,7 @@ if (TESTE_AQUI && /[?&]moedas\b/.test(location.search)) { wallet = 99999; save('
 // Só apaga as compras antigas da loja (a roupa equipada volta sozinha para a de sempre, conves.js).
 if (CAPITAES_ANTIGOS.some(id => tavDono['capitaes:' + id])) { for (const id of CAPITAES_ANTIGOS) delete tavDono['capitaes:' + id]; tavSalvaDono(); }
 for (const id in NAVIOS_RETIRADOS) if (tavDono['navios:' + id]) { delete tavDono['navios:' + id]; tavSalvaDono(); wallet += NAVIOS_RETIRADOS[id]; save('pirateGold', wallet); }   // navio que saiu da loja: devolve o ouro, uma vez só
+TAV_CATALOGO.navios.itens = TAV_CATALOGO.navios.itens.filter(it => { const c = NAVIOS[it.id].capitulo; return !c || capTemIlhas(c - 1) || tavTem('navios', it.id); });   // navio de um capítulo que ainda não existe fica guardado (quem comprou continua vendo)
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura
@@ -129,6 +130,7 @@ let capShift = 0;               // deslocamento do capitão para perto do canhã
 let capQueue = null;             // próxima pose do capitão (ex.: tapando os ouvidos)
 
 function restart() {
+    conqPartidaNova();   // (conquistas.js)
     enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
     gold = 0; lives = 3; livesOuro = 0; spawnIn = 1; over = false;
     score = 0; shownScore = 0; scoreBump = 0; paused = false; pauseAjustes = false; ajIdiomaAberto = false; chestOpenT = 0;
@@ -465,7 +467,7 @@ function update(dt) {
     tremor = Math.max(0, tremor - dt); danoFlash = Math.max(0, danoFlash - dt);
     jump = Math.max(0, jump - dt);
     capT = Math.max(0, capT - dt);
-    if (cannonT > 0 && cannonT - dt <= 0) canhaoFimEm = clock;   // acabou o tiro: começa a fumaça sumir
+    if (cannonT > CANNON_FIRE && cannonT - dt <= CANNON_FIRE) canhaoDispara();   // a hora do tiro: clarão, coice e fumaça (navio-vivo.js)
     cannonT = Math.max(0, cannonT - dt);
     capShift += (((capPose === 'acendendo' && capT > 0) ? -18 : 0) - capShift) * Math.min(1, dt * 14);   // chega perto do canhão para acender
     if (capQueue) { capQueue.at -= dt; if (capQueue.at <= 0) { capReact(capQueue.pose, capQueue.secs); capQueue = null; } }
@@ -618,14 +620,12 @@ const CANNON_LIT = 0.14;      // pavio aceso, antes do tiro
 const CANNON_FIRE = 0.32;     // pose de disparo
 const BALL_TIME = 0.36;       // tempo da bola no ar
 
-// ---------- canhão animado (5 quadros: parado, faísca pequena, faísca grande, disparo, fumaça) ----------
+// ---------- canhão animado (medidas da arte canhao-1.png) ----------
 const CANHAO_Q_META = { w: 346, h: 688, mx: 0.486, my: 0.40, bodyH: 415, base: 2 };   // medidas dos quadros
 const CANHAO_Q_CORPO = 92;    // altura do canhão na tela, sem o fogo e a fumaça (px)
-const CANHAO_FUMACA_T = 0.7;  // quanto tempo a fumaça leva para sumir depois do tiro (s)
-const canhaoQ = [];
-for (let i = 1; i <= 5; i++) { canhaoQ[i] = new Image(); canhaoQ[i].src = 'assets/images/barco/canhao-' + i + '.png'; }
-let canhaoFimEm = -9;
-function canhaoNovo() { for (let i = 1; i <= 5; i++) if (!ok(canhaoQ[i])) return false; return true; }
+const canhaoQ = [null, new Image()];   // só o canhão parado: o tiro é animado em cima dele (navio-vivo.js)
+canhaoQ[1].src = 'assets/images/barco/canhao-1.png';
+function canhaoNovo() { return ok(canhaoQ[1]); }
 
 function cannonRect() {
     if (!canhaoNovo()) return null;                           // (imagens ainda carregando)
@@ -641,16 +641,7 @@ function cannonMuzzle() {
 function drawCannon() {
     const r = cannonRect();
     if (!r) return;
-    let q = 1;
-    if (cannonT > CANNON_FIRE) q = Math.floor(clock * 18) % 2 ? 3 : 2;   // pavio faiscando
-    else if (cannonT > 0) q = 4;                                         // disparo
-    ctx.drawImage(canhaoQ[q], r.x, r.y, r.w, r.h);
-    const tf = clock - canhaoFimEm;                                       // fumaça saindo e sumindo
-    if (q === 1 && tf >= 0 && tf < CANHAO_FUMACA_T) {
-        ctx.globalAlpha = 1 - tf / CANHAO_FUMACA_T;
-        ctx.drawImage(canhaoQ[5], r.x, r.y - tf * 18, r.w, r.h);
-        ctx.globalAlpha = 1;
-    }
+    canhaoDesenha(r);   // corpo, pavio, clarão e fumaça (navio-vivo.js)
 }
 const fxImgs = {};
 for (const n of ['bala', 'explosao']) { fxImgs[n] = new Image(); fxImgs[n].src = 'assets/images/barco/' + n + '.png'; }
@@ -698,6 +689,7 @@ function drawBalls() {
         const p = ballPos(b, u), pr = ballPos(b, Math.max(0, u - 0.12));
         ctx.strokeStyle = 'rgba(246,235,200,0.55)'; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        balaRastro(b, u);
         if (ok(fxImgs.bala)) ctx.drawImage(fxImgs.bala, p.x - 11, p.y - 11, 22, 22);
         else { ctx.fillStyle = '#2b2b33'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fill(); }
     }
@@ -998,19 +990,18 @@ function drawFoam() {
     if (!prontas) return;
     const tw = Math.max(W * 1.25, 420), seca = terraSuave();   // largura de cada pedaço na tela; em terra as ondas descem e somem
     if (seca >= 1) return;
-    for (const c of MAR_CAMADAS) {
+    MAR_CAMADAS.forEach((c, n) => {
+        if (n === 2) marGotasDesenha(seca);   // gotas entre a faixa do meio e a da frente
         const im = c.im, th = tw * im.naturalHeight / im.naturalWidth;
         const y = H - MAR_ALTURA - c.sobe + seca * 90 + Math.sin(clock * 1.3 + c.fase) * c.bal;
         const per = tw * 2, off = (((clock * c.vel) % per) + per) % per;
         for (let k = -2; ; k++) {
             const x = off + k * tw - tw;
-            if (x > W) break;
-            if (x + tw < 0) continue;
-            if (((k % 2) + 2) % 2 === 1) {              // pedaço espelhado
-                ctx.save(); ctx.translate(x + tw, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, tw, th); ctx.restore();
-            } else ctx.drawImage(im, x, y, tw, th);
+            if (x > W + 30) break;
+            if (x + tw < -30) continue;
+            marPedaco(n, im, x, y, tw, th, ((k % 2) + 2) % 2 === 1);   // a água se dobra e corre (navio-vivo.js); um pedaço sim, outro não, espelhado
         }
-    }
+    });
 }
 
 // ---------- Menu ----------

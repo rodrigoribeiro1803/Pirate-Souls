@@ -30,7 +30,7 @@ function sereiaBackgroundReady() { return sbgOk(sbgBase); }
 // alga balançando: o pé fica parado e a ponta balança mais
 function sbgDrawPlant(ctx, p, t, phase) {
   if (!sbgOk(p.img)) return;
-  const sliceH = 6, amp = 20;
+  const sliceH = 8, amp = 20;
   for (let sy = 0; sy < p.h; sy += sliceH) {
     const hh = Math.min(sliceH, p.h - sy);
     const mid = (sy + hh / 2) / p.h;
