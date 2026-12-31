@@ -135,6 +135,7 @@ function vivoLiga(im, nome) {
 const LISO_PASSO = 0.2;
 function vivoLiso(F, col, n, pos, fw, fh, larg) {
   const q = Math.floor(pos) % n, u = pos - Math.floor(pos), p = (q + 1) % n;
+  if (ctx.mistura) return { _mi: [F, q % col * fw, Math.floor(q / col) * fh, p % col * fw, Math.floor(p / col) * fh, fw, fh, u] };   // em WebGL: a placa mistura os dois quadros
   let c = F.liso;
   if (!c) { c = F.liso = document.createElement('canvas'); c.g = c.getContext('2d'); c.k = 0; c.pos = -9; }
   const e = larg ? larg * telaDpr() / fw : 1, k = Math.max(c.k, e <= 0.5 ? 0.5 : e <= 0.75 ? 0.75 : 1);

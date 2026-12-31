@@ -52,6 +52,11 @@ function lisaPinta(nome, im, x, y, w, h, ciclo, segura) {
     if (clock - I.ult > 0.25 || clock < I.ult) I.a = 0;
     const dt = Math.min(0.05, Math.max(0, clock - I.ult)); I.ult = clock;
     if (!I.mapa.complete) { ctx.drawImage(im, x, y, w, h); return true; }
+    if (ctx.entorta) {   // em WebGL (desenho-gl.js): a mesma conta, direto na tela
+        if (!segura) I.a = Math.min(1, I.a + dt / L.entra);
+        const kx = w / im.naturalWidth * VIDA_FO, ky = h / im.naturalHeight * VIDA_FO;
+        ctx.entorta(im, I.mapa, clock / ciclo % 1 * Math.PI * 2, I.a * I.a * (3 - 2 * I.a), VIDA_FO, x - kx, y - ky, w + 2 * kx, h + 2 * ky); return true;
+    }
     try {
         if (!L.gl) lisaLiga();
         const g = L.gl;

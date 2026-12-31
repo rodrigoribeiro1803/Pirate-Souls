@@ -74,6 +74,7 @@ function mapaCantos(g) {
 function mapaLampiao() {
     const lx = W * (0.5 + Math.sin(clock * 0.23) * 0.25), ly = H * (0.55 + Math.cos(clock * 0.17) * 0.2);
     if (mapaFase === 'noite') return [lx, ly, Math.max(W, H) * 0.6, 0.10];   // de noite entra no mapa de luz (mapaHora), que já cobre a tela
+    if (ctx.luzNoFundo && ctx.luzNoFundo('255,200,110', lx, ly, Math.max(W, H) * 0.6, 0.10)) return;   // na mesma pintura do papel (desenho-gl.js)
     nevoaBola(ctx, '255,200,110', lx, ly, Math.max(W, H) * 0.6, 0.10);
 }
 

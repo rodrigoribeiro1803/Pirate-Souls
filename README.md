@@ -9,6 +9,7 @@ Para jogar no PC: abra o `index.html` no navegador.
 - `index.html?boss=sereia` → chefe logo no começo (`sereia`, `fantasma`, `caranguejo`, `tubarao`, `kraken`, `baleia`, `tartaruga`, `enguia`, `musico`, `bruxa`)
 - `index.html?ilhas&sub` → todas as ilhas abertas e o subchefe da ilha logo no começo
 - `index.html?treino` → tela de Treino dos símbolos (grava os seus desenhos)
+- `?normal` no endereço → desenha do jeito antigo (canvas 2D) em vez de WebGL; `?medidor` → mostra quadros por segundo e troca de jeito ao tocar (estes dois funcionam também no jogo publicado)
 - `index.html?ilhas` → destrava todas as ilhas, os modos Infinito e Difícil e os capítulos ainda em preparo (só para testar; não apaga o progresso salvo)
 - `index.html?moedas` → 99999 moedas
 

@@ -1,5 +1,5 @@
 const canvas = document.getElementById('game');
-let ctx = canvas.getContext('2d', { alpha: false });   // (let: impacto.js troca por um instante para tirar a foto do chefe)
+let ctx = desenhoCtx(canvas);   // (let: impacto.js troca por um instante para tirar a foto do chefe)
 let W = 0, H = 0;
 
 // Nitidez máxima do desenho. 2 = tela "retina" cheia; 1.5 desenha quase metade dos pixels de 2 e

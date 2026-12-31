@@ -12,7 +12,7 @@
 //    o GitHub responde "igual" e não baixa de novo) e o jogo mostra "Nova versão disponível".
 //    Tocou em Atualizar → recarrega com a versão nova. Não tocou → entra na próxima abertura.
 // =====================================================================
-const VERSAO = 'v1.1.225';
+const VERSAO = 'v1.1.229';
 
 const CACHE = 'pirate-souls';            // tudo que o jogo já baixou
 const PREPARO = 'pirate-souls-novo';
@@ -24,7 +24,7 @@ const ESSENCIAIS = [
     'assets/icones-app/icone-app.png', 'assets/icones-app/apple-touch-icon.png',
     'assets/fonts/im-fell-english.woff2', 'assets/fonts/new-rocker.woff2', 'assets/fonts/rye.woff2',
     'assets/images/interface/carregando-fundo.jpg', 'assets/images/interface/logo.png',
-    'js/idioma.js', 'js/tela.js', 'js/leve.js', 'js/carregando.js', 'js/simbolos-treino.js', 'js/simbolos.js', 'js/som.js',
+    'js/idioma.js', 'js/tela.js', 'js/leve.js', 'js/desenho-gl.js', 'js/malhas.js', 'js/carregando.js', 'js/simbolos-treino.js', 'js/simbolos.js', 'js/som.js',
     'js/fundos/fundo-mar.js', 'js/fundos/fundo-sereia.js', 'js/fundos/fundo-fantasma.js', 'js/fundos/fundo-caranguejo.js',
     'js/fundos/fundo-tubarao.js', 'js/fundos/fundo-kraken.js', 'js/fundos/fundo-baleia.js', 'js/fundos/fundo-tartaruga.js',
     'js/fundos/fundo-enguia.js', 'js/fundos/fundo-musico.js', 'js/fundos/fundo-bruxa.js',

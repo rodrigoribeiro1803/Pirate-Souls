@@ -59,7 +59,7 @@ const TAV_SALAS = {
     '-2': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg', icone: 'barco/gaivota-1.png', amb: 'mascotes',
             zoom: 1.08, centroX: 438,   // a fonte aparece à direita
             alvos: [{ cat: 'mascotes', placa: 'Bichos', img: 'mascotes-gaiola.png', x: 285, y: 374, w: 147, base: 0, balanca: 0.025,
-                      frente: { img: 'mascotes-gancho.png', x: 264, y: 367 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
+                      frente: { img: 'mascotes-gancho.png', dia: 'mascotes-gancho-dia.png', x: 262, y: 368, w: 31 / 1.5 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
             enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 434, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
             vendedor: { parado: 'orangotango-parado.png', acenando: 'orangotango-acenando.png', som: 'orangotangoFala', x: 500, y: 930, h: 445, falas: [
                 'Bem-vindo, bem-vindo! Não pise no rato. Nem no outro rato.',
@@ -151,7 +151,7 @@ for (const n of ['taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-mister
     tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n;
 }
 for (const k in TAV_SALAS) {
-    const S = TAV_SALAS[k], v = S.vendedor, nomes = [].concat(v ? [v.parado, v.acenando] : [], ...(S.alvos || []).map(a => (a.img ? [a.img] : []).concat(a.frente ? [a.frente.img] : [])), (S.enfeites || []).map(e => e.img));
+    const S = TAV_SALAS[k], v = S.vendedor, nomes = [].concat(v ? [v.parado, v.acenando] : [], ...(S.alvos || []).map(a => (a.img ? [a.img] : []).concat(a.frente ? [a.frente.img, a.frente.dia].filter(Boolean) : [])), (S.enfeites || []).map(e => e.img));
     for (const n of nomes) if (!tavImgs[n]) { tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n; }
 }
 // bolinhas da fileira embaixo da placa (uma por loja)
@@ -528,8 +528,8 @@ function tavCenaSala(s) {
         const sb = a.sombra || { dx: 6, dy: 8, blur: 3, a: 0.35 };   // sombra na parede (cada item pode ter a sua)
         ctx.save(); ctx.globalAlpha = sb.a; desenha(sb.dx, sb.dy, 'brightness(0)', sb.blur); ctx.restore();
         desenha(0, 0, a.semBrilho ? 'none' : 'brightness(1.08) saturate(1.15)');
-        const fr = a.frente && tavImgs[a.frente.img];          // pedaço do fundo que passa na frente (gancho atravessando a argola)
-        if (tavOk(fr)) { const q = tavTx(a.frente.x, a.frente.y); ctx.drawImage(fr, q.x, q.y, fr.naturalWidth * q.k, fr.naturalHeight * q.k); }
+        const fd = a.frente && tavArte(s).dia && tavImgs[a.frente.dia], fr = tavOk(fd) ? fd : a.frente && tavImgs[a.frente.img];   // pedaço do fundo que passa na frente (gancho atravessando a argola), tirado da arte do mesmo horário
+        if (tavOk(fr)) { const q = tavTx(a.frente.x, a.frente.y), w = (a.frente.w || fr.naturalWidth) * q.k; ctx.drawImage(fr, q.x, q.y, w, w * fr.naturalHeight / fr.naturalWidth); }
         const p = ((clock * 0.35 + i * 0.33) % 1);              // brilhinho passando, igual às prateleiras
         if (!a.semBrilho && p < 0.2 && typeof mapaBrilho === 'function') mapaBrilho(R.x + R.w * (0.3 + p * 2), R.y + R.h * 0.3, 9 * Math.sin(p / 0.2 * Math.PI), 1);
         if (a.placa) tavPlaquinha(a.placa, R);
