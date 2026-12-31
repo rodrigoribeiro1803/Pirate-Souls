@@ -372,6 +372,7 @@ function ilhaComeca(modo, i) {
     bestDificilInicio = bestDificil;
     modosPag = Math.max(0, MODOS.findIndex(m => m.id === modo));   // ao voltar, o livro abre na página do modo jogado
     if (typeof cargaPrioriza === 'function') cargaPrioriza(modo === 'historia' ? [ilhaChefeLuta(i)] : null);   // imagens do chefe passam na frente (carregando.js)
+    numSoma('partidas', 1);   // (numeros.js)
     restart();
 }
 
@@ -1112,11 +1113,15 @@ function modosCard(i, C0) {
     linhas.forEach((l, n) => ctx.fillText(l, rodX, ty + n * lh));
     const gz = ctx.createLinearGradient(0, rodY, 0, rodY + rodH);
     if (aberto) { gz.addColorStop(0, '#B07A44'); gz.addColorStop(1, '#5E381C'); } else { gz.addColorStop(0, '#9a948a'); gz.addColorStop(1, '#5e5a52'); }
+    if (aberto && placaPinta(rodX, rodY, inner, rodH)) botaoMarca(rodX, rodY, inner, rodH, 7);   // arte (placas.js)
+    else {
     ctx.fillStyle = 'rgba(20,10,4,0.3)'; rrect(rodX + 1, rodY + 3, inner, rodH, 9); ctx.fill();
     ctx.fillStyle = gz; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2;
     rrect(rodX, rodY, inner, rodH, 9); ctx.fill(); ctx.stroke(); if (aberto) botaoMarca(rodX, rodY, inner, rodH, 9);
     ctx.strokeStyle = aberto ? '#E0B341' : '#8a8478'; ctx.lineWidth = 1.5; rrect(rodX + 3, rodY + 3, inner - 6, rodH - 6, 7); ctx.stroke();
-    uiTxt('Zarpar!', rodX + inner / 2, rodY + rodH / 2 + 1, Math.min(19, rodH * 0.6), aberto ? '#FFE9A8' : '#C9C3B6', aberto ? '#2a1a10' : '#4a463e', FONTE_TXT, 4);   // fechado: só cinza (o cadeado já está na ilustração)
+    }
+    let zs = Math.min(19, rodH * 0.6); ctx.font = zs + 'px ' + FONTE_TXT; zs *= Math.min(1, inner * 0.8 / ctx.measureText('Zarpar!').width);
+    uiTxt('Zarpar!', rodX + inner / 2, rodY + rodH / 2 + 1, zs, aberto ? '#FFE9A8' : '#C9C3B6', aberto ? '#2a1a10' : '#4a463e', FONTE_TXT, 4);   // fechado: só cinza (o cadeado já está na ilustração)
 }
 
 function modosIconeRedemoinho(x, y, R, aberto, dificil) {

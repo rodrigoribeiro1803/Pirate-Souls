@@ -13,3 +13,18 @@ canvas {
     height: 100%;
     touch-action: none;
 }
+
+/* janela de guardar e trazer o progresso (js/menu/numeros.js) */
+.prog-fundo { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(12, 7, 3, .62); }
+.prog-caixa { position: relative; box-sizing: border-box; width: min(92vw, 400px); max-height: 94vh; overflow-y: auto; padding: 20px 20px 16px; border-radius: 16px; border: 4px solid #2a1a10; outline: 2px solid #8a5a2a; outline-offset: -11px;
+    background: linear-gradient(#F2E2B4, #D9BF82); box-shadow: 0 8px 26px rgba(0, 0, 0, .55); color: #4a2a10; font: 16px/1.35 "IM Fell English", Georgia, serif; text-align: center; }
+.prog-caixa h2 { margin: 6px 26px 4px; font: 23px "New Rocker", Georgia, serif; color: #4a2208; }
+.prog-caixa p { margin: 4px 6px 8px; }
+.prog-cod { box-sizing: border-box; width: calc(100% - 12px); height: 66px; resize: none; padding: 8px; border: 2px solid #7a4a14; border-radius: 8px; background: #FFF6DC; color: #4a2a10; font: 16px/1.2 monospace; word-break: break-all; }
+.prog-linha { display: flex; justify-content: center; gap: 10px; margin: 6px 6px 10px; }
+.prog-caixa button { flex: 1; min-height: 44px; padding: 6px 10px; border: 3px solid #2a1a10; border-radius: 10px; background: linear-gradient(#B07A44, #6A4020); color: #FFE9A8; font: 18px "New Rocker", Georgia, serif; cursor: pointer; }
+.prog-caixa button:active { transform: translateY(2px); filter: brightness(.9); }
+.prog-caixa button.forte { background: linear-gradient(#C8402A, #8a1c14); }
+.prog-caixa button.prog-fino { min-height: 40px; font-size: 15px; }
+.prog-caixa button.prog-x { position: absolute; top: 14px; right: 14px; min-height: 0; width: 38px; height: 38px; padding: 0; border-radius: 50%; font: bold 22px Georgia, serif; }
+.prog-aviso { min-height: 1.35em; color: #8a1c14; white-space: pre-wrap; }

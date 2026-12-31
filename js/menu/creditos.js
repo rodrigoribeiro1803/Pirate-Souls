@@ -20,7 +20,10 @@ const CRED_VEL = 0.052, CRED_ENTRA = 0.6, CRED_SAI = 0.35;   // alturas de tela 
 const CRED = { u: -9, t: 0, rola: 0, sai: 0, dedo: false, mar: null };
 function credX() { return { x: W - 34, y: 40, r: 20 }; }
 function credAberto() { return ajTela === 'creditos' && (state === 'settings' || (state === 'play' && paused && pauseAjustes)); }
-function credAbre() { ajTela = 'creditos'; CRED.u = -9; CRED.sai = 0; }
+function credAbre() {
+    if (!CRED.ceu) { CRED.ceu = new Image(); CRED.ceu.src = 'assets/images/interface/carregando-fundo.jpg'; }   // sempre o pôr do sol
+    if (!CRED.mar) { CRED.mar = new Image(); CRED.mar.src = 'assets/images/vida/creditos-mar.webp'; }
+    ajTela = 'creditos'; CRED.u = -9; CRED.sai = 0; }
 // toque com os créditos abertos: o X volta para os Ajustes; o resto da tela só apressa (dedo parado)
 function credTap(x, y) {
     if (ajTela !== 'creditos') return false;
@@ -74,8 +77,8 @@ function credDesenha() {
     ctx.save();
     ctx.globalAlpha = Math.min(1, D.t / CRED_ENTRA) * (1 - some);
     // céu, sol, navio e mar
-    const F = CARGA_IMG.fundo, k = Math.max(W / 720, H / 1280), ox = (W - 720 * k) / 2, oy = (H - 1280 * k) / 2, mar = oy + 704 * k;
-    if (!D.mar) { D.mar = new Image(); D.mar.src = 'assets/images/vida/creditos-mar.webp'; }
+    if (!ok(CRED.ceu)) { ctx.fillStyle = '#c27a63'; ctx.fillRect(0, 0, W, H); }   // a cor dele, enquanto a arte chega
+    const F = CRED.ceu, k = Math.max(W / 720, H / 1280), ox = (W - 720 * k) / 2, oy = (H - 1280 * k) / 2, mar = oy + 704 * k;
     const vivo = ok(D.mar) && LISA.ok;
     ctx.save();
     if (vivo && ctx.globalAlpha < 1) { ctx.beginPath(); ctx.rect(0, 0, W, oy + 631 * k); ctx.clip(); }   // sumindo ou aparecendo: a faixa do mar não pode pintar duas vezes

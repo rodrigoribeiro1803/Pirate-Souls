@@ -402,6 +402,36 @@ function mapMenuStats() {
     conqDesenhaBotao(cxF, y, r);
 }
 
+// ---------- hora do dia no mapa ----------
+// De noite o papel escurece e quem ilumina é a vela da caveira, o lampião e as janelas da taverna; na tardezinha tudo fica alaranjado.
+// Mapa de luz pequeno (1/4 da tela) multiplicado por cima: barato e sem borda dura.
+const MAPA_HORA = { por: { base: [255, 214, 178], luz: 0.35 }, noite: { base: [112, 108, 158], luz: 1 } };
+let mapaLuzCv = null, mapaFase = '', mapaFaseVista = -99;
+function mapaHora() {
+    const q = performance.now() / 1000; if (q - mapaFaseVista > 10) { mapaFaseVista = q; mapaFase = faseDaHora(); }
+    const F = MAPA_HORA[mapaFase]; if (!F) return;
+    const cv = mapaLuzCv || (mapaLuzCv = document.createElement('canvas')), w = Math.ceil(W / 4), h = Math.ceil(H / 4);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgb(' + F.base + ')'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+    const treme = 1 + 0.035 * Math.sin(clock * 7.3) + 0.03 * Math.sin(clock * 11.9 + 1.3) + 0.03 * Math.sin(clock * 4.1), luz = (x, y, r, a) => {
+        x /= 4; y /= 4; r /= 4; a *= F.luz; const c = g.createRadialGradient(x, y, 0, x, y, r);
+        c.addColorStop(0, 'rgba(255,205,135,' + a.toFixed(3) + ')'); c.addColorStop(0.4, 'rgba(255,175,95,' + (a * 0.5).toFixed(3) + ')'); c.addColorStop(1, 'rgba(255,150,70,0)');
+        g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const V = mapaTx(MAPA_VELA.x, MAPA_VELA.y - 70), T = mapaPos('shop'), J = mapaPos('play'), A = mapaPos('settings'), P = (fx, fy) => [T.x + (fx - 0.5) * T.w, T.y + (fy - 0.5) * T.h];
+    luz(Math.min(V.x, W - 40), V.y, 330 * V.k * treme, 0.95);
+    luz(...P(0.55, 0.5), 250 * T.k, 0.72); luz(...P(0.113, 0.414), 130 * T.k * treme, 0.75);
+    for (const I of [J, T, A]) luz(I.x, I.y + I.h * 0.5 + 6, I.w * 0.62, 0.62);
+    for (const I of [J, A]) luz(I.x, I.y + I.h * 0.1, I.w * 0.8, 0.28);          // um pouco de luz para os botões continuarem fáceis de achar
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, 0, 0, W, H);
+    if (F.luz === 1) {                                                             // as janelas acesas brilham por cima do escuro
+        ctx.restore(); mapaLuz(...P(0.113, 0.414), 58 * T.k, '255,180,80', 0.5 * treme);
+        for (const [fx, fy, i] of [[0.338, 0.479, 1], [0.527, 0.508, 2], [0.732, 0.508, 3], [0.624, 0.272, 4]]) mapaLuz(...P(fx, fy), 36 * T.k, '255,170,70', 0.42 + 0.06 * Math.sin(clock * 6 + i * 2));
+        return;
+    }
+    ctx.restore();
+}
+
 // ---------- chamadas usadas pelo game.js ----------
 function mapMenuDraw() {
     mapaFundo();
@@ -410,6 +440,7 @@ function mapMenuDraw() {
     mapaVela();
     mapaNavio();
     for (const k of ['play', 'shop', 'settings']) mapaIlha(k);
+    mapaHora();
     mapaLogo();
     mapMenuStats();
 }

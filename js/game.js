@@ -112,7 +112,7 @@ let wallet = load('pirateGold');
 // cada um vale MOEDA_VALE moedas na carteira e na tela. Mudar só este número muda os ganhos sem mexer na dificuldade.
 const MOEDA_VALE = 2;
 const PREMIO_ESTRELA = 20;   // moedas por estrela NOVA numa ilha (ilhas.js)
-function ganhaOuro(n) { gold += n; wallet += n * MOEDA_VALE; save('pirateGold', wallet); }
+function ganhaOuro(n) { numSoma('ouro', n * MOEDA_VALE); gold += n; wallet += n * MOEDA_VALE; save('pirateGold', wallet); }
 // só para testar no computador (TESTE_AQUI, capitulos.js): abrir o jogo com ?moedas no endereço deixa 99999 moedas
 if (TESTE_AQUI && /[?&]moedas\b/.test(location.search)) { wallet = 99999; save('pirateGold', wallet); }
 // 16-12: os capitães viraram roupas do Jasper. Decisão dele: quem tinha capitão perde a compra, sem devolver ouro.
@@ -131,6 +131,7 @@ let capQueue = null;             // próxima pose do capitão (ex.: tapando os o
 
 function restart() {
     conqPartidaNova();   // (conquistas.js)
+    espZera();   // (barris.js)
     enemies = []; pops = []; ghosts = []; floaters = []; debris = [];
     gold = 0; lives = 3; livesOuro = 0; spawnIn = 1; over = false;
     score = 0; shownScore = 0; scoreBump = 0; paused = false; pauseAjustes = false; ajIdiomaAberto = false; chestOpenT = 0;
@@ -171,7 +172,8 @@ function popEnemy(t) {
     if (t.kind === 'coco' && cocoAcerto(t)) return;   // coco: o 1º acerto só racha (tartaruga.js)
     if (t.kind === 'barrilmed' && medusaAcerto(t)) return;   // barril de pedra: o 1º acerto só quebra a casca (medusa.js)
     enemies = enemies.filter(e => e !== t);
-        if (t.kind !== 'perola') pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8 });   // (a pérola tem os próprios cacos)
+        if (t.kind !== 'perola') pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8, esp: t.esp });   // (a pérola tem os próprios cacos)
+        numSoma('barris', 1);              // (numeros.js)
         const pts = 1;                     // 1 ponto por barril
         score += pts; scoreBump = 0.18;
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
@@ -189,10 +191,11 @@ function popEnemy(t) {
         if (t.kind === 'peixe') { boneBurst(t); sfx('ossos'); } else
         if (t.kind === 'moedinha') { coinBurst(t); if (typeof Som !== 'undefined') for (let i = 0; i < 3; i++) setTimeout(() => Som.moeda(), i * 60); } else
         if (t.kind === 'concha' || t.kind === 'capanga') { shellBurst(t); sfx(t.kind === 'capanga' && typeof Som !== 'undefined' && Som.temAmostra('capangaEstouro') ? 'capangaEstouro' : 'concha'); } else {
-        sfx('estouro');
+        if (t.esp !== 'polvora') sfx('estouro');
+        if (t.esp) espEstoura(t);   // (barris.js)
 
         // pedaços do barril voando
-        const bImg = barrilImg();
+        const bImg = espImg(t) || barrilImg();
         if (bImg.complete && bImg.naturalWidth) {
             // o barril racha em tábuas, cada uma partida num ponto diferente
             const bh = 84;
@@ -407,6 +410,12 @@ function drawPauseButton() {
     }
 }
 function woodButton(r, text) {
+    if (placaPinta(r.x, r.y, r.w, r.h)) {   // arte (placas.js)
+        botaoMarca(r.x, r.y, r.w, r.h, 10);
+        let fs = 27; ctx.font = fs + 'px ' + FONTE_TXT; const tw = ctx.measureText(text).width; if (tw > r.w * 0.8) fs *= r.w * 0.8 / tw;
+        uiTxt(text, r.x + r.w / 2, r.y + r.h / 2 + 1, fs, '#FFE9A8');
+        return;
+    }
     const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
     g.addColorStop(0, '#9a6a3a'); g.addColorStop(1, '#6a4020');
     ctx.fillStyle = g; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4;
@@ -513,20 +522,22 @@ function update(dt) {
     cenaTick(dt);   // quedas dos Guardiões e entradas dos chefes (cena.js)
     const bossBusy = bossUpdate(dt) | subUpdate(dt) | (typeof tutTick === 'function' && tutTick(dt));   // tutorial da 1ª ilha também segura (historia.js)   // subchefe da ilha também segura os barris (subchefes.js)
 
-    if (!bossBusy) spawnIn -= dt;
+    espTick(dt, shipMetrics().deckY - 75);   // barris especiais (barris.js)
+    if (!bossBusy) spawnIn -= dt * espRitmo();
     if (!bossBusy && spawnIn <= 0) {
         enemies.push({
             x: 40 + Math.random() * (W - 80),
             y: -40,
             sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
-            seed: Math.random() * 6.28
+            seed: Math.random() * 6.28,
+            esp: espSorteia()   // pólvora, congelado ou amaldiçoado (barris.js)
         });
         sfx('inimigoAgua');   // "plop" baixinho de barril novo (assets/audio/sfx/inimigoAgua.mp3)
         spawnIn = dificIntervalo();   // começa devagar e vai apertando com os pontos
     }
 
     // velocidade de queda: começa calma e continua subindo com os pontos (cada vez mais devagar, com teto)
-    const speed = dificVelocidade();
+    const speed = dificVelocidade() * espRitmo();
     const ground = shipMetrics().deckY - 75;   // chão: na altura do peito do capitão
     enemies.forEach(e => { if (!e.fugindo && !e.parada && !e.puxado && !(e.preso > 0)) e.y += speed * (e.pedra ? PEDRA_LENTA : e.kind === 'perola' ? SUB_PEROLA_VELOZ : 1) * dt; });   // (parada: notas congeladas na melodia do Músico)   // (moedinha fugindo corre sozinha: chefes.js)
     goldUpdate(dt, speed, ground);   // moeda e tempo do Modo Ouro (modo-ouro.js)
@@ -544,11 +555,13 @@ function update(dt) {
 
     // recorde salvo na hora (assim não se perde se você sair pelo pause ou fechar o jogo)
     modoGuardaRecorde();   // recorde do Infinito e do Difícil, cada um no seu (ilhas.js); a história não tem recorde
+    numTempo(dt);   // tempo no mar (numeros.js)
     conqCheckPontos();   // conquistas de pontos (conquistas.js)
 
     if (lives <= 0) {
         over = true; overEm = clock;
         if (typeof tavLembra === 'function') tavLembra('fim', score > bestInicio);   // o polvo da taverna comenta na próxima visita
+        sfx('marSobe');
         setTimeout(() => sfx('fimDeJogo'), 450);   // som de derrota (sem voz, decisão dele 15/12)
         shownGold = gold; shownScore = score;
     }
@@ -669,7 +682,7 @@ function estouroVideo(p) {
     let q = 0, t = p.t; while (q < 15 && t >= ESTOURO_V_RITMO[q]) t -= ESTOURO_V_RITMO[q++];
     const fw = ESTOURO_V.naturalWidth / 4, fh = ESTOURO_V.naturalHeight / 4, w = ESTOURO_V_LARG, h = w * fh / fw;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
-    ctx.drawImage(ESTOURO_V, q % 4 * fw, (q >> 2) * fh, fw, fh, -w / 2, -h / 2, w, h);
+    ctx.drawImage(espNuvem(p.esp) || ESTOURO_V, q % 4 * fw, (q >> 2) * fh, fw, fh, -w / 2, -h / 2, w, h);
     ctx.restore();
 }
 // marca o alvo como já acertado. Coco: só quando os 2 símbolos já foram desenhados. Barril de pedra: só no 2º golpe (medusa.js)
@@ -815,24 +828,25 @@ function drawBarrelShape(w, h) {
     }
 }
 
-function drawBarrel(x, y, sym, seed) {
+function drawBarrel(x, y, sym, seed, e) {
     const w = 62, h = 72;
     ctx.save();
     ctx.translate(x, y);
     barrilBalanca(x, y, seed);   // (reage.js)
 
-    const bImg = barrilImg();
+    const esp = espImg(e), bImg = esp || barrilImg();
     if (bImg.complete && bImg.naturalWidth) {
         // mantém a proporção da imagem, com a altura do barril
         const bh = 84;
         const bw = bh * (bImg.naturalWidth / bImg.naturalHeight);
-        ctx.drawImage(bImg, -bw / 2, -bh / 2, bw, bh);
+        if (esp) espArte(e, bImg); else ctx.drawImage(bImg, -bw / 2, -bh / 2, bw, bh);
     } else {
         drawBarrelShape(w, h);
     }
 
     // plaquinha de pergaminho com o símbolo (o 42 é o tamanho)
     drawSymbolTile(sym, 0, 4, 42);
+    if (esp) espDesenha(e, 84 * barrelImg.naturalWidth / barrelImg.naturalHeight, 84);
     ctx.restore();
 }
 
@@ -1180,6 +1194,7 @@ function ajustesTap(x, y, P) {
     if (inRect(x, y, A.idioma)) { ajIdiomaAberto = true; ajIdiomaT = clock; sfx('toque'); return; }
     if (inRect(x, y, A.vibra)) { vibraTroca(); sfx('toque'); return; }
     if (inRect(x, y, A.creditos)) { credAbre(); sfx('toque'); return; }
+    if (inRect(x, y, A.progresso)) { setTimeout(progAbreJanela, 60); sfx('toque'); return; }   // guardar e trazer o progresso (numeros.js)
 }
 // arrastando o controle de volume: anda de 10 em 10%
 function ajArrasta(x) {
@@ -1211,35 +1226,35 @@ function ajMutaTroca(tipo) {
 function ajustesGeom(P) {
     const cx = P.x + P.w / 2;
     const r = Math.min(P.w * 0.05, 20), fs = Math.min(P.w * 0.056, 21);
-    const cardX = P.x + P.w * 0.11, cardW = P.w * 0.78;
+    const cardX = P.x + P.w * 0.135, cardW = P.w * 0.73;   // folga até a borda rasgada do pergaminho
     const topo = P.y + P.h * 0.195, fim = P.y + P.h * 0.915;
     let cardH = Math.max(P.h * 0.125, fs * 1.3 + r * 3.2);
     const secH = Math.min(P.h * 0.05, 30);                 // título "Idioma"
     const campoH = Math.min(P.h * 0.085, 54);               // campo do idioma
     const vibH = Math.min(P.h * 0.085, 54);                // linha da vibração
-    const credH = Math.min(P.h * 0.075, 48), credW = P.w * 0.46;
+    const credH = Math.min(P.h * 0.075, 48), credW = P.w * 0.355;
     const fixo = () => 2 * cardH + secH + campoH + vibH + credH;
     if (fixo() > (fim - topo) * 0.92) cardH = Math.max(fs * 1.15 + r * 2.5, cardH - (fixo() - (fim - topo) * 0.92) / 2);
     const gap = Math.max(4, (fim - topo - fixo()) / 5);    // 5 vãos: entre os cartões, antes do idioma, antes da vibração, antes dos créditos (+ 1 dividido em cima/embaixo)
     let y = topo + gap * 0.5;
     const sliders = [['musica', 'Música'], ['efeitos', 'Efeitos sonoros']].map(([tipo, nome]) => {
         const y0 = y; y += cardH + gap;
-        const icX = cardX + r * 0.95;
+        const icX = cardX + r * 1.35;
         return { tipo: tipo, nome: nome, card: { x: cardX, y: y0, w: cardW, h: cardH }, fs: fs,
             txtY: y0 + cardH * 0.26, y: y0 + cardH * 0.64,
-            icX: icX, x0: icX + r * 2.4, x1: cardX + cardW - r * 1.35,
+            icX: icX, x0: icX + r * 2.1, x1: cardX + cardW - r * 1.75,
             r: r, toque: Math.max(24, cardH * 0.4) };
     });
     const txtIdioma = y + secH * 0.5; y += secH;
     const idiomaR = { x: cardX, y: y, w: cardW, h: campoH }; y += campoH + gap;
     const vibra = { x: cardX, y: y, w: cardW, h: vibH }; y += vibH + gap;
-    const creditos = { x: cx - credW / 2, y: y, w: credW, h: credH };
+    const progresso = { x: cardX, y: y, w: credW, h: credH }, creditos = { x: cardX + cardW - credW, y: y, w: credW, h: credH };
     // lista de idiomas: abre para baixo se couber no pergaminho, senão para cima
     const linhaH = Math.min(campoH * 0.92, 46), listaH = IDIOMAS.length * linhaH + 12;
     let ly = idiomaR.y + idiomaR.h + 4;
     if (ly + listaH > P.y + P.h - 10) ly = idiomaR.y - 4 - listaH;
     const itens = IDIOMAS.map((l, i) => ({ id: l.id, nome: l.nome, bandeira: l.bandeira, x: cardX + 6, y: ly + 6 + i * linhaH, w: cardW - 12, h: linhaH }));
-    return { sliders: sliders, txtIdioma: txtIdioma, idioma: idiomaR, vibra: vibra, creditos: creditos,
+    return { sliders: sliders, txtIdioma: txtIdioma, idioma: idiomaR, vibra: vibra, creditos: creditos, progresso: progresso,
         lista: { x: cardX, y: ly, w: cardW, h: listaH, itens: itens, paraCima: ly < idiomaR.y } };
 }
 // título de seção com risquinhos e pontinhos dos dois lados (igual ao do livro da taverna)
@@ -1257,7 +1272,7 @@ function ajSecao(txt, cx, y, fs, largura) {
 function desenhaAjustes(P) {
     const A = ajustesGeom(P), cx = P.x + P.w / 2;
     for (const s of A.sliders) desenhaSlider(P, s);
-    ajSecao('Idioma', cx, A.txtIdioma, Math.min(P.w * 0.062, 24), P.w * 0.78);
+    ajSecao('Idioma', cx, A.txtIdioma, Math.min(P.w * 0.062, 24), P.w * 0.71);
     // campo do idioma: bandeira + nome do atual e a seta (vira para cima quando a lista está aberta)
     const atual = IDIOMAS.find(l => l.id === idioma) || IDIOMAS[0];
     ajCartao(A.idioma, ajIdiomaAberto);
@@ -1266,17 +1281,20 @@ function desenhaAjustes(P) {
     // vibração: nome à esquerda e chave à direita
     const V = A.vibra;
     ajCartao(V, false);
-    ajIconeVibra(V.x + V.h * 0.55, V.y + V.h / 2, Math.min(14, V.h * 0.26), vibraLigada);
+    ajIconeVibra(V.x + V.h * 0.68, V.y + V.h / 2, Math.min(14, V.h * 0.26), vibraLigada);
     let vf = Math.min(P.w * 0.056, 21); ctx.font = vf + 'px ' + FONTE_TXT;
-    const vw = ctx.measureText(tr('Vibração')).width, vMax = V.w - V.h * 3.1;
+    const vw = ctx.measureText(tr('Vibração')).width, vMax = V.w - V.h * 3.4;
     if (vw > vMax) vf *= vMax / vw;
     ctx.save(); ctx.textAlign = 'left';
-    ajTxtEsq('Vibração', V.x + V.h * 1.15, V.y + V.h / 2 + 1, vf, '#4a2a10', '#F4E6BC');
+    ajTxtEsq('Vibração', V.x + V.h * 1.3, V.y + V.h / 2 + 1, vf, '#4a2a10', '#F4E6BC');
     ctx.restore();
-    ajChave(V.x + V.w - V.h * 0.95, V.y + V.h / 2, V.h * 0.5, vibraLigada);
-    // botão Créditos: tábua de madeira com aro dourado
+    ajChave(V.x + V.w - V.h * 0.88, V.y + V.h / 2, V.h * 0.5, vibraLigada);
+    // botões Progresso e Créditos: tábuas de madeira com aro dourado
     const C = A.creditos;
+    for (const [C, txt] of [[A.progresso, 'Progresso'], [A.creditos, 'Créditos']]) {
     ctx.save();
+    if (placaPinta(C.x, C.y, C.w, C.h)) botaoMarca(C.x, C.y, C.w, C.h, 9);
+    else {
     ctx.fillStyle = 'rgba(20,10,4,0.35)'; rrect(C.x + 1.5, C.y + 4, C.w, C.h, 12); ctx.fill();
     const g = ctx.createLinearGradient(0, C.y, 0, C.y + C.h);
     g.addColorStop(0, '#B07A44'); g.addColorStop(1, '#5E381C');
@@ -1284,16 +1302,19 @@ function desenhaAjustes(P) {
     rrect(C.x, C.y, C.w, C.h, 12); ctx.fill(); ctx.stroke(); botaoMarca(C.x, C.y, C.w, C.h, 12);
     ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 1.8;
     rrect(C.x + 4, C.y + 4, C.w - 8, C.h - 8, 9); ctx.stroke();
+    }
     ctx.restore();
     let fs = Math.min(C.h * 0.48, 20);
     ctx.font = fs + 'px ' + FONTE_TXT;
-    const tw = ctx.measureText('Créditos').width;
+    const tw = ctx.measureText(txt).width;
     if (tw > C.w * 0.82) fs *= C.w * 0.82 / tw;
-    uiTxt('Créditos', C.x + C.w / 2, C.y + C.h / 2 + 1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
-    // versão instalada, ao lado dos Créditos (vem do sw.js; aberto direto do computador não aparece)
+    uiTxt(txt, C.x + C.w / 2, C.y + C.h / 2 + 1, fs, '#FFE9A8', '#2a1a10', FONTE_TXT, 4);
+    }
+    // versão instalada, embaixo dos botões (vem do sw.js; aberto direto do computador não aparece)
     if (window.VERSAO_JOGO) {
         ctx.save(); ctx.globalAlpha = 0.75;
-        ajTxtEsq(window.VERSAO_JOGO, C.x + C.w + P.w * 0.022, C.y + C.h / 2 + 1, Math.min(P.w * 0.034, 15), '#4a2a10', '#F4E6BC');
+        const vf = Math.min(P.w * 0.032, 14); ctx.font = vf + 'px ' + FONTE_TXT;
+        ajTxtEsq(window.VERSAO_JOGO, cx - ctx.measureText(window.VERSAO_JOGO).width / 2, C.y + C.h + vf * 0.95, vf, '#F4E6BC', '#2a1a10');
         ctx.restore();
     }
     // lista de idiomas aberta: por cima de tudo, desenrolando como um pergaminho
@@ -1423,12 +1444,13 @@ function fimCardAltura() { return fimDeitado() ? Math.min(H - 118, modoJogo === 
 // altura do letreiro do fim: sobe quando o cartão + botões (com o nome embaixo) não cabem na tela
 function fimBaseY() {
     if (fimDeitado()) return 46;
-    const precisa = 62 + fimCardAltura() + 58 + 32 + 36;
+    const precisa = 62 + fimCardAltura() + 72 + 32 + 36;
     return Math.max(H * 0.16, Math.min(H * 0.34, H - 8 - precisa));
 }
 function fimBotoes() {
-    const ch = fimCardAltura(), cy = fimBaseY() + 62 + ch / 2, y = cy + ch / 2 + 58, r = 32;
+    const ch = fimCardAltura(), cy = fimBaseY() + 62 + ch / 2, y = cy + ch / 2 + 72, r = 32;   // abaixo da moldura do quadro
     if (fimDeitado()) { const d = fimCardLargura() / 2 + 70; return { menu: { x: W / 2 - d, y: cy, r: r }, denovo: { x: W / 2 + d, y: cy, r: r } }; }
+    if (compTem()) { const d = Math.min(112, W * 0.29); return { menu: { x: W / 2 - d, y: y, r: r }, comp: { x: W / 2, y: y, r: r }, denovo: { x: W / 2 + d, y: y, r: r } }; }   // com o Compartilhar no meio (compartilha.js)
     return { menu: { x: W / 2 - 70, y: y, r: r }, denovo: { x: W / 2 + 70, y: y, r: r } };
 }
 const iconesFim = { menu: new Image(), denovo: new Image() };
@@ -1487,12 +1509,16 @@ function render() {
     const tapado = chefeTapaTudo();   // (chefes.js) na luta, o cenário do chefe cobre o mar inteiro
     if (!tapado) drawBackground();
     if (!tapado && typeof chegadaClima === 'function') chegadaClima();   // modo história: clima da ilha por cima do mar (historia.js)
+    if (!tapado) climaFundo();   // chuva, neblina e tempestade no Infinito e no Difícil (clima.js)
     drawBossBackground();   // fundo do chefe (chefes.js)
     fechoLuta();   // última ilha do capítulo: raios de sol (reage.js)
     furiaFundo();   // metade da vida: aura e cenário em fúria (impacto.js)
     drawBigScore();   // pontos grandes e apagados, na frente do cenário e atrás de tudo
     drawShip();
     drawFoam();
+    if (!tapado) marLuz(ctx, W, H, clock);   // luz da hora no convés (fundo-mar.js)
+    if (!tapado) climaFrente();
+    espFundo();   // frio nas bordas (barris.js)
     drawSereia();
     entradaDesenha();   // o chefe se impõe (cena.js)
     // Guardiões e letreiros ficam ATRÁS dos barris: o jogador precisa ver sempre o símbolo de quem está descendo
@@ -1512,10 +1538,11 @@ function render() {
         else if (e.kind === 'vodu') drawVodu(e);
         else if (e.kind === 'barrilmed') drawBarrilMed(e);
         else if (e.kind === 'perola') drawPerola(e);
-        else drawBarrel(e.x, e.y, e.sym, e.seed);
+        else drawBarrel(e.x, e.y, e.sym, e.seed, e);
     }
     drawGoldCoin();   // moeda do Modo Ouro caindo
     drawBalls();
+    espFrente();   // explosão, gelo e maldição (barris.js)
     drawBossFX();
 
     for (const d of debris) {
@@ -1664,25 +1691,23 @@ function render() {
     if (paused) drawPauseScreen();
     if (over) {
         const fimU = Math.min(1, (clock - overEm) / 0.3); botoesZera();
-        ctx.fillStyle = 'rgba(8,14,20,' + (0.66 * fimU).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
         const venceu = ilhaResultado === 'vitoria', naIlha = modoJogo === 'historia';
+        if (!venceu && ilhaResultado !== 'fugiu') derrotaMar(clock - overEm);   // (placas.js)
+        ctx.fillStyle = 'rgba(8,14,20,' + (0.66 * fimU).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
         letreiroCentroY = fimBaseY();
         if (venceu) fechoVitoria(clock - overEm);   // (reage.js)
         if (venceu) vitoriaChuva(clock - overEm);   // (cena.js)
-        janelaAbre('fim', W / 2, letreiroCentroY);
-        if (venceu) letreiro('Ilha conquistada!', '', 0.5, 'vitoria');
-        else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
-        janelaFim();
-        letreiroCentroY = null;
         // cartão de pergaminho com o resultado
         const cw = fimCardLargura(), ch = fimCardAltura(), cx = W / 2, cy = fimBaseY() + 62 + ch / 2;
         janelaAbre('fimcartao', cx, cy, 0.06);
+        if (!quadroPinta(cx - cw / 2, cy - ch / 2, cw, ch)) {   // arte (placas.js)
         ctx.fillStyle = 'rgba(30,15,5,0.35)'; rrect(cx - cw / 2 + 2, cy - ch / 2 + 6, cw, ch, 16); ctx.fill();
         const gr = ctx.createLinearGradient(0, cy - ch / 2, 0, cy + ch / 2);
         gr.addColorStop(0, '#EFDDA9'); gr.addColorStop(1, '#D3B878');
         ctx.fillStyle = gr; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 4.5; ctx.lineJoin = 'round';
         rrect(cx - cw / 2, cy - ch / 2, cw, ch, 16); ctx.fill(); ctx.stroke();
         ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.8; rrect(cx - cw / 2 + 6, cy - ch / 2 + 6, cw - 12, ch - 12, 12); ctx.stroke();
+        }
         if (naIlha && venceu) fimCardHistoria(cx, cy - ch / 2, cw, ch);   // frase da história (historia.js)
         else {
         uiTxt('Pontos', cx, cy - ch / 2 + 32, 22, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
@@ -1699,14 +1724,20 @@ function render() {
             estrelaDesenha(cx + 76, my - 1, 9, true);
         }
         janelaFim();
+        // a faixa por último: ela passa por cima do quadro
+        janelaAbre('fim', W / 2, letreiroCentroY);
+        if (venceu) letreiro('Ilha conquistada!', '', 0.5, 'vitoria');
+        else letreiro(ilhaResultado === 'fugiu' ? 'Ele fugiu!' : 'Fim de jogo', '', 0.5, 'fim');
+        janelaFim();
+        letreiroCentroY = null;
         // botões: casinha (menu) e seta em loop (jogar de novo)
         const FB = fimBotoes(), on = clock - overEm > FIM_ESPERA;
         ctx.save(); if (!on) ctx.globalAlpha = 0.5;
         const prox = venceu && ilhaTemProxima();
-        for (const [b, ic, txt] of [[FB.menu, 'menu', 'Menu'], [FB.denovo, prox ? 'proxima' : 'denovo', prox ? 'Próxima ilha' : 'Jogar de novo']]) {
+        for (const [b, ic, txt] of [[FB.menu, 'menu', 'Menu'], [FB.denovo, prox ? 'proxima' : 'denovo', prox ? 'Próxima ilha' : 'Jogar de novo']].concat(FB.comp ? [[FB.comp, 'comp', 'Compartilhar']] : [])) {
             uiRedondo(b.x, b.y, b.r, false);
-            desenhaIconeFim(ic, b.x, b.y, b.r);
-            uiTxt(txt, b.x, b.y + b.r + 18, 17, '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
+            if (ic === 'comp') compIcone(b.x, b.y, b.r); else desenhaIconeFim(ic, b.x, b.y, b.r);
+            uiTxt(txt, b.x, b.y + b.r + 18, credFonte(tr(txt), 17, FONTE_TXT, FB.comp ? FB.comp.x - FB.menu.x - 8 : 160), '#F6EBC8', '#2a1a10', FONTE_TXT, 4);
         }
         ctx.restore();
     }
@@ -1731,7 +1762,7 @@ function musicTick() {
     // som ambiente por baixo da música (assets/audio/ambiente-<nome>.mp3; se não existir, fica quieto)
     let amb = 'mapa';
     if (state === 'shop') amb = tavAmbiente();   // cada loja tem o seu (taverna.js; sem o arquivo da sala, fica o da taverna)
-    else if (state === 'play') amb = 'mar';   // o mar também toca nas lutas contra chefes
+    else if (state === 'play') amb = climaVale() && !boss && clima.v.chuva > 0.25 ? ['chuva', 'mar'] : climaVale() && !boss && marHora.agora === 'noite' ? ['noite', 'mar'] : 'mar';   // chuva e noite só no Infinito e no Difícil; o mar também toca nas lutas contra chefes
     Som.ambiente(amb);
 }
 
@@ -1744,7 +1775,7 @@ let ultimoToque = 0;
 function telaCalma(now) {
     if (now - ultimoToque < 1500) return false;                  // dedo na tela ou acabou de tocar: 60 quadros
     if (typeof transOcupada === 'function' && transOcupada()) return false;
-    if (state === 'play') return (paused || over) && !credAberto();
+    if (state === 'play') return (paused || over && clock - overEm > 12) && !credAberto();   // os primeiros segundos do fim (moedas, mar subindo) ficam lisos
     if (state === 'ilhas' && (ilhasVel || fecho || (ilhasNova >= 0 && ilhasNovaT < 5))) return false;   // mapa rolando no embalo ou barquinho navegando
     // menu e taverna têm mar, navio e vendedores mexendo: a 30 quadros eles trepidam (ele reparou), ficam a 60
     return false;   // telas de menu sempre a 60 (a 30 ele achou que o jogo parecia travado); só pausa e fim de partida economizam

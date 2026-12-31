@@ -211,6 +211,7 @@ function conqCheckPontos() {
 }
 // chamado quando um chefe morre (chefes.js)
 function conqChefe(kind) {
+  numSoma('lendas', 1);
   const c = CONQ_CHEFES.find(x => x.id === kind);
   if (c) conqGanhar('chefe-' + c.id, c.nome + (c.fem ? ' derrotada' : ' derrotado'), { tipo: 'chefe', chefe: c });
   if (typeof modoJogo !== 'undefined' && modoJogo !== 'historia' && ++conqPartidaChefes >= 3) conqSelo('marsemfim');
@@ -821,6 +822,7 @@ const SALA_SECRETOS = {
 // abas: Desafios (Infinito e Difícil) e uma por capítulo; deslizam para o lado, então cabem quantos capítulos vierem.
 // cap = índice em CAPITULOS (ilhas.js); capítulo que ainda não existe ou não abriu = cadeado.
 const SALA_ABAS = [
+  { id: 'numeros', nome: 'Números' },   // (numeros.js)
   { id: 'facanhas', nome: 'Desafios' },
   { id: 'cap1', nome: 'Capítulo 1', cap: 0, titulo: 'As Ilhas Amaldiçoadas' },
   { id: 'cap2', nome: 'Capítulo 2', cap: 1, titulo: 'O Oceano dos Deuses' },
@@ -875,6 +877,7 @@ function salaGeom() {
 function salaAbaPara(a, F) { const w = a.w; return Math.max(0, Math.min(salaAbaMax, Math.round((a.x0 - w) / w) * w)); }   // a aba escolhida no meio, sem cortar as vizinhas
 function salaItens(aba) {
   aba = aba || salaAba;
+  if (aba === 'numeros') return [{ tipo: 'titulo', nome: 'Números do Capitão' }];
   const selo = s => {
     const feita = conqTem('selo-' + s.id), secreto = !feita && SALA_SECRETOS[s.id];
     let prog = null;
@@ -1149,6 +1152,7 @@ function conqDesenhaTela() {
     if (it.y + ch > L.y && it.y < L.y + L.h) { ctx.save(); try { salaDesenhaCelula(it, it.x, it.y, cw, ch); } catch (e) { console.error(e); } ctx.restore(); }   // um item com erro não apaga a grade
   });
   if (aviso) salaDesenhaAviso(aviso, L);
+  if (salaAba === 'numeros') numDesenha(L);
   ctx.restore();
   salaItensVistos = itens;
   if (salaMax > 0) {   // barrinha que mostra que rola

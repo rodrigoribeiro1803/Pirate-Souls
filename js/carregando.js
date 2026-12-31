@@ -30,6 +30,8 @@ function cargaPrioridade(url) {
     if (p.startsWith('ilhas/') && !p.startsWith('ilhas/chegada-')) return 0;   // mapa das ilhas (logo depois do menu)
     if (p.includes('/capitao-golpe-')) return 5;   // golpe com a lâmina (terra.js só pede na ilha com chefe de terra)
     if (p.startsWith('modos/')) return 1;
+    if (p.startsWith('fundos/surpresas/') || p.includes('barris/especial-')) return 3;
+    if (/^interface\/(faixa|quadro|placa)\.webp$/.test(p)) return 1;   // letreiros, fim de partida e botões largos (placas.js)
     if (p === 'interface/pergaminho.png') return 2;   // ajustes/pausa: não precisa para o menu aparecer
     let r = /^chefes\/(\w+)\//.exec(p) || /^fundos\/(?:fundo|vivo)-(\w+?)-/.exec(p);
     if (r && r[1] !== 'mar') { const i = CARGA_CHEFES.indexOf(r[1]); return 10 + (i < 0 ? 10 : i); }
@@ -174,8 +176,18 @@ const CARGA_TR = {
 };
 for (const l in CARGA_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) Object.assign(TRADUCOES[l], CARGA_TR[l]);
 
+// ---------- hora do dia: vale para o carregamento, o menu, as salas da taverna e o mar das partidas ----------
+// teste sem mudar o relógio: ?hora=12, ?hora=17 ou ?hora=22 no endereço
+function horaAgora() { const q = /[?&]hora=(\d+)/.exec(location.search); return q ? +q[1] : new Date().getHours(); }
+function faseDaHora() { const h = horaAgora(); return h === 17 || h === 18 ? 'por' : h >= 6 && h < 17 ? 'dia' : 'noite'; }
+const CARGA_FASE = faseDaHora();
+const CARGA_CEU = {   // arte e cores dela (enquanto não chega); de dia e de noite é o próprio mar das partidas, que já ia ser baixado
+    por:   ['interface/carregando-fundo.jpg', '#4b4f8f', '#e08a5a', '#2c7f86', '#0d2a35'],
+    dia:   ['fundos/fundo-mar-base.jpg', '#1f8fd0', '#9fdcd8', '#1f8a86', '#0c4a5c'],
+    noite: ['fundos/fundo-mar-noite.jpg', '#0a1a38', '#38617c', '#14566a', '#08243a']
+}[CARGA_FASE];
 const CARGA_IMG = {};
-for (const [k, u] of [['fundo', 'interface/carregando-fundo.jpg'], ['logo', 'interface/logo.png']]) {
+for (const [k, u] of [['fundo', CARGA_CEU[0]], ['logo', 'interface/logo.png']]) {
     CARGA_IMG[k] = new Image(); CARGA_IMG[k].src = 'assets/images/' + u;
 }
 const cargaOk = im => im && im.complete && im.naturalWidth > 0;
@@ -202,9 +214,9 @@ function cargaDesenha() {
     const a = CARGA.fim >= 0 ? 1 - (s - CARGA.fim) / CARGA_SAI : 1;
     ctx.save();
     ctx.globalAlpha = Math.max(0, a);
-    // visual limpo: o mar do jogo no pôr do sol (navio sumindo no horizonte), logo no céu e barra fina
+    // visual limpo: o mar do jogo na hora do aparelho, logo no céu e barra fina
     const g = ctx.createLinearGradient(0, 0, 0, H);   // enquanto a arte não chega: as cores dela
-    g.addColorStop(0, '#4b4f8f'); g.addColorStop(0.5, '#e08a5a'); g.addColorStop(0.56, '#2c7f86'); g.addColorStop(1, '#0d2a35');
+    g.addColorStop(0, CARGA_CEU[1]); g.addColorStop(0.54, CARGA_CEU[2]); g.addColorStop(0.56, CARGA_CEU[3]); g.addColorStop(1, CARGA_CEU[4]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const F = CARGA_IMG.fundo;
     if (cargaOk(F)) {

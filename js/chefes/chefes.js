@@ -1115,8 +1115,11 @@ const LETREIROS = {
   vitoria:{ fill: '#F2C14E', fill2: '#D9962E', edge: '#2a1a10', line: '#7a4a14', title: '#5a2a08', sub: '#5a3a1a', tail: '#B8741E' }
 };
 let letreiroCentroY = null;   // quem precisar põe o letreiro em outra altura (fim de partida com cartão alto: game.js)
+const letreiroSom = { nome: '', t: -9 };
 function letreiro(title, sub, u, tema, wobble) {
   if (u <= 0 || u >= 1) return;
+  if (u < 0.25 && !paused && title !== letreiroSom.nome) sfx('faixa');   // o pano desenrola uma vez por letreiro
+  if (!paused) { if (clock - letreiroSom.t > 0.3 && u < 0.25 && title === letreiroSom.nome) sfx('faixa'); letreiroSom.nome = title; letreiroSom.t = clock; }
   const T = LETREIROS[tema] || LETREIROS.chefe;
   const openU = easeBack(u / 0.18);
   const closeU = u > 0.84 ? (1 - u) / 0.16 : 1;
@@ -1138,6 +1141,7 @@ function letreiro(title, sub, u, tema, wobble) {
   ctx.translate(W / 2, letreiroCentroY !== null ? letreiroCentroY : H * 0.34);
   ctx.rotate(Math.sin(clock * (wobble ? 3 : 1.2)) * (wobble ? 0.018 : 0.006) - 0.012);
   ctx.scale(Math.max(0.01, openU), Math.max(0.01, openU) * closeU);
+  if (faixaPinta(title, sub, T)) { ctx.restore(); return; }   // arte (placas.js)
   const bw = w - 44, x0 = -bw / 2, y0 = -h / 2;
   // pontas em V, atrás
   for (const side of [-1, 1]) {

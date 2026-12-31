@@ -130,7 +130,7 @@ const TAV_SALAS = {
 const TAV_NOITE = { 0: 'taverna-fundo.jpg' }, TAV_DIA = { 0: 'taverna-dia.jpg', '-2': 'mascotes-dia.jpg', 3: 'espadaria-dia.jpg', 1: 'arsenal-dia.jpg', '-1': 'alfaiataria-dia.jpg', 2: 'estaleiro-dia.jpg' }, TAV_POR = { 2: 'estaleiro-por.jpg' };
 for (const k in TAV_SALAS) TAV_NOITE[k] = TAV_SALAS[k].fundo;
 let tavHora = 12;
-function tavHoraAgora() { const q = /[?&]hora=(\d+)/.exec(location.search); return q ? +q[1] : new Date().getHours(); }
+const tavHoraAgora = () => horaAgora();   // (carregando.js)
 // artes da sala na ordem de preferência para a hora: [arquivo, letra da chave em SALAS_VIVAS]
 function tavArtes(s) {
     const dia = [TAV_DIA[s], 'd'], por = [TAV_POR[s], 'p'], noite = [TAV_NOITE[s], ''], h = tavHora, ehDia = h >= 6 && h < 18;

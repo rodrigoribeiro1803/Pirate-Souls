@@ -706,12 +706,15 @@ function histPergDesenha(dt) {
 function histBotaoMadeira(Bt, txt, aberto, treme) {
     const bx = Bt.x + (treme || 0);
     ctx.save();
+    if (placaPinta(bx, Bt.y, Bt.w, Bt.h)) botaoMarca(bx, Bt.y, Bt.w, Bt.h, 9);   // arte (placas.js)
+    else {
     ctx.fillStyle = 'rgba(20,10,4,0.35)'; rrect(bx + 2, Bt.y + 4, Bt.w, Bt.h, 12); ctx.fill();
     const gb = ctx.createLinearGradient(0, Bt.y, 0, Bt.y + Bt.h);
     gb.addColorStop(0, '#B07A44'); gb.addColorStop(1, '#5E381C');
     ctx.fillStyle = gb; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
     rrect(bx, Bt.y, Bt.w, Bt.h, 12); ctx.fill(); ctx.stroke(); botaoMarca(bx, Bt.y, Bt.w, Bt.h, 12);
     ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(bx + 4, Bt.y + 4, Bt.w - 8, Bt.h - 8, 9); ctx.stroke();
+    }
     ctx.restore();
     let ts = Math.min(24, Bt.h * 0.5);
     ctx.font = ts + 'px ' + FONTE_TXT;
@@ -1895,7 +1898,7 @@ function fimCardHistoria(cx, y0, cw, ch) {
         return t <= 0 ? 0 : t < 0.3 ? 0.4 + 0.6 * easeBack(t / 0.3) : 1;
     });
     if (ilhaEstrelasMelhorou && clock - overEm > ESTRELA_ESPERA + ilhaEstrelasGanhas * ESTRELA_PASSO)
-        uiTxt('Novo recorde!', cx + cw * 0.36, y0 + 14, 12, '#B8301E', '#F4E6BC', FONTE_TXT, 3);
+        uiTxt('Novo recorde!', cx + cw * 0.3, y0 + 12, 12, '#B8301E', '#F4E6BC', FONTE_TXT, 3);
     y0 += FIM_ESTRELAS_H; ch -= FIM_ESTRELAS_H;
     uiTxt('Pontos', cx - 34, y0 + 30, 20, '#6a4220', '#F4E6BC', FONTE_TXT, 3);
     uiTxt(String(fimConta(score)), cx + 40, y0 + 30, 28, '#4a2a10', '#F4E6BC', FONTE_NUM, 4);
@@ -1910,7 +1913,7 @@ function fimCardHistoria(cx, y0, cw, ch) {
             histAdaga(cx + rr + Math.min(46, cw * 0.17), y0 + 60 + rr + 4, rr * 1.7, Math.min(1, (t - 0.4) / 0.3));
     }
     const extra = comDisco ? rr * 2 + 12 : 0;
-    const areaW = cw * 0.84, top = y0 + 60 + extra, areaH = ch - 60 - 56 - extra;
+    const areaW = cw * 0.8, top = y0 + 60 + extra, areaH = ch - 60 - 56 - extra;
     let fs = 17, linhas, lh;
     for (let k = 0; k < 14; k++) {
         ctx.font = 'italic ' + fs + 'px ' + FONTE_LIVRO;

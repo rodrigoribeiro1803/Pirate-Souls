@@ -185,6 +185,10 @@ const Som = (() => {
         furia: () => { },                        // o chefe entra em fúria, com metade da vida (assets/audio/sfx/furia.mp3)
         parryPerfeito: () => { },                // defesa no último instante (no lugar do contraAtaque)
         coracaoBate: () => { },                  // uma batida (tum-tum) por pulso do coração, na última vida
+        trovao: () => { },                       // relâmpago da tempestade (clima.js)
+        marSobe: () => { },                      // derrota: o mar cobre o convés (placas.js)
+        faixa: () => { },                        // letreiro abrindo (chefes.js)
+        gelo: () => { },                         // barril congelado (barris.js)
         golpeFinal: () => { },                   // o último golpe no chefe (câmera lenta)
         ilhaDestrava: () => { },                 // barquinho navegando até a ilha nova
         guardiaoVence: () => { },                // Guardião derrotado
@@ -849,7 +853,7 @@ const Som = (() => {
 
     // ---------- som ambiente (arquivos que você traz) ----------
     // assets/audio/ambiente-<nome>.mp3 toca em loop, baixinho, por baixo da música (troca suave entre telas).
-    // Nomes usados: mapa, taverna, arsenal, mascotes, alfaiataria, estaleiro, espadaria e mar (o mar também toca nos chefes).
+    // Nomes usados: mapa, taverna, arsenal, mascotes, alfaiataria, estaleiro, espadaria, mar (o mar também toca nos chefes), noite e chuva.
     // Se o arquivo não existir, simplesmente não toca nada.
     const ambs = {};               // nome -> AudioBuffer | 'carregando' | 'nao'
     let ambTocando = null, ambNo = null;
