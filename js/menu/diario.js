@@ -49,16 +49,21 @@ function diarioAbre() {
     if (typeof salaCapAberto !== 'function' || salaCapAberto(1)) { pedraImg('pedra-egito'); pedraImg('pedra-egito-areia'); }
     const v = ILHAS_CAP1.reduce((n, il, k) => n + (ilhaVencidaCap1(k) ? 1 : 0), 0);
     diarioAdianta(0);
+    diarioAdianta(diarioPaginas().findIndex(P => P.cap === 1));   // e as primeiras do Capítulo 2: a fichinha II pula direto para lá
     diarioPag = 0;   // sempre abre na capa (a rota mostra o que já foi escrito)
 }
 function diarioAdianta(i) {     // as fotos das próximas páginas já escritas vêm vindo antes de virar
+    if (i < 0) return;
     diarioPaginas().slice(i, i + 5).forEach(P => { if (P.tipo === 'ilha' && diarioVenc(P.cap, P.k)) { const c = diarioIlhas(P.cap)[P.k].chefe; diarioFoto(c); const im = diarioFotos['assets/images/historia/diario-' + c + '.jpg']; if (im.decode && !im.pedida) { im.pedida = true; im.decode().catch(() => { }); } } });
 }
 function diarioFoto(chefe) {   // a arte do diário daquela ilha (historia/diario-<chefe>.jpg); sem ela, a arte de chegada
     for (const src of ['assets/images/historia/diario-' + chefe + '.jpg', 'assets/images/ilhas/chegada-' + chefe + '.jpg']) {
         if (!diarioFotos[src]) { const im = new Image(); im.src = src; diarioFotos[src] = im; }
         if (ilhasOk(diarioFotos[src])) return diarioFotos[src];
-        if (!histFalhou(diarioFotos[src])) return null;   // ainda chegando: não pede a de reserva junto
+        const im = diarioFotos[src];
+        if (!histFalhou(im)) return null;   // ainda chegando: não pede a de reserva junto
+        if (!im.falhou) im.falhou = performance.now();
+        else if (performance.now() - im.falhou > 3000) { const n = new Image(); n.src = src; n.addEventListener('load', () => { diarioFotos[src] = n; }); im.falhou = performance.now(); }   // a internet falhou: tenta de novo a cada 3 s
     }
     return null;
 }
@@ -229,10 +234,16 @@ function diarioPagEsq(i, G) {
         ctx.fillStyle = 'rgba(40,20,8,0.3)'; ctx.fillRect(-fw / 2 + 3, -fh / 2 + 4, fw, fh);
         ctx.fillStyle = '#FBF6EA'; ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
         const im = diarioFoto(chefe), b = 6;
+        const chega = im ? (im.chegou || (im.chegou = clock)) : clock, claro = im ? Math.min(1, (clock - chega) / 0.35) : 0;
+        if (claro < 1) {   // foto ainda chegando: papel de foto se revelando, nunca um quadro branco
+            const g = ctx.createLinearGradient(-fw / 2, -fh / 2, fw / 2, fh / 2), q = (clock * 0.7) % 1.6 - 0.3;
+            g.addColorStop(0, '#8d7350'); g.addColorStop(Math.max(0.01, Math.min(0.99, q)), '#b0946a'); g.addColorStop(1, '#7c6344');
+            ctx.fillStyle = g; ctx.fillRect(-fw / 2 + b, -fh / 2 + b, fw - b * 2, fh - b * 2);
+        }
         if (im) {
             const sc = Math.max((fw - b * 2) / im.naturalWidth, (fh - b * 2) / im.naturalHeight), sw = (fw - b * 2) / sc, sh = (fh - b * 2) / sc;
-            desenhaFiltrada(im, 'sepia(0.35) saturate(0.85)', -fw / 2 + b, -fh / 2 + b, fw - b * 2, fh - b * 2);
-            void sw; void sh;
+            ctx.globalAlpha = claro; desenhaFiltrada(im, 'sepia(0.35) saturate(0.85)', -fw / 2 + b, -fh / 2 + b, fw - b * 2, fh - b * 2);
+            ctx.globalAlpha = 1; void sw; void sh;
         }
         diarioFita(-fw / 2 + 8, -fh / 2 + 4, -0.6); diarioFita(fw / 2 - 8, fh / 2 - 4, -0.6);
     } else {
@@ -367,7 +378,7 @@ function diarioTap(x, y) {
     if (Math.hypot(x - G.close.x, y - G.close.y) < G.close.r + 12) { trocaTela('conquistas', 'fade'); sfx('toque'); return; }
     if (Math.hypot(x - G.prev.x, y - G.prev.y) < G.prev.r + 12) { diarioVirar(-1); return; }
     if (Math.hypot(x - G.next.x, y - G.next.y) < G.next.r + 12) { diarioVirar(1); return; }
-    if (typeof livroCapTap === 'function' && livroCapTap(G, x, y, c => { const i = diarioPaginas().findIndex(q => q.cap === c); if (i >= 0 && i !== diarioPag && !diarioVira) { diarioVira = { de: diarioPag, para: i, t: 0 }; sfx('folha'); } })) return;
+    if (typeof livroCapTap === 'function' && livroCapTap(G, x, y, c => { const i = diarioPaginas().findIndex(q => q.cap === c); if (i >= 0 && i !== diarioPag && !diarioVira) { diarioAdianta(i); diarioVira = { de: diarioPag, para: i, t: 0 }; sfx('folha'); } })) return;
     if (x < B.x || x > B.x + B.w || y < B.y - 30 || y > B.y + B.h + 70) { trocaTela('conquistas', 'fade'); sfx('toque'); }
 }
 window.addEventListener('pointerdown', e => { if (typeof state !== 'undefined' && state === 'diario') diarioArrasto = { x: e.clientX, y: e.clientY }; });

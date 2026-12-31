@@ -1,8 +1,8 @@
 // ============================================================
 // Menu principal: MAPA DO TESOURO vivo (carrega antes do game.js)
 // Camadas (de trás para frente):
-//   papel do mapa -> ondinhas de tinta -> trilha tracejada -> rosa dos ventos
-//   -> criaturas que aparecem de vez em quando -> ilhas (botões) -> logo e faixa de ouro/recorde
+//   papel do mapa -> ondinhas de tinta -> trilha tracejada -> navio do Jasper
+//   navegando pela trilha -> ilhas (botões) -> logo e faixa de ouro/recorde
 // Imagens em assets/images/menu/
 // ============================================================
 
@@ -14,7 +14,6 @@ const MAPA_ILHAS = {
     settings: { mx: 252, my: 1040, mw: 258, nome: 'Ajustes', img: 'ilha-config.png' }
 };
 const MAPA_W = 756, MAPA_H = 1344;
-const MAPA_ROSA = { x: 590, y: 1160, s: 140 };   // rosa dos ventos (desenhada em tinta pelo código)
 
 // trilhas do tesouro (curvas em pixels do mapa): p0 -> p3, com p1 e p2 puxando a curva
 // (as pontas somem atrás das ilhas, parecendo que a trilha chega nelas)
@@ -34,10 +33,9 @@ const mapaImgs = {};
 function mapaLoad(nome) { const im = new Image(); im.src = 'assets/images/menu/' + nome; return im; }
 mapaImgs.fundo = mapaLoad('mapa-fundo.jpg');
 for (const k in MAPA_ILHAS) mapaImgs[k] = mapaLoad(MAPA_ILHAS[k].img);
-const MAPA_BICHOS_IMG = {
-    kraken: mapaLoad('mapa-kraken.png'), tubarao: mapaLoad('mapa-tubarao.png'),
-    navio: mapaLoad('mapa-navio.png'), baleia: mapaLoad('mapa-baleia.png')
-};
+
+mapaImgs.vela = mapaLoad('canto-vela.webp'); mapaImgs.chama = mapaLoad('canto-chama.webp');
+mapaImgs.navio = mapaLoad('mapa-navio.png');   // mesmo traço das ilhas; proa para a esquerda, já vem com a água
 
 const mapaOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -124,137 +122,83 @@ function mapaTracejado() {
         }
     }
     ctx.setLineDash([]);
-    // pegadinha que caminha pela trilha (um pontinho de tinta)
-    MAPA_TRILHAS.forEach((t, i) => {
-        const u = ((clock * 0.18 + i * 0.5) % 1), p = mapaBez(t, u), q = mapaTx(p[0], p[1]);
-        const a = Math.sin(u * Math.PI);
-        ctx.fillStyle = 'rgba(140,28,18,' + (0.9 * a) + ')';
-        ctx.beginPath(); ctx.arc(q.x, q.y, 4.2 * k, 0, Math.PI * 2); ctx.fill();
-    });
     ctx.restore();
 }
 
-// ---------- rosa dos ventos (tinta) ----------
-function mapaRosa() {
-    const c = mapaTx(MAPA_ROSA.x, MAPA_ROSA.y), R = MAPA_ROSA.s * c.k / 2;
-    const T = 10, f = (clock % T) / T, giro = 0.12;
-    let spin = 0;
-    if (f < giro) { const u = f / giro; spin = u * u * (3 - 2 * u) * Math.PI * 2; }    // de vez em quando dá uma volta
-    const ang = spin + Math.sin(clock * 0.8) * 0.12 + Math.sin(clock * 2.3) * 0.03;
+// ---------- o navio do Jasper navegando pela trilha ----------
+// dá a volta no mapa sem parar: Jogar -> Taverna -> Ajustes -> Jogar. Some atrás de cada ilha e aparece do outro lado.
+const MAPA_VIAGEM = [{ i: 0, vai: true }, { i: 1, vai: true }, { i: 2, vai: false }];   // a 3ª trilha é feita ao contrário
+const MAPA_NAVIO = { w: 122, perna: 9, porto: 1.6 };   // largura (px do mapa), segundos em cada trilha e parado atrás da ilha
+const mapaNavioVira = { v: 1, quer: 1, ult: -9 };
+function mapaNavio() {
+    const im = mapaImgs.navio; if (!mapaOk(im)) return;
+    const N = MAPA_NAVIO, T = N.perna + N.porto, q = (clock + 3) % (T * MAPA_VIAGEM.length), v = MAPA_VIAGEM[Math.floor(q / T)], u0 = (q % T) / N.perna;
+    if (u0 >= 1) return;
+    const e = u0 + Math.sin(u0 * Math.PI * 2) * -0.06, t = MAPA_TRILHAS[v.i], em = a => { a = Math.max(0, Math.min(1, a)); return mapaBez(t, v.vai ? a : 1 - a); };   // sai e chega mais devagar
+    const p = em(e), a = em(e - 0.03), b = em(e + 0.03), dx = b[0] - a[0], dy = b[1] - a[1], c = mapaTx(p[0], p[1]);
+    const V = mapaNavioVira, dt = clock - V.ult; V.ult = clock;                              // vira de lado numa manobra curta, sem pulo
+    const quer = Math.abs(dx) > 0.15 * Math.hypot(dx, dy) ? Math.sign(dx) : V.quer; V.quer = quer;
+    V.v = dt > 0.3 || dt < 0 ? quer : V.v + Math.max(-dt / 0.4, Math.min(dt / 0.4, quer - V.v));
+    const olha = Math.sin(V.v * Math.PI / 2), ponta = Math.min(1, u0 / 0.12, (1 - u0) / 0.12), some = ponta * ponta * (3 - 2 * ponta);
+    const w = N.w * c.k, h = w * im.naturalHeight / im.naturalWidth, onda = Math.sin(clock * 1.7);
+    ctx.save(); ctx.globalAlpha = some; ctx.lineCap = 'round';
+    // rastro em tinta: cristinhas que ficam para trás e se apagam
+    for (let k = 1; k <= 5; k++) {
+        const f = (k - (clock * 0.9) % 1) * 0.045 + 0.05, z = em(e - f), y = mapaTx(z[0], z[1]), g = Math.max(0, 1 - f / 0.28), l = (9 + f * 60) * c.k;
+        if (e - f < 0.02 || g <= 0) continue;
+        ctx.strokeStyle = 'rgba(' + TINTA + ',' + (0.5 * g).toFixed(3) + ')'; ctx.lineWidth = 2.2 * c.k;
+        ctx.beginPath(); ctx.moveTo(y.x - l, y.y + 3 * c.k); ctx.quadraticCurveTo(y.x, y.y - 6 * c.k, y.x + l, y.y + 3 * c.k); ctx.stroke();
+    }
+    ctx.translate(c.x, c.y + onda * 2 * c.k); ctx.scale(0.75 + 0.25 * some, 0.75 + 0.25 * some);
+    ctx.save(); ctx.rotate(Math.sin(clock * 1.7 - 0.9) * 0.05); ctx.scale(-olha || 0.01, 1);         // a arte tem a proa para a esquerda
+    ctx.drawImage(im, -w / 2, -h * 0.86, w, h); ctx.restore();
+    ctx.restore();
+}
+
+// ---------- coisas do Jasper em cima do mapa: caveira com vela, moedas e adaga ----------
+// (arte e recorte: canto-vela.webp sem a chama; canto-chama.webp só a chama, que balança em fatias)
+const MAPA_VELA = { x: 588, y: 1172, w: 214, chama: [0.4525, -0.0045, 0.1019, 0.1668], cresce: 1.2 };   // chama: x, y, largura e altura em frações da arte
+let mapaChamaCv = null;
+function mapaVela() {
+    const im = mapaImgs.vela, fo = mapaImgs.chama; if (!mapaOk(im)) return;
+    const V = MAPA_VELA, c = mapaTx(V.x, V.y), w = V.w * c.k;
+    c.x = Math.min(c.x, W - w / 2 - 9);   // celular estreito: não corta o cabo da adaga
+    const h = w * im.naturalHeight / im.naturalWidth, x = c.x - w / 2, y = c.y - h / 2, t = clock;
+    const vento = 0.55 * Math.sin(t * 1.9) + 0.3 * Math.sin(t * 3.7 + 1) + 0.15 * Math.sin(t * 6.1 + 2);                  // para onde a chama pende
+    const forca = 1 + 0.06 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 11.9 + 1.3) + 0.04 * Math.sin(t * 4.1 + 0.4);           // tamanho e brilho tremendo
+    const fw = w * V.chama[2] * V.cresce, fh = h * V.chama[3] * V.cresce, px = x + w * (V.chama[0] + V.chama[2] / 2), pe = y + h * (V.chama[1] + V.chama[3]), lx = px + vento * fw * 0.12, ly = pe - fh * 0.45;
     ctx.save();
-    ctx.translate(c.x, c.y);
-    const tinta = a => 'rgba(' + TINTA + ',' + a + ')';
-    ctx.strokeStyle = tinta(0.75); ctx.lineWidth = 2 * c.k;
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.78, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 1.2 * c.k;
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.7, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 32; i++) {                                         // marquinhas do círculo
-        const a = i * Math.PI / 16, r1 = R * 0.7, r2 = R * (i % 4 ? 0.74 : 0.78);
-        ctx.beginPath(); ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.stroke();
-    }
-    ctx.rotate(ang);
-    const ponta = (a, comp, larg, claro) => {                               // cada ponta da estrela em 2 metades
-        for (const lado of [-1, 1]) {
-            ctx.beginPath(); ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(a) * comp, Math.sin(a) * comp);
-            ctx.lineTo(Math.cos(a + lado * Math.PI / 2) * larg, Math.sin(a + lado * Math.PI / 2) * larg);
-            ctx.closePath();
-            ctx.fillStyle = (lado > 0) === claro ? 'rgba(244,222,170,0.95)' : tinta(0.85);
-            ctx.fill(); ctx.strokeStyle = tinta(0.9); ctx.lineWidth = 1.3 * c.k; ctx.stroke();
+    // luz da vela no papel, por baixo de tudo
+    ctx.globalCompositeOperation = 'lighter';
+    let R = w * 1.05 * (0.94 + 0.06 * forca), g = ctx.createRadialGradient(lx, ly + h * 0.25, 0, lx, ly + h * 0.25, R);
+    g.addColorStop(0, 'rgba(255,150,50,' + (0.3 * forca).toFixed(3) + ')'); g.addColorStop(0.45, 'rgba(255,130,40,' + (0.13 * forca).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = g; ctx.fillRect(lx - R, ly + h * 0.25 - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = 'source-over';
+    // sombra no mapa: foge da luz e treme junto
+    ctx.fillStyle = 'rgba(40,18,6,0.34)'; ctx.beginPath(); ctx.ellipse(c.x - vento * 1.5 * c.k, y + h * 0.86, w * 0.5, h * 0.115 * (0.97 + 0.03 * forca), 0, 0, Math.PI * 2); ctx.fill();
+    if (mapaOk(fo)) {
+        const iw = fo.naturalWidth, ih = fo.naturalHeight, sob = 14, N = 38, a = ih / N;
+        const C = mapaChamaCv || (mapaChamaCv = document.createElement('canvas'));
+        if (C.width !== iw + sob * 2) { C.width = iw + sob * 2; C.height = ih; }
+        const q = C.getContext('2d'); q.clearRect(0, 0, C.width, ih);
+        for (let i = 0; i < N; i++) {                              // o pé fica no pavio; quanto mais alto, mais balança, com uma onda subindo
+            const u = 1 - (i + 0.5) / N, dx = u * u * vento * 9 + u * 3.2 * Math.sin(t * 9 - u * 5) * (0.4 + u), ap = 1 - 0.1 * u * (forca - 1) * 5;
+            q.drawImage(fo, 0, i * a, iw, a, sob + dx + iw * (1 - ap) / 2, i * a, iw * ap, a);
         }
-    };
-    for (let i = 0; i < 4; i++) ponta(Math.PI / 4 + i * Math.PI / 2, R * 0.55, R * 0.11, false);
-    for (let i = 0; i < 4; i++) ponta(-Math.PI / 2 + i * Math.PI / 2, R * (i === 0 ? 1.05 : 0.92), R * 0.15, true);
-    ctx.fillStyle = '#8c1c12'; ctx.beginPath(); ctx.arc(0, 0, R * 0.07, 0, Math.PI * 2); ctx.fill();
-    ctx.font = 'bold ' + R * 0.34 + 'px "New Rocker", Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#8c1c12'; ctx.fillText('N', 0, -R * 1.22);
+        const k = fw / iw, alt = fh * (0.9 + (forca - 1) * 1.6 + 0.06);
+        ctx.drawImage(C, px - C.width * k / 2, pe - alt, C.width * k, alt);
+    }
+    ctx.drawImage(im, x, y, w, h);
+    // clarão em volta da chama e na cera
+    ctx.globalCompositeOperation = 'lighter'; R = w * 0.34 * forca;
+    g = ctx.createRadialGradient(lx, ly, 0, lx, ly, R);
+    g.addColorStop(0, 'rgba(255,190,90,' + (0.3 * forca).toFixed(3) + ')'); g.addColorStop(0.35, 'rgba(255,150,60,' + (0.17 * forca).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,130,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(lx - R, ly - R, R * 2, R * 2);
     ctx.restore();
-}
-
-// ---------- criaturas que aparecem de vez em quando ----------
-// lugares de mar livre (pixels do mapa) para quem sobe da água, e "raias" para quem atravessa
-const MAPA_LUGARES = [[575, 505], [175, 815], [480, 1175]];
-const MAPA_RAIAS = [455, 690, 900, 1190];
-const MAPA_BICHOS = {
-    //            largura (px do mapa), duração (s)
-    kraken:  { w: 185, dur: 4.6, tipo: 'sobe' },
-    baleia:  { w: 180, dur: 5.2, tipo: 'sobe' },
-    tubarao: { w: 150, dur: 4.6, tipo: 'sobe' },
-    navio:   { w: 165, dur: 5.2, tipo: 'sobe' }
-};
-let mapaBicho = null, mapaBichoEspera = 1.2, mapaUltimoBicho = '';
-function mapaSorteiaBicho() {
-    const nomes = Object.keys(MAPA_BICHOS).filter(n => n !== mapaUltimoBicho && mapaOk(MAPA_BICHOS_IMG[n]));
-    if (!nomes.length) return null;
-    const nome = nomes[Math.floor(Math.random() * nomes.length)], d = MAPA_BICHOS[nome];
-    mapaUltimoBicho = nome;
-    const b = { nome: nome, t: 0, dur: d.dur };
-    if (d.tipo === 'sobe') {
-        const l = MAPA_LUGARES[Math.floor(Math.random() * MAPA_LUGARES.length)];
-        b.x = l[0]; b.y = l[1]; b.dir = Math.random() < 0.5 ? 1 : -1;
-    } else {
-        b.dir = Math.random() < 0.5 ? 1 : -1;                     // 1 = vai para a direita
-        b.y = MAPA_RAIAS[Math.floor(Math.random() * MAPA_RAIAS.length)];
-        const margem = d.w * 0.7;
-        b.x0 = b.dir > 0 ? -margem : MAPA_W + margem;
-        b.dur = (MAPA_W + margem * 2) / d.vel;
-    }
-    return b;
-}
-function mapaBichos(dt) {
-    if (!mapaBicho) {
-        mapaBichoEspera -= dt;
-        if (mapaBichoEspera <= 0) { mapaBicho = mapaSorteiaBicho(); mapaBichoEspera = 2.5 + Math.random() * 4; }
-        if (!mapaBicho) return;
-    }
-    const b = mapaBicho, d = MAPA_BICHOS[b.nome], im = MAPA_BICHOS_IMG[b.nome];
-    b.t += dt;
-    if (b.t >= b.dur) { mapaBicho = null; return; }
-    const ar = im.naturalHeight / im.naturalWidth;
-    if (d.tipo === 'sobe') {
-        // sobe da água, fica balançando e afunda de novo
-        const subir = 0.9, u = b.t < subir ? b.t / subir : b.t > b.dur - subir ? (b.dur - b.t) / subir : 1;
-        const e = u * u * (3 - 2 * u);
-        const c = mapaTx(b.x, b.y), w = d.w * c.k, h = w * ar;
-        const base = c.y + h * 0.42;                             // linha d'água
-        // anéis de água em tinta
-        ctx.save();
-        for (let i = 0; i < 2; i++) {
-            const r = ((b.t * 0.6 + i * 0.5) % 1);
-            ctx.strokeStyle = 'rgba(' + TINTA + ',' + (0.4 * (1 - r) * Math.min(1, b.t * 2) * Math.min(1, (b.dur - b.t) * 2)) + ')';
-            ctx.lineWidth = 2 * c.k;
-            ctx.beginPath(); ctx.ellipse(c.x, base - 4 * c.k, w * (0.35 + r * 0.35), h * (0.08 + r * 0.06), 0, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.beginPath(); ctx.rect(c.x - w, base - h * 2, w * 2, h * 2); ctx.clip();   // só aparece acima da linha d'água
-        ctx.globalAlpha = Math.min(1, e * 1.5);
-        ctx.translate(c.x, base);
-        ctx.rotate(Math.sin(clock * 1.7 + b.x) * 0.05);
-        if (b.dir < 0) ctx.scale(-1, 1);
-        ctx.drawImage(im, -w / 2, -h + (1 - e) * h * 0.95, w, h);
-        ctx.restore();
-    } else {
-        // atravessa o mapa
-        const px = b.x0 + b.dir * d.vel * b.t;
-        const c = mapaTx(px, b.y), w = d.w * c.k, h = w * ar;
-        const a = Math.min(1, b.t / 0.8, (b.dur - b.t) / 0.8);
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, a);
-        ctx.translate(c.x, c.y + Math.sin(clock * 2.2) * 3 * c.k);
-        ctx.rotate(Math.sin(clock * (b.nome === 'navio' ? 1.3 : 3)) * (b.nome === 'navio' ? 0.06 : 0.03));
-        if (b.dir > 0) ctx.scale(-1, 1);                          // as artes olham para a esquerda
-        ctx.drawImage(im, -w / 2, -h / 2, w, h);
-        ctx.restore();
-        // rastro de tinta atrás
-        ctx.save();
-        ctx.strokeStyle = 'rgba(' + TINTA + ',' + (0.35 * a) + ')'; ctx.lineWidth = 2 * c.k; ctx.lineCap = 'round';
-        const tras = -b.dir;
-        for (let i = 1; i <= 3; i++) {
-            const tx = c.x + tras * (w * 0.45 + i * 14 * c.k), ty = c.y + h * 0.32;
-            ctx.beginPath(); ctx.moveTo(tx, ty - i * 2 * c.k); ctx.lineTo(tx + tras * 10 * c.k, ty - i * 2 * c.k + Math.sin(clock * 4 + i) * 2 * c.k); ctx.stroke();
-        }
-        ctx.restore();
-    }
+    // de vez em quando um brilho corre pela lâmina e numa moeda
+    const p = (t % 6.5) / 6.5;
+    if (p < 0.13) { const b = p / 0.13; mapaBrilho(x + w * (0.72 - 0.34 * b), y + h * (0.78 + 0.17 * b), 10 * c.k * Math.sin(b * Math.PI), Math.sin(b * Math.PI)); }
+    else if (p > 0.55 && p < 0.65) { const b = Math.sin((p - 0.55) / 0.1 * Math.PI); mapaBrilho(x + w * 0.17, y + h * 0.83, 9 * c.k * b, b); }
 }
 
 // ---------- ilhas (botões) ----------
@@ -346,7 +290,6 @@ function mapaIlha(k) {
     ctx.restore();
 }
 
-let mapaUltimoT = null;
 // ---------- logo ----------
 function mapaLogoGeom() {
     let lw = Math.min(W * 0.86, 440);
@@ -461,13 +404,11 @@ function mapMenuStats() {
 
 // ---------- chamadas usadas pelo game.js ----------
 function mapMenuDraw() {
-    const dt = mapaUltimoT === null ? 0 : Math.min(0.1, Math.max(0, clock - mapaUltimoT));
-    mapaUltimoT = clock;
     mapaFundo();
     mapaOndas();
     mapaTracejado();
-    mapaRosa();
-    mapaBichos(dt);
+    mapaVela();
+    mapaNavio();
     for (const k of ['play', 'shop', 'settings']) mapaIlha(k);
     mapaLogo();
     mapMenuStats();

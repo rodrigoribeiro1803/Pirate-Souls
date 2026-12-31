@@ -223,7 +223,7 @@ function tavSaudacao() {
     return TAV_FALAS[0];
 }
 
-function tavAbre() { tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavEscolhe = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
+function tavAbre() { lisaAquece(); tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavEscolhe = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
 
 const TAV_ZOOM = 1.25;                  // aproxima um pouco (corta parte do chão)
 const TAV_CENTRO = { x: 400, y: 560 };  // ponto do fundo que fica no meio da tela
@@ -783,6 +783,8 @@ function tavBotaoEstado(cat, it) {
 
 function tavPagina(cat, i, G) {
     const it = TAV_CATALOGO[cat].itens[i], R = G.P;
+    if (cat !== 'mascotes') lisaPrepara([i - 1, i, i + 1].map(k => TAV_CATALOGO[cat].itens[k]).filter(q => q && (q.navio || q.capitao || q.rum)).map(q => q.navio ? 'garrafa-' + q.navio : q.capitao ? 'roupa-' + q.capitao : 'rum-' + q.rum));
+    else for (const k of [i - 1, i + 1]) { const q = TAV_CATALOGO[cat].itens[k]; if (q && tavOk(tavCatImgs[q.img])) vivoLiga(tavCatImgs[q.img], '../barco/' + q.mascote + '-1'); }   // os vizinhos já vêm vindo
     // papel
     ctx.save();
     const g = ctx.createRadialGradient(R.x + R.w / 2, R.y + R.h * 0.45, R.w * 0.2, R.x + R.w / 2, R.y + R.h / 2, R.h * 0.75);
@@ -819,6 +821,9 @@ function tavPagina(cat, i, G) {
         const im = rumImgs[it.rum], h = fr * 1.9;                // a bebida mexe na garrafa (vida.js)
         if (rumOk(im)) { const w = h * im.naturalWidth / im.naturalHeight; vidaPinta('rum-' + it.rum, im, cx - w / 2, fy + fr * 0.95 - h, w, h, 3); }
         else rumDesenhaGarrafa(it.rum, cx, fy + fr * 0.95, h, false);
+    } else if (it.navio === 'classico' && tavOk(tavCatImgs[it.img])) {   // a garrafa do primeiro navio tem outra arte, mas balança como as outras
+        const im = tavCatImgs[it.img], w = fr * 2.1, h = w * im.naturalHeight / im.naturalWidth;
+        vidaPinta('garrafa-classico', im, cx - w / 2, fy - h / 2, w, h, 3.8);
     } else if (it.navio && it.navio !== 'classico') {
         navioMiniatura(it.navio, cx, fy, fr);                    // garrafa do navio, ou miniatura do convés (conves.js)
     } else if (it.espada) {                                      // a espada e, embaixo, o traço que ela deixa

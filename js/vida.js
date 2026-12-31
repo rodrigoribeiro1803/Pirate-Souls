@@ -114,6 +114,7 @@ function vidaPede(nome) {
 }
 // no lugar de ctx.drawImage(im, x, y, w, h); sem a folha (ainda baixando), aparece a arte parada
 function vidaPinta(nome, im, x, y, w, h, ciclo, fase) {
+    if (!nome.startsWith('menu-') && lisaPinta(nome, im, x, y, w, h, ciclo || 3.4, typeof tavVira !== 'undefined' && !!tavVira)) return;   // loja: movimento contínuo (vida-lisa.js)
     const F = vidaPede(nome);
     if (!F.complete || !F.naturalWidth) { ctx.drawImage(im, x, y, w, h); return; }
     const fw = F.naturalWidth / 4, fh = F.naturalHeight / 4, kx = w / im.naturalWidth * VIDA_FO, ky = h / im.naturalHeight * VIDA_FO;
