@@ -200,7 +200,7 @@ function tavEnfeiteRect(e) {
 
 let tavSub = null;                 // null | 'navios' | 'capitaes' | 'runs' | 'armas' | 'mascotes' | 'espadas'
 let tavFala = TAV_FALAS[0], tavFalaT = 0, tavAceno = 0;   // tavAceno: tempo do aceno (só quando você aperta para comprar)
-let tavAviso = null;               // { txt, t } mensagem rápida (comprou / sem ouro)
+let tavNegaT = -9;                 // sem ouro: o botão de comprar balança a partir daqui (a frase que subia na tela saiu: pedido dele, 31-12-2026)
 let tavUltimoT = null;
 let tavFalaSala = 0;                 // de que sala é quem está falando (o balão só aparece nela)
 let tavSala = 0, tavDesliza = null;    // sala aberta (-2 mascotes, -1 alfaiataria, 0 taverna, 1 arsenal, 2 estaleiro, 3 espadaria) e animação { de, para, dir, t }
@@ -319,7 +319,6 @@ function tavDesenha() {
     tavUltimoT = clock;
     tavFalaT = Math.max(0, tavFalaT - dt);
     tavAceno = Math.max(0, tavAceno - dt);
-    if (tavAviso) { tavAviso.t += dt; if (tavAviso.t > 1.6) tavAviso = null; }
 
     ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, W, H);
     // salas: durante o deslize desenha as duas, uma empurrando a outra
@@ -357,11 +356,6 @@ function tavDesenha() {
 
     if (tavSub && !tavEscolhe) tavDesenhaSub();
     if (tavEscolhe) tavDesenhaEscolhe();
-    if (tavAviso) {
-        const a = Math.min(1, (1.6 - tavAviso.t) * 3);
-        const ay = tavSub ? tavLivroGeom().prev.y + 56 : H * 0.2;
-        ctx.globalAlpha = a; uiTxt(tavAviso.txt, W / 2, ay - tavAviso.t * 20, 26, tavAviso.cor, '#2a1a10', FONTE_TXT, 6); ctx.globalAlpha = 1;
-    }
 }
 
 // fundo de uma sala + luz do lampião (as três salas têm o lampião no mesmo lugar)
@@ -895,6 +889,7 @@ function tavPagina(cat, i, G) {
     const dois = tavBotoesEspada(cat, it, G), B = dois ? dois.usar : G.comprar, E = tavBotaoEstado(cat, it);
     ctx.save();
     if (!E.pode && !E.feito) ctx.globalAlpha = 0.55;
+    const nega = (clock - tavNegaT) / 0.4; if (nega >= 0 && nega < 1) ctx.translate(Math.sin(nega * 22) * 7 * (1 - nega), 0);
     const bg = ctx.createLinearGradient(0, B.y, 0, B.y + B.h);
     if (E.feito) { bg.addColorStop(0, '#6E9A4A'); bg.addColorStop(1, '#3F6A2A'); }
     else { bg.addColorStop(0, '#A9743F'); bg.addColorStop(1, '#6A4020'); }
@@ -1063,17 +1058,17 @@ function tavVirar(dir) {
 function tavCompra(cat, it) {
     const E = tavBotaoEstado(cat, it);
     if (it.emBreve || E.feito || E.txt === 'Em breve') { sfx('erro'); return; }
-    if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); tavAvisa(it.nome + ' equipado!', '#F2C14E'); return; }   // já é sua: só equipa
-    if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); tavAvisa(it.nome + ' vai no navio!', '#F2C14E'); return; }
-    if (it.espada && tavTem(cat, it.id)) { espadaEquipa(it.espada); sfx('toque'); tavAvisa('Jasper trocou de espada!', '#F2C14E'); return; }
-    if (it.capitao && tavTem(cat, it.id)) { capitaoEquipa(it.capitao); sfx('toque'); tavAvisa('Jasper trocou de roupa!', '#F2C14E'); return; }
-    if (it.navio && tavTem(cat, it.id)) { navioEquipa(it.navio); sfx('toque'); tavAvisa('Agora você navega no ' + it.nome + '!', '#F2C14E'); return; }
+    if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); return; }   // já é sua: só equipa
+    if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); return; }
+    if (it.espada && tavTem(cat, it.id)) { espadaEquipa(it.espada); sfx('toque'); return; }
+    if (it.capitao && tavTem(cat, it.id)) { capitaoEquipa(it.capitao); sfx('toque'); return; }
+    if (it.navio && tavTem(cat, it.id)) { navioEquipa(it.navio); sfx('toque'); return; }
     if (wallet < it.preco) {
-        sfx('erro'); tavAvisa('Ouro insuficiente', '#E25B4A'); tavDiz('Sem ouro, sem negócio, capitão!', true); return;
+        sfx('erro'); tavNegaT = clock; tavDiz('Sem ouro, sem negócio, capitão!', true); return;
     }
     wallet -= it.preco; save('pirateGold', wallet);
-    if (it.rum) { rumEstoque[it.rum]++; rumSalva(it.rum); tavAvisa('+1 ' + it.nome, '#F2C14E'); }
-    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); if (it.navio) navioEquipa(it.navio); if (it.capitao) capitaoEquipa(it.capitao); if (it.espada) espadaEquipa(it.espada); tavAvisa(it.nome + ' é seu!', '#F2C14E'); }
+    if (it.rum) { rumEstoque[it.rum]++; rumSalva(it.rum); }
+    else { tavDono[cat + ':' + it.id] = true; tavSalvaDono(); if (it.arma) armaEquipa(it.arma); if (it.mascote) mascoteEquipa(it.mascote); if (it.navio) navioEquipa(it.navio); if (it.capitao) capitaoEquipa(it.capitao); if (it.espada) espadaEquipa(it.espada); }
     sfx('compra'); tavDiz('Ótima escolha, capitão!', true);
 }
 
@@ -1089,7 +1084,6 @@ window.addEventListener('pointerup', e => {
 });
 
 function tavDiz(txt, acena) { tavFala = txt; tavFalaT = 3; tavFalaSala = tavSala; if (acena) tavAceno = 1.1; }
-function tavAvisa(txt, cor) { tavAviso = { txt: txt, t: 0, cor: cor }; }
 
 // ---------- toques ----------
 function tavTap(x, y) {
