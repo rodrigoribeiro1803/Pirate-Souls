@@ -82,11 +82,12 @@ function drawTartarugaBackground(ctx, W, H, t, entry) {
         ctx.beginPath(); ctx.moveTo(x - 30, 830); ctx.lineTo(x + 30, 830); ctx.lineTo(x + 100, 1350); ctx.lineTo(x - 20, 1350); ctx.closePath(); ctx.fill(); ctx.globalAlpha = era;
     }
     ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = 'rgba(210,255,245,0.6)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(210,255,245,0.6)'; ctx.lineWidth = 2; ctx.beginPath();   // todas num traço só
     for (const b of TBG2_BOLHAS) {
         const vida = 1450 - 850, y = 1450 - ((t * b.vel + b.fase * 300) % vida);
-        ctx.beginPath(); ctx.arc(b.x + Math.sin(t * 2 + b.fase * 3) * 6, y, b.r, 0, Math.PI * 2); ctx.stroke();
+        const x = b.x + Math.sin(t * 2 + b.fase * 3) * 6; ctx.moveTo(x + b.r, y); ctx.arc(x, y, b.r, 0, Math.PI * 2);
     }
+    ctx.stroke();
     if (entry < 1) {
         ctx.fillStyle = 'rgba(255,200,140,' + (0.45 * (1 - e)) + ')';
         ctx.fillRect(-50, -50, TBG2_W + 100, TBG2_H + 100);

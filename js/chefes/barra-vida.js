@@ -34,6 +34,12 @@ function barraPintaRosto(b, d) {   // d = diâmetro em pixels da tela
   const s = g.createRadialGradient(m, m, m * 0.72, m, m, m); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = s; g.fillRect(0, 0, d, d);   // sombra do aro
   return barraRosto;
 }
+// as rachaduras num traço só, com o centro do vão em 0,0 (quanto = de 0 a 1, até onde já racharam)
+function barraRacha(comp, alt, cor, l, quanto) {
+  const x0 = -comp / 2, y0 = -alt / 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = cor; ctx.lineWidth = l; ctx.beginPath();
+  for (const R of BARRA_RACHAS) { const n = (R.length - 1) * Math.min(1, quanto); ctx.moveTo(x0 + R[0][0] * comp, y0 + R[0][1] * alt); for (let i = 1; i <= Math.ceil(n); i++) { const q = Math.min(1, n - i + 1), a = R[i - 1], c = R[i]; ctx.lineTo(x0 + (a[0] + (c[0] - a[0]) * q) * comp, y0 + (a[1] + (c[1] - a[1]) * q) * alt); } }
+  ctx.stroke();
+}
 // desenha tudo; topo = altura do centro da barra. Devolve false se a arte ainda não chegou
 function barraDesenha(b, cy, treme) {
   if (!okc(barraArte)) return false;
@@ -83,18 +89,22 @@ function barraDesenha(b, cy, treme) {
   if (b.hurt > 0 && b.phase === 'fight') { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.55, b.hurt * 2.2) + ')'; ctx.fillRect(x0, y0, rast, alt); }
   if (fu > 0.02) {   // rachou
     const p = 0.75 + 0.25 * Math.sin(clock * 7.3);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    for (const [cor, l] of [['rgba(20,6,4,' + 0.8 * fu + ')', 4.2], ['rgba(' + F.aura + ',' + fu * p + ')', 2.2], ['rgba(255,255,255,' + 0.7 * fu * p + ')', 0.8]]) {
-      ctx.strokeStyle = cor; ctx.lineWidth = l; ctx.beginPath();
-      for (const R of BARRA_RACHAS) { const n = (R.length - 1) * Math.min(1, fu * 1.15); ctx.moveTo(x0 + R[0][0] * comp, y0 + R[0][1] * alt); for (let i = 1; i <= Math.ceil(n); i++) { const q = Math.min(1, n - i + 1), a = R[i - 1], c = R[i]; ctx.lineTo(x0 + (a[0] + (c[0] - a[0]) * q) * comp, y0 + (a[1] + (c[1] - a[1]) * q) * alt); } }
-      ctx.stroke();
+    if (fu >= 0.87) {   // já rachou toda: as rachaduras viram duas figuras prontas (leve.js), uma escura e uma de luz
+      const mx = comp / 2 + 3, my = alt / 2 + 3, cx = x0 + comp / 2, cy0 = y0 + alt / 2, tam = Math.round(comp) + 'x' + Math.round(alt);
+      const era = ctx.globalAlpha; ctx.globalAlpha = era * 0.8 * fu; figura('rachaE' + tam, cx, cy0, mx, my, () => barraRacha(comp, alt, 'rgb(20,6,4)', 4.2, 1));
+      ctx.globalAlpha = era * fu * p; figura('rachaL' + F.aura + tam, cx, cy0, mx, my, () => { barraRacha(comp, alt, 'rgb(' + F.aura + ')', 2.2, 1); barraRacha(comp, alt, 'rgba(255,255,255,0.7)', 0.8, 1); });
+      ctx.globalAlpha = era;
+    } else {
+      ctx.save(); ctx.translate(x0 + comp / 2, y0 + alt / 2);
+      for (const [cor, l] of [['rgba(20,6,4,' + 0.8 * fu + ')', 4.2], ['rgba(' + F.aura + ',' + fu * p + ')', 2.2], ['rgba(255,255,255,' + 0.7 * fu * p + ')', 0.8]]) barraRacha(comp, alt, cor, l, fu * 1.15);
+      ctx.restore();
     }
   }
   const s = ctx.createLinearGradient(0, y0, 0, y0 + alt * 0.4); s.addColorStop(0, 'rgba(0,0,0,0.45)'); s.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = s; ctx.fillRect(x0, y0, comp, alt * 0.4);   // sombra da moldura
   ctx.restore();
   // rosto do chefe
   const r = BARRA.r * k, d = Math.ceil(r * 2 * dpr), rosto = barraPintaRosto(b, d), rx = BARRA.rx * k, ry = BARRA.ry * k;
-  ctx.save(); ctx.beginPath(); ctx.arc(rx, ry, r, 0, Math.PI * 2); ctx.clip();
+  ctx.save(); if (b.phase !== 'fight' || b.hurt > 0) { ctx.beginPath(); ctx.arc(rx, ry, r, 0, Math.PI * 2); ctx.clip(); }   // (no resto do tempo o rosto já é redondo e o aro cobre a beirada)
   const z = 1.02 + (b.hurt > 0 && b.phase === 'fight' ? 0.12 * Math.min(1, b.hurt * 4) : 0) + fu * 0.03 * (1 + Math.sin(clock * 6)) + 0.012 * Math.sin(clock * 1.8);
   ctx.translate(rx, ry); ctx.rotate(b.hurt > 0 && b.phase === 'fight' ? Math.sin(clock * 60) * 0.07 * Math.min(1, b.hurt * 4) : 0);
   ctx.drawImage(rosto, -r * z, -r * z, 2 * r * z, 2 * r * z);

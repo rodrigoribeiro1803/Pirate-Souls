@@ -317,7 +317,7 @@ function ilhaGuardaEstrelas(n) {
     const o = ilhasEstrelas(), id = ILHAS[ilhaAtual].chefe, antes = o[id] || 0;
     ilhaEstrelasGanhas = n; ilhaEstrelasMelhorou = antes > 0 && n > antes;
     ilhaPremioEstrelas = Math.max(0, n - antes) * PREMIO_ESTRELA;   // só estrela nova paga (game.js)
-    if (ilhaPremioEstrelas) { wallet += ilhaPremioEstrelas; save('pirateGold', wallet); }
+    if (ilhaPremioEstrelas) { wallet += ilhaPremioEstrelas; numSoma('ouro', ilhaPremioEstrelas); save('pirateGold', wallet); }
     if (n > antes) { o[id] = n; try { localStorage.setItem('pirateEstrelas', JSON.stringify(o)); } catch (e) { } }
     for (let k = 0; k < n; k++) setTimeout(() => { sfx('estrela'); vibra(20); }, (ESTRELA_ESPERA + k * ESTRELA_PASSO) * 1000);
     setTimeout(() => sfx('almaLibertada'), (ESTRELA_ESPERA + n * ESTRELA_PASSO + 0.25) * 1000);   // peça nova encaixando no disco (cartão de vitória)
@@ -341,6 +341,9 @@ function estrelaDesenha(x, y, r, cheia) {
     ctx.restore();
 }
 function estrelasFila(x, y, r, n, pop) {   // 3 estrelas lado a lado; pop(k) devolve a escala da k-ésima (animação)
+    if (pop) estrelasPinta(x, y, r, n, pop); else figura('estrelas' + r.toFixed(2) + n, x, y, r * 3.8, r * 1.7, () => estrelasPinta(0, 0, r, n));   // (leve.js)
+}
+function estrelasPinta(x, y, r, n, pop) {
     for (let k = 0; k < 3; k++) {
         const sx = x + (k - 1) * r * 2.3, sy = y + (k === 1 ? -r * 0.25 : 0);
         estrelaDesenha(sx, sy, r, false);
@@ -542,8 +545,8 @@ const ILHAS_ONDAS = [[93, 8, 0, 229, 82], [76, 57, 82, 246, 144], [392, 192, 226
 const ILHAS_PAPEL_H = 1184;
 function ilhasOndas() {
     const im = ilhasImgs.ondas; if (!ilhasOk(im) || !ilhasOk(ilhasImgs.fundo)) return;
-    const k = ilhasK(), dpr = canvas.width / W, x0 = (W - ILHAS_MW * k) / 2, L = Math.max(2, Math.round(20 * k * dpr)) / dpr;   // fatia em pixels inteiros: sem emenda
-    ctx.save();
+    const k = ilhasK(), dpr = canvas.width / W, x0 = (W - ILHAS_MW * k) / 2, L = Math.max(2, Math.round(40 * k * dpr)) / dpr;   // fatia em pixels inteiros: sem emenda
+    ctx.save(); const M = ctx.getTransform();
     for (let n = Math.floor(ilhasScroll / ILHAS_PAPEL_H) - 1; n <= Math.floor((ilhasScroll + H / k) / ILHAS_PAPEL_H); n++) ILHAS_ONDAS.forEach(([ox, oy, sy, w, h], i) => {
         const y = (oy + n * ILHAS_PAPEL_H - ilhasScroll) * k; if (y > H + 10 || y + h * k < -10) return;
         const f = i * 2.4 + n * 1.3, anda = Math.sin(clock * 0.35 + f) * 9;          // o grupo todo vai e volta devagar na maré
@@ -552,7 +555,7 @@ function ilhasOndas() {
         for (let x = a; x < fim; x += L) {
             const u = (x - x0) / k - ox - anda, e = Math.min(L / k, w - u); if (e <= 0 || u < 0) continue;
             const sobe = q => { const s = q / 30 - clock * 1.9 + f; return (Math.sin(s) * 4.4 + Math.sin(s * 0.47 + 1) * 1.8) * k; }, y0 = sobe(u), c = (sobe(u + L / k) - y0) / L;   // a fatia se inclina até a próxima: linha contínua
-            ctx.transform(1, c, 0, 1, 0, y + y0 - c * x); ctx.drawImage(im, u, sy, e, h, x, 0, e * k, h * k); ctx.transform(1, -c, 0, 1, 0, c * x - y - y0);
+            poeM(ctx, M, 1, c, 0, 1, 0, y + y0 - c * x); ctx.drawImage(im, u, sy, e, h, x, 0, e * k, h * k);
         }
     });
     ctx.restore();
@@ -814,10 +817,11 @@ function ilhasDesenhaIlha(i) {
     const ms = 104 * r.k, mx = r.x - r.w * 0.36, my = r.y - r.h * 0.3;
     if (c && typeof conqDesenhaChefe === 'function') conqDesenhaChefe(mx, my, ms, c, aberta);
     // número da ilha
-    ctx.save();
-    ctx.fillStyle = aberta ? '#7a1c14' : '#5a4a3a'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(mx + ms * 0.36, my + ms * 0.34, 15 * r.k + 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
+    const nr = 15 * r.k + 4;
+    figura('ilhaN' + aberta + nr.toFixed(2), mx + ms * 0.36, my + ms * 0.34, nr + 3, nr + 3, () => {
+        ctx.fillStyle = aberta ? '#7a1c14' : '#5a4a3a'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, nr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
     uiTxt(String(ilhaNoCap(i) + 1), mx + ms * 0.36, my + ms * 0.35, Math.round(17 * r.k + 5), '#F6EBC8', '#2a1a10', FONTE_NUM, 3);
     // cadeado / selo de conquista / seta da vez
     if (!aberta) ilhasCadeado(r.x, r.y + r.h * 0.05, r.k);
@@ -943,19 +947,22 @@ function ilhasPlacaCapitulo(cx, cy) {   // capítulo + estrelas do capítulo, lo
     ctx.font = fc + 'px ' + FONTE_TXT; const wc = ctx.measureText(cap).width;
     ctx.font = fn + 'px ' + FONTE_NUM; const wn = ctx.measureText(tot).width;
     const wTot = wc + gap + er * 2 + 5 + wn, ph = 28, pw = wTot + 30, x0 = cx - wTot / 2;
-    ctx.save();
-    ctx.fillStyle = 'rgba(30,16,6,0.78)'; rrect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(232,201,138,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = 'rgba(232,201,138,0.45)'; ctx.lineWidth = 1;   // risquinho entre o capítulo e as estrelas
-    ctx.beginPath(); ctx.moveTo(x0 + wc + gap / 2, cy - 7); ctx.lineTo(x0 + wc + gap / 2, cy + 7); ctx.stroke();
-    ctx.restore();
+    figura('placaCap' + pw.toFixed(1) + '|' + wc.toFixed(1), cx, cy, pw / 2 + 3, ph / 2 + 3, () => {
+        ctx.fillStyle = 'rgba(30,16,6,0.78)'; rrect(-pw / 2, -ph / 2, pw, ph, ph / 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(232,201,138,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = 'rgba(232,201,138,0.45)'; ctx.lineWidth = 1;   // risquinho entre o capítulo e as estrelas
+        ctx.beginPath(); ctx.moveTo(x0 - cx + wc + gap / 2, -7); ctx.lineTo(x0 - cx + wc + gap / 2, 7); ctx.stroke();
+    });
     uiTxt(cap, x0 + wc / 2, cy + 1, fc, '#E8C98A', '#2a1a10', FONTE_TXT, 4);
-    estrelaDesenha(x0 + wc + gap + er, cy, er, true);   // sempre dourada: apagada sumia no fundo escuro
+    figura('estrela1', x0 + wc + gap + er, cy, er + 3, er + 3, () => estrelaDesenha(0, 0, er, true));   // sempre dourada: apagada sumia no fundo escuro
     uiTxt(tot, x0 + wc + gap + er * 2 + 5 + wn / 2, cy + 1, fn, '#FFE9A8', '#2a1a10', FONTE_NUM, 4);
 }
 function ilhasSetaVolta(x, y, r) {   // seta para a esquerda (voltar)
+    figura('setaVolta' + r, x, y, r * 0.7, r * 0.7, () => ilhasSetaVoltaPinta(r));
+}
+function ilhasSetaVoltaPinta(r) {
     const k = r / 32;
-    ctx.save(); ctx.translate(x, y);
+    ctx.save();
     ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(14 * k, -6 * k); ctx.lineTo(-2 * k, -6 * k); ctx.lineTo(-2 * k, -15 * k); ctx.lineTo(-16 * k, 0);

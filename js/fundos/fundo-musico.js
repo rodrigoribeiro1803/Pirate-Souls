@@ -43,11 +43,12 @@ function drawMusicoBackground(ctx, W, H, t, entry) {
     const img = mbgOk();
     // salão afundado (com a imagem): bolhinhas subindo e notas roxas pulsando de leve
     if (img) {
-        ctx.strokeStyle = 'rgba(220,240,255,0.55)'; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(220,240,255,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath();   // todas num traço só
         for (let i = 0; i < 14; i++) {
             const x = ((i * 0.271) % 1) * W + Math.sin(t * 1.3 + i) * 6, y = H - ((t * (18 + (i % 5) * 7) + i * 97) % (H + 40)) + 20;
-            ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.stroke();
+            const r = 2 + (i % 3); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2);
         }
+        ctx.stroke();
     }
     // velas fantasmas flutuando (só no provisório, sem a imagem)
     for (const v of img ? [] : MBG_VELAS) {

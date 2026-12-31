@@ -217,7 +217,7 @@ function baleiaEspuma(x, y, larg, alpha) {
   ctx.fillStyle = 'rgba(235,250,255,0.7)';
   for (let i = 0; i < 7; i++) {
     const px = x - larg / 2 + ((i * 0.17 + clock * 0.04) % 1) * larg, r = 2.5 + (i % 3) * 1.8;
-    ctx.beginPath(); ctx.arc(px, y + 1 + Math.sin(clock * 3 + i) * 1.5, r, 0, Math.PI * 2); ctx.fill();
+    ponto(ctx, '235,250,255', px, y + 1 + Math.sin(clock * 3 + i) * 1.5, r, 0.7);
   }
   ctx.restore();
 }
@@ -305,7 +305,12 @@ function drawBolha(e) {
   ctx.save();
   ctx.translate(e.x + Math.sin(clock * 1.7 + e.seed) * 7, e.y);
   ctx.scale(sc * (1 + w * 0.05), sc * (1 - w * 0.05));
-  const gr = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r);
+  figura('bolhaBaleia', 0, 0, r + 4, r + 4, bolhaPinta, true);   // (leve.js)
+  drawSymbolTile(e.sym, 0, 2, BOLHA_TILE);
+  ctx.restore();
+}
+function bolhaPinta() {
+  const r = BOLHA_R, gr = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r);
   gr.addColorStop(0, 'rgba(215,245,255,0.30)'); gr.addColorStop(0.75, 'rgba(120,200,230,0.32)'); gr.addColorStop(1, 'rgba(170,230,250,0.75)');
   ctx.fillStyle = gr;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
@@ -316,8 +321,6 @@ function drawBolha(e) {
   ctx.beginPath(); ctx.arc(0, 0, r * 0.72, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.beginPath(); ctx.arc(r * 0.42, r * 0.48, 3.2, 0, Math.PI * 2); ctx.fill();
-  drawSymbolTile(e.sym, 0, 2, BOLHA_TILE);
-  ctx.restore();
 }
 function bolhaBurst(t) {
   for (let i = 0; i < 14; i++) {
@@ -364,11 +367,14 @@ function drawBaleiaFX() {
         ctx.strokeStyle = 'rgba(160,210,230,0.5)'; ctx.lineWidth = d.r * 0.6; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(x, y - d.dy); ctx.lineTo(x, y); ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(120,180,205,0.55)';
-      ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(40,80,95,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath(); ctx.arc(x - d.r * 0.35, y - d.r * 0.35, d.r * 0.3, 0, Math.PI * 2); ctx.fill();
+      const r = Math.max(1, Math.round(d.r));
+      figura('gotaVidro' + r, x, y, r + 2, r + 2, () => {   // (leve.js)
+        ctx.fillStyle = 'rgba(120,180,205,0.55)';
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(40,80,95,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.35, r * 0.3, 0, Math.PI * 2); ctx.fill();
+      }, true);
     }
     ctx.restore();
   }

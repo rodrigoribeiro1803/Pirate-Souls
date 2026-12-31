@@ -734,13 +734,13 @@ function histBotaoLivro() { return { x: W - 38, y: 42, r: 24 }; }
 function histDesenhaBotaoLivro(b) {
     b = b || histBotaoLivro();
     uiRedondo(b.x, b.y, b.r, false);
-    ctx.save(); ctx.translate(b.x, b.y);
-    ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; ctx.fillStyle = '#F6EBC8';
-    for (const s of [-1, 1]) {
-        ctx.beginPath(); ctx.moveTo(0, -7); ctx.quadraticCurveTo(s * 6, -11, s * 13, -9); ctx.lineTo(s * 13, 9); ctx.quadraticCurveTo(s * 6, 7, 0, 11); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-    }
-    ctx.restore();
+    figura('livrinho', b.x, b.y, 17, 15, () => {
+        ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 2.5; ctx.fillStyle = '#F6EBC8';
+        for (const s of [-1, 1]) {
+            ctx.beginPath(); ctx.moveTo(0, -7); ctx.quadraticCurveTo(s * 6, -11, s * 13, -9); ctx.lineTo(s * 13, 9); ctx.quadraticCurveTo(s * 6, 7, 0, 11); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+    });
 }
 
 // ============================================================
@@ -964,16 +964,15 @@ function chegadaClima() {
         case 'chuva': case 'garoa': { const forte = C.clima === 'chuva';
             if (forte) { const R = chegadaRaioTick(); if (R) climaRaio(R, 0.75); }
             climaChuva(forte ? 0.9 : 0.42, 0); break; }
-        case 'bolhas': ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
+        case 'bolhas': ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath();   // todas num traço só
             for (let i = 0; i < 22; i++) { const v = 20 + r(i) * 25, x = r(i + 1) * W + Math.sin(t * 1.5 + i) * 8, y = H - ((r(i + 2) * H + t * v) % (H - mar * 0.9));
-                ctx.beginPath(); ctx.arc(x, y, 2 + r(i + 3) * 4, 0, 6.28); ctx.stroke(); } break;
+                const R = 2 + r(i + 3) * 4; ctx.moveTo(x + R, y); ctx.arc(x, y, R, 0, 6.28); } ctx.stroke(); break;
         case 'nevoa':
             climaNevoa(mar - H * 0.14, H * 0.2, 7, 0.62, chegadaNevoaCor(id)); climaNevoa(mar - H * 0.03, H * 0.2, -11, 0.5, chegadaNevoaCor(id)); break;
         case 'brasas':   // fagulhas da forja subindo
             for (let i = 0; i < 26; i++) { const v = 22 + r(i) * 34, f = (r(i + 2) + t * v / (H * 0.9)) % 1, x = r(i + 1) * W + Math.sin(t * 1.1 + i * 2) * 22, y = H * (0.95 - f * 0.9);
                 const a = Math.sin(f * 3.14) * (0.55 + 0.45 * Math.sin(t * 6 + i * 1.9));
-                ctx.fillStyle = i % 3 ? 'rgba(255,140,50,' + a + ')' : 'rgba(255,215,120,' + a + ')';
-                ctx.beginPath(); ctx.arc(x, y, 1.1 + r(i + 3) * 1.7, 0, 6.28); ctx.fill(); } break;
+                ponto(ctx, i % 3 ? '255,140,50' : '255,215,120', x, y, 1.1 + r(i + 3) * 1.7, a); } break;
         case 'folhas':
             for (let i = 0; i < 14; i++) { const v = 30 + r(i) * 25, x = (r(i + 1) * W + Math.sin(t + i) * 30) % W, y = (r(i + 2) * H + t * v) % H;
                 ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + r(i + 3)) + i); chegadaFolha(i, t); ctx.restore(); } break;

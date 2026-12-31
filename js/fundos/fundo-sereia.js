@@ -40,7 +40,9 @@ function sbgDrawPlant(ctx, p, t, phase) {
 }
 
 // bolha: anel creme, miolo claro e um brilhinho
-function sbgDrawBubble(ctx, x, y, r) {
+function sbgDrawBubble(ctx, x, y, r) { figura('bolhaSereia' + r, x, y, r + 5, r + 5, () => bolhaNaTela(r), true); }   // (leve.js)
+function bolhaNaTela(r) { sbgBubblePinta(ctx, 0, 0, r); }   // (aqui ctx é o do momento: a tela ou a telinha)
+function sbgBubblePinta(ctx, x, y, r) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(235,215,170,0.14)';

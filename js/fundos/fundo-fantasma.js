@@ -46,19 +46,19 @@ function drawFantasmaBackground(ctx, W, H, t, entry) {
     ctx.drawImage(fbgBase, 0, topo, FBG_W, FBG_H - topo, 0, topo, FBG_W, FBG_H - topo);
 
     // 2) céu e névoa "escorrendo" (ondulação lenta) + navio fantasma balançando
-    fbgFatias(ctx, 0, FBG_W, 0, 1060, 30, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2);
-    fbgFatias(ctx, 380, FBG_W, 200, 800, 30, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2
+    fbgFatias(ctx, 0, FBG_W, 0, 1060, 50, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2);
+    fbgFatias(ctx, 380, FBG_W, 200, 800, 50, y => Math.sin(t * 0.8 + y * 0.011) * 6 + Math.sin(t * 1.9 + y * 0.03) * 2
         + Math.sin(t * 0.9) * 9 * ((800 - y) / 600) + Math.sin(t * 1.7 + 1) * 2);
 
     // 3) mar ondulando
-    fbgFatias(ctx, 0, FBG_W, 1060, 1400, 15, y => {
+    fbgFatias(ctx, 0, FBG_W, 1060, 1400, 20, y => {
         const d = (y - 1060) / 340;
         return Math.sin(t * 1.5 + y * 0.035) * (3 + d * 8) + Math.sin(t * 2.6 + y * 0.09) * 2;
     });
 
     // 3b) algas dos cantinhos balançando (o pé fica parado, a ponta balança)
     for (const [x0, x1, yTop, yBase, amp, fase] of FBG_ALGAS) {
-        fbgFatias(ctx, x0, x1, yTop, yBase, 24, y => {
+        fbgFatias(ctx, x0, x1, yTop, yBase, 32, y => {
             const d = Math.max(0, (yBase - y) / (yBase - yTop));        // 0 no pé, 1 na ponta
             return Math.sin(t * 1.5 + fase + d * 2.6) * amp * d * d + Math.sin(t * 2.7 + fase * 2) * 2.5 * d;
         });
@@ -66,6 +66,7 @@ function drawFantasmaBackground(ctx, W, H, t, entry) {
 
     // 4) névoa verde passeando
     ctx.globalCompositeOperation = 'screen';
+    nevoaJunta(ctx, 0, 0, FBG_W, 1600, ctx => {   // as manchas grandes vão para a tela de uma vez só (leve.js)
     FBG_NEBLINA.forEach(([y, r, v, fase]) => {
         const x = ((fase * 120 + t * v * 9) % (FBG_W + 2 * r)) - r;
         const yy = y + Math.sin(t * 0.5 + fase) * 25;
@@ -83,6 +84,7 @@ function drawFantasmaBackground(ctx, W, H, t, entry) {
     FBG_LANTERNAS.forEach(([lx, ly, lr], i) => {
         const f = 0.7 + Math.sin(t * 3.1 + i * 2.2) * 0.25 + Math.sin(t * 7.3 + i) * 0.15;
         nevoaBola(ctx, '190,255,120', lx, ly, lr, (f * 0.55));
+    });
     });
     // 6b) faíscas fantasmas subindo do mar
     for (let i = 0; i < 26; i++) {

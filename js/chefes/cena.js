@@ -110,6 +110,80 @@ const SUB_QUEDAS = {
   concha(Q, d) { if (d > 0.16 && quedaUmaVez(Q.F, 'perola')) cenaPo(Q.x, Q.y, 14, ['#FFFFFF', '#F4ECE0', '#FFE3EA'], { v: [90, 280], g: 480, tam: [6, 13] }); cenaRacha(Q, d, { cor: '#FFF1E2', n: 5 }); },
   'cavalo-mares': (Q, d) => cenaSome(Q, d, { cor: '#8FE0E4', tinge: 0.6, sobe: false, onda: 9, voa: -60, n: 4, cores: ['#BFECEC', '#5FB9BE', '#EAFBFB'], peso: { vy: 30, g: 560 } })   // volta a ser onda
 };
+// ---------- 1b. entradas dos Guardiões ----------
+// Cada um chega do seu jeito nos 1,6 s antes da luta (o símbolo só aparece depois, então nada muda no tempo do jogador).
+// Devolve onde ele está em relação ao lugar da luta: dx, dy (px), giro, ex, ey (tamanho), a (transparência).
+// pousa = segundo em que ele chega (som, tranco e partículas). A Aranha desce pelo fio e o Cavalo entra galopando, como já faziam.
+const subVem = (t, a, b) => impEase(impSobe(t, a, b));
+const subPouso = (t, em, f) => { const q = t - em; return q < 0 || q > 0.45 ? 0 : f * Math.sin(q / 0.45 * Math.PI * 2) * (1 - q / 0.45); };   // achata e estica ao chegar
+const SUB_ENTRADAS = {
+  // sobe murcho do fundo e incha de uma vez
+  baiacu: { pousa: 0.95, som: 'boing', v(s, t) { const u = subVem(t, 0, 0.9), k = t < 0.95 ? 0.38 + 0.05 * Math.sin(t * 22) : 0.38 + 0.62 * easeBack((t - 0.95) / 0.4); return { dx: Math.sin(t * 7) * 30 * (1 - u), dy: H * 0.42 * (1 - u), giro: Math.sin(t * 9) * 0.3 * (1 - u), ex: k, ey: k }; },
+    rastro: (s, x, y) => bolhas(x, y + 14, 1, 40), chega: (s, x, y) => bolhas(x, y, 14, 90) },
+  // a névoa verde se junta e vira ele
+  contramestre: { pousa: 0.9, som: 'guerreiroNevoa', v(s, t) { const u = subVem(t, 0.15, 1.05); return { dx: Math.sin(t * 14) * 10 * (1 - u), dy: 34 * (1 - u), ex: 1 + 0.7 * (1 - u), ey: 0.55 + 0.45 * u, a: u }; },
+    nevoa: ['130,240,175', '205,255,225'] },
+  // a palmeira balança e assenta, com folhas voando
+  macaco: { pousa: 0.62, som: 'macaco', v(s, t) { const u = impSobe(t, 0, 0.62), q = Math.max(0, t - 0.62); return { dy: -(H * 0.34 + 80) * (1 - u * u), giro: Math.sin(q * 13) * 0.16 * Math.exp(-q * 3.6), ey: 1 - subPouso(t, 0.62, 0.16), ex: 1 + subPouso(t, 0.62, 0.12), pe: true }; },
+    chega: (s, x, y) => cenaPo(x, y - 40, 14, ['#5E9A3C', '#8CC152', '#3E7A2C'], { v: [50, 190], g: 160, tam: [7, 13], larg: 110, lasca: true }) },
+  // dispara de lado, passa do ponto e volta
+  remora: { pousa: 0.55, som: 'mergulho', v(s, t) { const l = s.k % 2 ? 1 : -1, u = easeBack(impSobe(t, 0, 0.8)); return { dx: l * (W * 0.75 + 90) * (1 - u), dy: Math.sin(t * 9) * 26 * (1 - Math.min(1, u)), giro: Math.sin(t * 16) * 0.16 * (1 - impSobe(t, 0.5, 1.2)) }; },
+    rastro: (s, x, y) => bolhas(x, y, 1, 30) },
+  // o baú despenca pesado e as moedas pulam
+  ermitao: { pousa: 0.5, som: 'casco', forte: 0.22, v(s, t) { const u = impSobe(t, 0, 0.5); return { dy: -(H * 0.36 + 90) * (1 - u * u), giro: 0.28 * (1 - u) + subPouso(t, 0.5, 0.05), ey: 1 - subPouso(t, 0.5, 0.26), ex: 1 + subPouso(t, 0.5, 0.2), pe: true }; },
+    chega: (s, x, y) => cenaPo(x, y - 20, 16, ['#FFE27A', '#F2C14E', '#C98A1E'], { v: [120, 300], g: 620, tam: [6, 10], sobe: true }) },
+  // plana numa curva larga e solta faíscas ao parar
+  arraia: { pousa: 1.0, som: 'faiscaCadeia', v(s, t) { const l = s.x > W / 2 ? 1 : -1, u = subVem(t, 0, 1.05), r = 1 - u; return { dx: l * r * (W * 0.7 + 60), dy: -Math.sin(u * 3.14) * 70 - r * 110, giro: -l * 0.6 * Math.sin(u * 3.14) , ex: 1 - 0.25 * Math.sin(u * 3.14), ey: 1 }; },
+    chega: (s, x, y) => zeuFaisca(x, y, 12, 220) },
+  // três batidas: a cada uma ele fica maior e mais nítido
+  tambor: { pousa: 0.95, som: 'musicoNota', v(s, t) { const n = t < 0.3 ? 0 : t < 0.62 ? 1 : t < 0.95 ? 2 : 3, q = t - [0, 0.3, 0.62, 0.95][n], k = [0.45, 0.65, 0.82, 1][n] * (1 + 0.24 * Math.exp(-q * 9) * Math.cos(q * 24)); return { ex: k, ey: k, a: [0.35, 0.6, 0.85, 1][n] * Math.min(1, t / 0.12), giro: (n % 2 ? 1 : -1) * 0.1 * Math.exp(-q * 7) * (n < 3 ? 1 : 0.4) }; },
+    chega(s, x, y) { for (let i = 0; i < 6; i++) quedaP.push({ x: x + cenaAcaso(-40, 40), y: y - 20, vx: cenaAcaso(-90, 90), vy: cenaAcaso(-140, -50), s: Math.random() * 6, tam: cenaAcaso(16, 26), t: 0, dur: 1 }); } },
+  // salta de dentro do mar e se vira de ponta para o navio
+  narval: { pousa: 0.95, som: 'esguicho', v(s, t) { const u = impSobe(t, 0, 0.95), r = 1 - u, l = s.x > W / 2 ? 1 : -1; return { dx: l * r * 90, dy: (H * 0.5) * r - Math.sin(u * 3.14) * 150, giro: l * Math.PI * (1 - subVem(t, 0.4, 0.95)), ey: 1 + 0.06 * Math.sin(t * 20) * r, a: impSobe(t, 0, 0.12) }; },
+    rastro: (s, x, y) => cenaPo(x, y, 2, ['#BFECEC', '#FFFFFF', '#7FC4CC'], { v: [20, 90], g: 500, tam: [4, 9], larg: 50, alto: 90 }) },
+  // o vento traz a palha e o espantalho se levanta do nada
+  espantalho: { pousa: 1.0, som: 'folha', v(s, t) { const u = easeBack(impSobe(t, 0.35, 1.0)), q = Math.max(0, t - 1); return { ex: 0.25 + 0.75 * u, ey: Math.max(0.02, u), a: impSobe(t, 0.35, 0.6), giro: Math.sin(q * 12) * 0.09 * Math.exp(-q * 4), pe: true }; },
+    rastro(s, x, y, t) { if (t < 0.9) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, r = 110; debris.push({ x: x + Math.cos(a) * r, y: y + 40 + Math.sin(a) * r * 0.8, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 1.8, g: 0, rot: a, vr: 9, dw: 15, dh: 3, col: i ? '#E8C15A' : '#C9962E', life: 0.45, t: 0 }); } } },
+  // rompe a água, sobe demais e assenta
+  tentaculo: { pousa: 0.3, som: 'emerge', forte: 0.25, v(s, t) { const u = easeBack(impSobe(t, 0.1, 0.95)); return { dy: H * 0.55 * (1 - u), giro: Math.sin(t * 8) * 0.09 * (1 - impSobe(t, 0.6, 1.5)), ey: 1 + 0.12 * (1 - impSobe(t, 0.7, 1.4)), ex: 1 - 0.06 * (1 - impSobe(t, 0.7, 1.4)) }; },
+    chega: (s, x) => cenaPo(x, H * 0.8, 26, ['#BFECEC', '#FFFFFF', '#5FB9BE'], { v: [180, 460], g: 820, tam: [5, 12], larg: 90, sobe: true }) },
+  // Capítulo 2
+  'serpente-pedra': { pousa: 0.95, som: 'pedraQuebra', v(s, t) { const l = s.x > W / 2 ? 1 : -1, u = subVem(t, 0, 0.95), r = 1 - u; return { dx: l * r * (W * 0.65 + 80), dy: Math.sin(u * 16) * 16 * r, giro: Math.sin(u * 16 + 1) * 0.16 * r, ey: 1 + subPouso(t, 0.95, 0.12), ex: 1 - subPouso(t, 0.95, 0.08), pe: true }; },
+    chega: (s, x, y) => cenaPo(x, y + 40, 14, ['#CFC8B8', '#A49E90', '#E4DED0'], { v: [50, 190], g: 420, tam: [5, 11], larg: 90, lasca: true }) },
+  'ave-bronze': { pousa: 0.9, som: 'lamina', v(s, t) { const l = s.x > W / 2 ? -1 : 1, u = subVem(t, 0, 0.95), r = 1 - u; return { dx: l * r * (W * 0.6 + 60), dy: -r * 260 + Math.sin(u * 3.14) * 90, giro: l * 0.75 * Math.sin(u * 3.14) * (1 - u * 0.5), ex: 1 - 0.3 * Math.sin(u * 3.14), ey: 1 }; },
+    chega: (s, x, y) => cenaPo(x, y, 12, ['#FFD08A', '#C98A3E', '#8A5A28'], { v: [70, 220], g: 260, tam: [6, 12], larg: 80, lasca: true }) },
+  sapo: { pousa: 0.7, som: 'sapoPula', v(s, t) { const l = s.x > W / 2 ? 1 : -1, u = impSobe(t, 0, 0.7), r = 1 - u; return { dx: l * r * (W * 0.55 + 70), dy: -Math.sin(u * 3.14) * 170 + r * 120, giro: l * 0.3 * r, ey: 1 - subPouso(t, 0.7, 0.28), ex: 1 + subPouso(t, 0.7, 0.22), pe: true }; }, chega: s => subRespinga(s) },
+  // cai em espiral, de asas fechadas, e abre perto da luta
+  morcego: { pousa: 0.95, som: 'morcegoAsa', v(s, t) { const u = subVem(t, 0, 0.95), r = 1 - u, l = s.k % 2 ? -1 : 1; return { dx: l * Math.sin(u * 9) * 120 * r, dy: -(H * 0.34) * r, giro: l * Math.cos(u * 9) * 0.5 * r, ex: 0.4 + 0.6 * easeBack(impSobe(t, 0.6, 1.05)), ey: 0.8 + 0.2 * u }; },
+    rastro: (s, x, y) => cenaPo(x, y, 1, ['rgba(40,26,64,0.6)', 'rgba(80,56,120,0.5)'], { v: [5, 30], g: 0, tam: [8, 15], larg: 40, vida: 0.5 }) },
+  // os fiapos se juntam, ela incha e relampeja
+  nuvem: { pousa: 1.0, som: 'nuvemPisca', v(s, t) { const u = subVem(t, 0.1, 1.0), k = 0.25 + 0.75 * easeBack(impSobe(t, 0.1, 1.0)); return { ex: k * (1 + 0.25 * (1 - u)), ey: k, a: impSobe(t, 0.1, 0.6), dx: Math.sin(t * 5) * 16 * (1 - u) }; },
+    nevoa: ['112,122,146', '176,186,206'], chega: (s, x, y) => zeuFaisca(x, y + 20, 14, 240) },
+  // cai girando fechado e trava no ar, soltando páginas
+  livro: { pousa: 0.8, som: 'livroAbre', v(s, t) { const u = subVem(t, 0, 0.8), r = 1 - u; return { dy: -(H * 0.36 + 60) * r, giro: r * 7, ex: 0.7 + 0.3 * u + subPouso(t, 0.8, 0.16), ey: 0.7 + 0.3 * u - subPouso(t, 0.8, 0.12) }; },
+    chega: (s, x, y) => cenaPo(x, y, 9, ['#F3E6C4', '#E2CD9C', '#FFF8E4'], { v: [70, 210], g: 110, tam: [12, 18], lasca: true, vida: 1 }) },
+  guerreiro: { pousa: 0.95, som: 'guerreiroNevoa', v(s, t) { const u = subVem(t, 0.15, 1.1); return { dy: 60 * (1 - u), dx: Math.sin(t * 10) * 8 * (1 - u), ex: 1 + 0.5 * (1 - u), ey: 0.7 + 0.3 * u, a: u }; },
+    nevoa: ['150,215,220', '222,246,246'] },
+  // afunda balançando, como concha solta na água
+  concha: { pousa: 1.05, som: 'bolha', v(s, t) { const u = impSobe(t, 0, 1.15), r = 1 - u, a = Math.sin(t * 6); return { dx: a * 62 * r, dy: -(H * 0.32 + 70) * r * (0.7 + 0.3 * r) - Math.abs(a) * 16 * r, giro: a * 0.55 * r }; },
+    rastro: (s, x, y) => bolhas(x, y - 30, Math.random() < 0.5 ? 1 : 0, 50), chega: (s, x, y) => bolhas(x, y, 9, 80) }
+};
+function subEntrada(s) {               // transformação deste quadro (subDesenha1); null = o jeito comum
+  const E = s.fase === 'entra' && s.alvoY !== undefined && SUB_ENTRADAS[s.d.id]; return E ? Object.assign({ dx: 0, dy: 0, giro: 0, ex: 1, ey: 1, a: 1 }, E.v(s, s.t)) : null;
+}
+// a névoa que se junta nele (atrás do corpo)
+function subEntradaNevoa(s) {
+  const E = SUB_ENTRADAS[s.d.id]; if (!E || !E.nevoa) return;
+  const t = s.t, a = impSobe(t, 0, 0.3) * (1 - impSobe(t, 0.85, 1.5)), k = 1 - subVem(t, 0, 1.05), R = s.d.alt * (s.esc || 1);
+  if (a > 0.01) for (let i = 0; i < 9; i++) { const g = i * 0.698 + t * 2.1, d = R * (0.25 + 0.85 * k) * (0.75 + 0.4 * espadaAcaso(i + 3)); nevoaBola(ctx, E.nevoa[i % 2], s.x + Math.cos(g) * d, s.alvoY + Math.sin(g) * d * 0.75, R * (0.3 + 0.16 * espadaAcaso(i + 21)), 0.5 * a); }
+}
+function subEntradaTick(s, dt) {       // subUpdate (subchefes.js)
+  const E = SUB_ENTRADAS[s.d.id]; if (!E) return;
+  const p = subEntrada(s), x = s.x + p.dx, y = s.alvoY + p.dy;
+  if (E.rastro && s.t < 1.05) { s.ras = (s.ras || 0) + dt; if (s.ras > 0.033) { s.ras = 0; E.rastro(s, x, y, s.t); } }
+  if (!s.pousou && s.t >= E.pousa) { s.pousou = true; s.y = s.alvoY; if (!s.k) sfx(E.som); if (E.forte) impacto(E.forte, 40); if (E.chega) E.chega(s, x, y); }
+}
+
 function cenaTick(dt) {                // todo quadro da partida (game.js)
   if (subQuedas.length) { for (const q of subQuedas) q.d += dt; subQuedas = subQuedas.filter(q => q.d < SUB_QUEDA_DURA); }
   entradaTick(dt);

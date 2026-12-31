@@ -129,7 +129,7 @@ function salaVivaDesenha(sala) {
         const q = tavTx(x + (s - 0.5) * larg + Math.sin(u * 6 + i) * 5 + (s - 0.5) * 26 * u, y - sobe * (0.45 + 0.55 * ((s * 7) % 1)) * (1 - (1 - u) * (1 - u)));
         const a = Math.min(1, u * 8) * (1 - u) * (0.7 + 0.3 * Math.sin(clock * 23 + i));
         nevoaBola(ctx, '255,140,40', q.x, q.y, 5.5 * q.k, a * 0.7);
-        ctx.fillStyle = 'rgba(255,232,160,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.7, (1.5 - u * 0.7) * q.k), 0, Math.PI * 2); ctx.fill();
+        ponto(ctx, '255,232,160', q.x, q.y, Math.max(0.7, (1.5 - u * 0.7) * q.k), a);
     }
     (S.brilho || []).forEach(([x, y, r, a, cor, seg], i) => { const q = tavTx(x, y); nevoaBola(ctx, cor, q.x, q.y, r * q.k, a * (0.72 + 0.28 * Math.sin(clock * 6.283 / seg + i))); });
     (S.raios || []).forEach(([x1, y1, l1, x2, y2, l2, a, cor], i) => {
@@ -142,13 +142,13 @@ function salaVivaDesenha(sala) {
     for (const [x, y, larg, alt, n, comp, cor] of S.cintila || []) for (let i = 0; i < n; i++) {
         const a = Math.max(0, Math.sin(clock * (0.9 + (i * 0.37) % 0.8) + i * 2.4)); if (a < 0.03) continue;
         const q = tavTx(x + ((i * 0.618) % 1 - 0.5) * larg + Math.sin(clock * 0.7 + i) * 1.5, y + ((i * 0.377 + 0.13) % 1 - 0.5) * alt), l = comp * (0.6 + (i * 0.29) % 0.8) * q.k;
-        ctx.fillStyle = 'rgba(' + cor + ',' + (a * 0.8).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(q.x, q.y, l / 2, Math.max(0.55, 0.8 * q.k), 0, 0, Math.PI * 2); ctx.fill();
+        ponto(ctx, cor, q.x, q.y, l / 2, a * 0.8, Math.max(0.55, 0.8 * q.k));
     }
     for (const [x, y, larg, alt, n] of S.vagalumes || []) for (let i = 0; i < n; i++) {        // cada um passeia num laço só seu e pisca devagar
         const f = i * 2.399, v = 0.16 + (i % 4) * 0.03, a = Math.pow(Math.max(0, Math.sin(clock * (0.75 + (i % 5) * 0.13) + f * 3)), 1.6); if (a < 0.03) continue;
         const q = tavTx(x + ((i * 0.618) % 1 - 0.5) * larg + Math.sin(clock * v * 2.1 + f) * 38 + Math.sin(clock * v * 5.3 + f * 2) * 9, y + ((i * 0.377 + 0.2) % 1 - 0.5) * alt + Math.sin(clock * v * 2.9 + f * 1.7) * 24 + Math.cos(clock * v * 6.1 + f) * 6);
         nevoaBola(ctx, '190,235,90', q.x, q.y, 13 * q.k, a * 0.55);
-        ctx.fillStyle = 'rgba(244,255,190,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.9, 1.9 * q.k), 0, Math.PI * 2); ctx.fill();
+        ponto(ctx, '244,255,190', q.x, q.y, Math.max(0.9, 1.9 * q.k), a);
     }
     if (S.espelho) {
         const [x, y, rx, ry] = S.espelho, u = (clock % 5.5) / 1.6; if (u < 1) {
@@ -160,7 +160,7 @@ function salaVivaDesenha(sala) {
     for (const [x, y, larg, alt, n, cor] of S.poeira || []) for (let i = 0; i < n; i++) {
         const u = ((i * 0.618) % 1 + clock * (0.012 + (i % 5) * 0.003)) % 1, a = Math.sin(u * Math.PI) * (0.35 + 0.35 * Math.sin(clock * 1.3 + i * 2.1)); if (a < 0.02) continue;
         const q = tavTx(x + ((i * 0.377 + 0.1) % 1 - 0.5) * larg + Math.sin(clock * 0.4 + i) * 12, y + (u - 0.5) * alt);
-        ctx.fillStyle = 'rgba(' + cor + ',' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.8, (0.9 + (i % 4) * 0.35) * q.k), 0, Math.PI * 2); ctx.fill();
+        ponto(ctx, cor, q.x, q.y, Math.max(0.8, (0.9 + (i % 4) * 0.35) * q.k), a);
     }
     ctx.globalCompositeOperation = 'source-over';
     for (const [x, y, r, cor] of S.vapor || []) for (let i = 0; i < 6; i++) {

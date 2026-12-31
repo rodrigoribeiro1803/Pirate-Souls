@@ -73,6 +73,7 @@ function mapaCantos(g) {
 // luz de lampião passeando pelo papel
 function mapaLampiao() {
     const lx = W * (0.5 + Math.sin(clock * 0.23) * 0.25), ly = H * (0.55 + Math.cos(clock * 0.17) * 0.2);
+    if (mapaFase === 'noite') return [lx, ly, Math.max(W, H) * 0.6, 0.10];   // de noite entra no mapa de luz (mapaHora), que já cobre a tela
     nevoaBola(ctx, '255,200,110', lx, ly, Math.max(W, H) * 0.6, 0.10);
 }
 
@@ -105,6 +106,13 @@ function mapaBez(t, u) {
     const q = 1 - u, P = (a) => q * q * q * t.p0[a] + 3 * q * q * u * t.p1[a] + 3 * q * u * u * t.p2[a] + u * u * u * t.p3[a];
     return [P(0), P(1)];
 }
+let mapaTrilhaP = null, mapaTrilhaK = '';
+function mapaTrilhaPath() {   // o caminho só muda se a tela mudar
+    const o = mapaTx(0, 0), k = o.x + '|' + o.y + '|' + o.k; if (k === mapaTrilhaK) return mapaTrilhaP;
+    mapaTrilhaK = k; mapaTrilhaP = new Path2D();
+    for (const t of MAPA_TRILHAS) for (let s = 0; s <= 40; s++) { const p = mapaBez(t, s / 40), q = mapaTx(p[0], p[1]); if (s) mapaTrilhaP.lineTo(q.x, q.y); else mapaTrilhaP.moveTo(q.x, q.y); }
+    return mapaTrilhaP;
+}
 function mapaTracejado() {
     ctx.save();
     const k = mapaTx(0, 0).k;
@@ -113,11 +121,7 @@ function mapaTracejado() {
     ctx.lineDashOffset = -clock * 18 * k;                 // as risquinhas andam pelo caminho
     for (const [cor, lw] of [['rgba(250,225,170,0.4)', 8], ['rgba(140,28,18,0.9)', 4.6]]) {
         ctx.strokeStyle = cor; ctx.lineWidth = lw * k;
-        for (const t of MAPA_TRILHAS) {
-            ctx.beginPath();
-            for (let s = 0; s <= 40; s++) { const p = mapaBez(t, s / 40), q = mapaTx(p[0], p[1]); if (s) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-            ctx.stroke();
-        }
+        ctx.stroke(mapaTrilhaPath());
     }
     ctx.setLineDash([]);
     ctx.restore();
@@ -168,7 +172,7 @@ function mapaVela() {
     ctx.save();
     // luz da vela no papel, por baixo de tudo
     ctx.globalCompositeOperation = 'lighter';
-    luzBola(ctx, 'velaPapel', [[0, '255,150,50', 1], [0.45, '255,130,40', 0.433], [1, '255,120,30', 0]], lx, ly + h * 0.25, w * 1.05 * (0.94 + 0.06 * forca), 0.3 * forca);
+    if (mapaFase !== 'noite') luzBola(ctx, 'velaPapel', [[0, '255,150,50', 1], [0.45, '255,130,40', 0.433], [1, '255,120,30', 0]], lx, ly + h * 0.25, w * 1.05 * (0.94 + 0.06 * forca), 0.3 * forca);
     ctx.globalCompositeOperation = 'source-over';
     // sombra no mapa: foge da luz e treme junto
     ctx.fillStyle = 'rgba(40,18,6,0.34)'; ctx.beginPath(); ctx.ellipse(c.x - vento * 1.5 * c.k, y + h * 0.86, w * 0.5, h * 0.115 * (0.97 + 0.03 * forca), 0, 0, Math.PI * 2); ctx.fill();
@@ -196,7 +200,22 @@ function mapaVela() {
 }
 
 // ---------- ilhas (botões) ----------
+// a placa não muda: fica pronta numa figura do tamanho exato da tela (nome, idioma, letra carregada e escala)
+const mapaPlacas = new Map();
 function mapaPlaca(texto, x, y) {
+    const M = ctx.getTransform(), e = Math.hypot(M.a, M.b), id = [texto, idioma, e.toFixed(3), document.fonts.size].join('|');
+    let P = mapaPlacas.get(id);
+    if (!P) {
+        if (mapaPlacas.size > 24) mapaPlacas.clear();
+        const era = ctx, c = document.createElement('canvas'); ctx.font = '30px "New Rocker", Georgia, serif'; const L = Math.max(ctx.measureText(texto).width + 52, 128) + 16;
+        c.width = Math.ceil(L * e); c.height = Math.ceil(68 * e); ctx = c.getContext('2d'); ctx.scale(e, e); ctx.translate(L / 2, 30);
+        try { P = { c: c, L: c.width / e, A: c.height / e, m: L / 2, w: mapaPlacaPinta(texto, 0, 0) }; } finally { ctx = era; }
+        mapaPlacas.set(id, P);
+    }
+    ctx.drawImage(P.c, x - P.m, y - 30, P.L, P.A);
+    return P.w;
+}
+function mapaPlacaPinta(texto, x, y) {
     ctx.font = '30px "New Rocker", Georgia, serif';
     const tw = ctx.measureText(texto).width, w = Math.max(tw + 52, 128), h = 48;
     ctx.fillStyle = 'rgba(30,15,5,0.4)';
@@ -232,12 +251,13 @@ function mapaLuz(x, y, r, cor, a) {
     ctx.restore();
 }
 // fumacinha da chaminé
+function mapaFumo() { ctx.fillStyle = 'rgb(205,195,180)'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); }
 function mapaFumaca(x, y, k) {
+    const era = ctx.globalAlpha;
     for (let i = 0; i < 5; i++) {
         const u = (clock * 0.35 + i / 5) % 1;
         const px = x + Math.sin(u * 5 + i) * 6 * k + u * 18 * k, py = y - u * 70 * k, r = (5 + u * 13) * k;
-        ctx.fillStyle = 'rgba(205,195,180,' + (0.55 * Math.sin(u * Math.PI)) + ')';
-        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = era * 0.55 * Math.sin(u * Math.PI); figura('fumaca', px, py, 20, 20, mapaFumo, true, r / 18); ctx.globalAlpha = era;
     }
 }
 function mapaIlhaProvisoria(w, h) {
@@ -318,6 +338,9 @@ function mapaLogo() {
 // ---------- ouro, conquistas e recorde: uma faixa abaixo do logo ----------
 // [ coroa + recorde ]  ( troféu )  [ moeda + ouro ]
 function mapaEtiqueta(x, y, w, h) {                     // plaquinha de pergaminho com borda de tinta
+    figura('etiqueta' + w.toFixed(1) + '|' + h.toFixed(1), x + w / 2, y + h / 2, w / 2 + 4, h / 2 + 6, () => mapaEtiquetaPinta(-w / 2, -h / 2, w, h));   // (leve.js)
+}
+function mapaEtiquetaPinta(x, y, w, h) {
     ctx.save();
     ctx.fillStyle = 'rgba(60,35,15,0.25)'; rrect(x + 1, y + 3, w, h, h / 2); ctx.fill();   // sombra
     const g = ctx.createLinearGradient(0, y, 0, y + h);
@@ -409,7 +432,8 @@ function mapaHora() {
         luzBola(g, 'luzMapa', [[0, '255,205,135', 1], [0.4, '255,175,95', 0.5], [1, '255,150,70', 0]], x / 4, y / 4, r / 4, a * F.luz);
     };
     const V = mapaTx(MAPA_VELA.x, MAPA_VELA.y - 70), T = mapaPos('shop'), J = mapaPos('play'), A = mapaPos('settings'), P = (fx, fy) => [T.x + (fx - 0.5) * T.w, T.y + (fy - 0.5) * T.h];
-    luz(Math.min(V.x, W - 40), V.y, 330 * V.k * treme, 0.95);
+    luz(Math.min(V.x, W - 40), V.y, 330 * V.k * treme, 0.95);   // (de noite é esta luz que clareia o papel em volta da vela)
+    if (F.luz === 1) luz(...mapaLampiao());
     luz(...P(0.55, 0.5), 250 * T.k, 0.72); luz(...P(0.113, 0.414), 130 * T.k * treme, 0.75);
     for (const I of [J, T, A]) luz(I.x, I.y + I.h * 0.5 + 6, I.w * 0.62, 0.62);
     for (const I of [J, A]) luz(I.x, I.y + I.h * 0.1, I.w * 0.8, 0.28);          // um pouco de luz para os botões continuarem fáceis de achar

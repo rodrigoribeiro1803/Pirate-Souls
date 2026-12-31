@@ -174,8 +174,10 @@ function posTufo(i, x, y, w, rot) {
   const im = POS.tufos && POS.tufos[i % 4];
   if (!minoOk(im)) return;
   const h = w * im.naturalHeight / im.naturalWidth;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+  const M = posM || ctx.getTransform(), c = Math.cos(rot || 0), s = Math.sin(rot || 0);
+  poeM(ctx, M, c, s, -s, c, x, y); ctx.drawImage(im, -w / 2, -h / 2, w, h); if (!posM) ctx.setTransform(M);   // (leve.js)
 }
+let posM = null;   // na fileira de espuma a posição de partida é a mesma: volta uma vez só, no fim
 // um quadro da onda (vao = metade da abertura no meio, em px: ali não vai espuma); a borda de baixo (reta na arte) some na água que escorre e na espuma
 function posDesenhaOnda(im, x, base, w, h, alpha, vao) {
   if (!minoOk(im) || alpha <= 0) return;
@@ -184,12 +186,12 @@ function posDesenhaOnda(im, x, base, w, h, alpha, vao) {
   g.addColorStop(0, 'rgba(66,142,140,0.85)'); g.addColorStop(1, 'rgba(66,142,140,0)');
   ctx.fillStyle = g; ctx.fillRect(x - w / 2, base - 14, w, 44);
   ctx.drawImage(im, x - w / 2, base - h, w, h);
-  const n = Math.ceil(w / 26);
+  const n = Math.ceil(w / 26); posM = ctx.getTransform();
   for (let i = 0; i <= n; i++) {
     const t = clock * 2.2 + i * 1.7, px = x - w / 2 + i * 26 + Math.sin(t) * 5;
     if (Math.abs(px - x) >= vao) posTufo(i * 7 + (i >> 1), px, base + (i * 5 % 7 - 3) * 3 + Math.cos(t * 1.3) * 3, 30 + (i * 17) % 38, Math.sin(i * 2.4) * 0.6);
   }
-  ctx.restore();
+  posM = null; ctx.restore();
 }
 const POS_CHEGA = 1.0;                 // segundos da entrada em que ele surge da água
 function posDesenha() {

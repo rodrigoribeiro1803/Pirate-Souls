@@ -169,8 +169,9 @@ function subUpdate(dt) {
         if (s.fase === 'entra') {
             if (s.t < 0) continue;
             const alvoY = s.jeito === 'golpe' ? H * 0.52 : s.jeito === 'acende' ? SUB_TOPO + 40 + s.k * 30 : s.jeito === 'galopa' ? s.nivel : s.jeito === 'fio' ? subFioTopo() + s.k * 14 : SUB_TOPO + (s.n > 1 && s.jeito === 'desce' ? s.k * 25 : s.n > 1 && (s.jeito === 'esconde' || s.jeito === 'muda' || s.jeito === 'devora' || s.jeito === 'nevoa' || s.jeito === 'cospe') ? [0, 74, 22][s.k] : 0);
+            s.alvoY = alvoY; subEntradaTick(s, dt);   // cada um chega do seu jeito (cena.js)
             s.y += (alvoY - s.y) * Math.min(1, dt * 3);
-            if (s.t > 1.6) { s.fase = 'luta'; s.t = 0; }
+            if (s.t > 1.6) { if (SUB_ENTRADAS[s.d.id]) s.y = alvoY; s.fase = 'luta'; s.t = 0; }
             continue;
         }
         if (s.fase === 'morre' || s.fase === 'foge') { subLarga(s); continue; }
@@ -508,7 +509,12 @@ function subDesenha1(s) {
     }
     const tremor = s.hurt > 0 ? Math.sin(s.hurt * 60) * 6 : (s.jeito === 'golpe' && s.estado === 'prepara' ? Math.sin(clock * 40) * 4 : 0);
     if (s.jeito === 'fio' && s.fase !== 'morre') subFio(s.cx, -10, s.x + tremor, s.y - s.d.alt * 0.44 * (s.esc || 1), 0);
-    ctx.translate(s.x + tremor, s.y - (s.ar || 0));
+    const En = subEntrada(s);
+    if (En) subEntradaNevoa(s);
+    if (En) {                                                    // chegando: o giro e o tamanho partem do meio (ou do pé) dele
+        const pe = En.pe ? s.d.alt * 0.5 * (s.esc || 1) : 0;
+        ctx.globalAlpha *= En.a; ctx.translate(s.x + En.dx, s.alvoY + En.dy + pe); ctx.rotate(En.giro); ctx.scale(En.ex, En.ey); ctx.translate(0, -pe);
+    } else ctx.translate(s.x + tremor, s.y - (s.ar || 0));
     if (s.jeito === 'fio') ctx.rotate((s.cx - s.x) / Math.max(160, s.y + 60));
     subDesenhaCorpo(s);
     if (s.hurt > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= s.hurt * 1.5; subDesenhaCorpo(s); ctx.globalCompositeOperation = 'source-over'; }

@@ -12,7 +12,7 @@
 //    o GitHub responde "igual" e não baixa de novo) e o jogo mostra "Nova versão disponível".
 //    Tocou em Atualizar → recarrega com a versão nova. Não tocou → entra na próxima abertura.
 // =====================================================================
-const VERSAO = 'v1.1.222';
+const VERSAO = 'v1.1.224';
 
 const CACHE = 'pirate-souls';            // tudo que o jogo já baixou
 const PREPARO = 'pirate-souls-novo';
@@ -30,7 +30,7 @@ const ESSENCIAIS = [
     'js/fundos/fundo-enguia.js', 'js/fundos/fundo-musico.js', 'js/fundos/fundo-bruxa.js',
     'js/placas.js', 'js/menu/menu-mapa.js', 'js/rum.js', 'js/arsenal.js', 'js/conves.js', 'js/folha.js', 'js/espadas.js', 'js/menu/taverna.js', 'js/menu/salas-vivas.js', 'js/menu/creditos.js', 'js/menu/capitulos.js', 'js/menu/ilhas.js',
     'js/menu/livro-vivo.js', 'js/menu/historia.js', 'js/chefes/chefes.js', 'js/fundos/surpresas.js', 'js/barris.js', 'js/clima.js', 'js/chefes/vivos.js', 'js/vida-lisa.js', 'js/vida.js', 'js/chefes/kraken.js', 'js/chefes/baleia.js', 'js/chefes/tartaruga.js',
-    'js/chefes/enguia.js', 'js/chefes/musico.js', 'js/chefes/bruxa.js', 'js/chefes/terra.js', 'js/chefes/cenario-vivo.js', 'js/chefes/medusa.js', 'js/chefes/minotauro.js', 'js/chefes/ciclope.js', 'js/chefes/hidra.js', 'js/chefes/cerbero.js', 'js/chefes/zeus.js', 'js/chefes/hades.js', 'js/chefes/ares.js', 'js/chefes/afrodite.js', 'js/chefes/poseidon.js', 'js/chefes/impacto.js', 'js/chefes/barra-vida.js', 'js/chefes/cena.js', 'js/chefes/reage.js', 'js/chefes/subchefes.js', 'js/modo-ouro.js',
+    'js/chefes/enguia.js', 'js/chefes/musico.js', 'js/chefes/bruxa.js', 'js/chefes/terra.js', 'js/chefes/cenario-vivo.js', 'js/chefes/medusa.js', 'js/chefes/minotauro.js', 'js/chefes/ciclope.js', 'js/chefes/hidra.js', 'js/chefes/cerbero.js', 'js/chefes/zeus.js', 'js/chefes/hades.js', 'js/chefes/ares.js', 'js/chefes/afrodite.js', 'js/chefes/poseidon.js', 'js/chefes/impacto.js', 'js/chefes/especial.js', 'js/chefes/barra-vida.js', 'js/chefes/cena.js', 'js/chefes/reage.js', 'js/chefes/subchefes.js', 'js/modo-ouro.js',
     'js/menu/conquistas.js', 'js/menu/numeros.js', 'js/menu/diario.js', 'js/transicao.js', 'js/game.js', 'js/compartilha.js', 'js/navio-vivo.js', 'js/app.js'
 ];
 

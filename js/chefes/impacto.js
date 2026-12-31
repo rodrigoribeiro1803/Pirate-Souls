@@ -130,9 +130,10 @@ function impactoDesenha() {            // por cima da luta, debaixo dos botões
 
 // ---------- 4. parry no último instante ----------
 // chefeAnel (terra.js) guarda em cada símbolo quanto do anel já fechou; o traço certo (hit do game.js) congela esse valor em uDefesa
-function parryNoFim(t) {               // antes de o golpe chegar: foi uma defesa, ainda em tempo, e no último instante?
+function parryNoFim(t) { return t.uDefesa >= PARRY_ULTIMO && parryDefesa(t); }   // foi uma defesa, e no último instante?
+function parryDefesa(t) {              // antes de o golpe chegar: este símbolo defendeu um golpe, ainda em tempo?
   const b = boss;
-  if (!b || b.phase !== 'fight' || !(t.uDefesa >= PARRY_ULTIMO) || (b.kind !== 'hades' && clock - t.visto > 0.12) || t === b.peito) return false;
+  if (!b || b.phase !== 'fight' || !(t.uDefesa >= 0) || (b.kind !== 'hades' && clock - t.visto > 0.12) || t === b.peito) return false;
   if (b.kind === 'afrodite') { const f = b.figs.find(q => q.alvo === t); if (!f || !f.real) return false; }   // cortou a cópia: não é defesa
   if (b.kind === 'hades' && b.nome.filter(a => !a.feito).length !== 1) return false;                           // só o símbolo que completa o nome
   return true;
@@ -344,10 +345,10 @@ function furiaTela(k) {
   if (FURIA_TELA[k]) return FURIA_TELA[k];
   const F = FURIA[k], c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 4; c.height = 256;
   const g = q.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, 'rgba(' + F.topo + ',0.72)'); g.addColorStop(0.3, 'rgba(' + F.topo + ',0.34)'); g.addColorStop(0.55, 'rgba(' + F.topo + ',0.08)'); g.addColorStop(0.75, 'rgba(' + F.base + ',0.14)'); g.addColorStop(1, 'rgba(' + F.base + ',0.5)');
+  g.addColorStop(0, 'rgba(' + F.topo + ',0.72)'); g.addColorStop(0.3, 'rgba(' + F.topo + ',0.34)'); g.addColorStop(0.52, 'rgba(' + F.topo + ',0)'); g.addColorStop(0.7, 'rgba(' + F.base + ',0)'); g.addColorStop(1, 'rgba(' + F.base + ',0.5)');
   q.fillStyle = g; q.fillRect(0, 0, 4, 256);
   const a = document.createElement('canvas'), p = a.getContext('2d'); a.width = a.height = 128;
-  const r = p.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(' + F.aura + ',0.85)'); r.addColorStop(0.45, 'rgba(' + F.aura + ',0.34)'); r.addColorStop(1, 'rgba(' + F.aura + ',0)');
+  const r = p.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(' + F.aura + ',0.85)'); r.addColorStop(0.45, 'rgba(' + F.aura + ',0.34)'); r.addColorStop(0.875, 'rgba(' + F.aura + ',0)');
   p.fillStyle = r; p.fillRect(0, 0, 128, 128);
   return FURIA_TELA[k] = { fundo: c, aura: a };
 }
@@ -375,7 +376,8 @@ function impactoTick(dt) {             // bossUpdate (chefes.js), todo quadro da
 function furiaFundo() {
   const b = boss; if (!b || !(b.furia > 0.02) || !FURIA[b.kind]) return;
   const F = FURIA[b.kind], T = furiaTela(b.kind), k = b.furia * (b.phase === 'out' ? Math.max(0, 1 - b.outT) : 1);
-  ctx.save(); ctx.globalAlpha = k; ctx.drawImage(T.fundo, -40, -40, W + 80, H + 80);
+  ctx.save(); ctx.globalAlpha = k; const FH = H + 80; ctx.drawImage(T.fundo, 0, 0, 4, 133, -40, -40, W + 80, FH * 133 / 256); ctx.drawImage(T.fundo, 0, 179, 4, 77, -40, -40 + FH * 179 / 256, W + 80, FH * 77 / 256);   // só em cima e embaixo: o meio da tela fica limpo (e pesa menos)
+ 
   if (F.mar && minoOk(POS.onda && POS.onda[0]) && b.passo !== 'onda' && b.passo !== 'estoca' && b.passo !== 'quebra') {   // o mar sobe atrás do trono
     const O = posOnda(), sob = b.passo === 'ergue' ? 1 - Math.min(1, b.passoT * 2) : b.passo === 'abre' ? 0 : 1;
     if (sob > 0) { ctx.globalAlpha = 1; posDesenhaOnda(POS.onda[POS_VIVA[Math.floor(clock * 6) % 10]], O.x + Math.sin(clock * 0.8) * 12, posCasa().pe + 2, O.w * 1.08, O.h * (0.32 + 0.025 * Math.sin(clock * 1.5)) * k, 0.92 * k * sob, 0); }
@@ -389,14 +391,13 @@ function furiaFundo() {
   } else for (const p of furiaP) {
     const a = Math.min(1, p.t * 3) * Math.min(1, (p.dur - p.t) * 1.5); if (a <= 0) continue;
     const x = p.x + Math.sin(p.t * 3 + p.s * 9) * 8; ctx.globalAlpha = a * k * (F.po === 'brasa' ? 0.85 : 0.6);
-    ctx.beginPath(); ctx.arc(x, p.y, F.po === 'bolha' ? 2.5 + p.s * 5 : 1.2 + p.s * 2.2, 0, 6.29);
-    if (F.po === 'bolha') { ctx.strokeStyle = '#D8F4FF'; ctx.lineWidth = 1.3; ctx.stroke(); } else { ctx.fillStyle = F.cores ? F.cores[Math.floor(p.s * F.cores.length)] : '#F2FAFF'; ctx.fill(); }
+    if (F.po === 'bolha') { ctx.beginPath(); ctx.arc(x, p.y, 2.5 + p.s * 5, 0, 6.29); ctx.strokeStyle = '#D8F4FF'; ctx.lineWidth = 1.3; ctx.stroke(); } else ponto(ctx, F.cores ? F.cores[Math.floor(p.s * F.cores.length)] : '#F2FAFF', x, p.y, 1.2 + p.s * 2.2, 1);
   }
   // a aura (some quando ele não está à vista ou quando ela entregaria a Afrodite verdadeira)
   const some = b.phase !== 'fight' || b.pose === 'submersa' || b.pose === 'mergulhando' || b.pose === 'bote' || (b.figs && b.figs.length > 1);
   if (!some) {
     const g = bossGeom(), h = g.h || (g.bottom - g.y) * 2, r = h * (0.78 + 0.05 * Math.sin(clock * 5) + 0.5 * impEase(b.furiaPulso / 0.9)), y = g.pe ? g.pe - h * 0.5 : g.base ? g.base - h * 0.5 : g.y;
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * (0.6 + 0.12 * Math.sin(clock * 7)); ctx.drawImage(T.aura, g.x - r, y - r, r * 2, r * 2);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * (0.6 + 0.12 * Math.sin(clock * 7)); ctx.drawImage(T.aura, 8, 8, 112, 112, g.x - r * 0.875, y - r * 0.875, r * 1.75, r * 1.75);
   }
   ctx.restore();
 }

@@ -77,12 +77,13 @@ function drawBaleiaBackground(ctx, W, H, t, entry) {
     }
     ctx.globalCompositeOperation = 'source-over';
     // bolhinhas subindo
-    ctx.strokeStyle = 'rgba(190,235,230,0.55)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(190,235,230,0.55)'; ctx.lineWidth = 2; ctx.beginPath();   // todas num traço só
     for (const b of BBG_BOLHAS) {
         const vida = 1600 - 1040, y = 1600 - ((t * b.vel + b.fase * 300) % vida);
         const x = b.x + Math.sin(t * 2 + b.fase * 3) * 6;
-        ctx.beginPath(); ctx.arc(x, y, b.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.moveTo(x + b.r, y); ctx.arc(x, y, b.r, 0, Math.PI * 2);
     }
+    ctx.stroke();
     if (entry < 1) {
         ctx.fillStyle = 'rgba(200,220,230,' + (0.5 * (1 - e)) + ')';      // névoa clareando
         ctx.fillRect(-50, -50, BBG_W + 100, BBG_H + 100);

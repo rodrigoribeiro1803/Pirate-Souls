@@ -117,11 +117,11 @@ function cenaAr(nome, F, t, a) {
     if (tipo === 'poeira') {                                       // grãos de pó boiando no facho de luz
       const u = (t * (0.02 + 0.015 * z) + s) % 1;
       ctx.globalAlpha = a * Math.sin(u * Math.PI) * (0.35 + 0.3 * Math.sin(t * 1.3 + i * 2));
-      ctx.beginPath(); ctx.arc(F.x + F.w * (0.36 + 0.28 * z + 0.03 * Math.sin(t * 0.5 + i)), F.y + F.h * (0.22 + 0.36 * u), (0.8 + z) * k, 0, 6.29); ctx.fill();
+      ponto(ctx, cor, F.x + F.w * (0.36 + 0.28 * z + 0.03 * Math.sin(t * 0.5 + i)), F.y + F.h * (0.22 + 0.36 * u), (0.8 + z) * k, 1);
     } else if (tipo === 'brasa') {                                 // brasas saindo da fornalha e da lava
       const u = (t * (0.13 + 0.09 * z) + s) % 1, lava = i % 3 === 0;
       ctx.globalAlpha = a * (1 - u) * 0.85;
-      ctx.beginPath(); ctx.arc(F.x + F.w * ((lava ? 0.15 : 0.42 + 0.16 * z) + 0.035 * Math.sin(u * 8 + i)), F.y + F.h * ((lava ? 0.57 : 0.50) - u * (lava ? 0.22 : 0.33)), (1.6 - u) * k, 0, 6.29); ctx.fill();
+      ponto(ctx, cor, F.x + F.w * ((lava ? 0.15 : 0.42 + 0.16 * z) + 0.035 * Math.sin(u * 8 + i)), F.y + F.h * ((lava ? 0.57 : 0.50) - u * (lava ? 0.22 : 0.33)), (1.6 - u) * k, 1);
     } else if (tipo === 'areia') {                                 // vento levando areia rente ao chão
       const u = (t * (0.16 + 0.12 * z) + s) % 1;
       ctx.globalAlpha = a * Math.sin(u * Math.PI) * 0.5;

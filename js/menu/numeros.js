@@ -3,7 +3,10 @@
 // NÚMEROS DO CAPITÃO (aba da Sala de Troféus) e GUARDAR PROGRESSO (botão nos Ajustes)
 // Os números ficam em 'pirateNumeros'. O código de progresso leva tudo o que o jogo guarda, menos som, idioma e vibração do aparelho.
 // ============================================================
-const NUM = { barris: 0, lendas: 0, partidas: 0, tempo: 0, ouro: 0, ...(() => { try { return JSON.parse(localStorage.getItem('pirateNumeros')) || { lendas: CONQ_CHEFES.filter(c => conqTem('chefe-' + c.id)).length }; } catch (e) { return {}; } })() };
+const NUM = { barris: 0, lendas: 0, partidas: 0, tempo: 0, ouro: 0, defesas: 0, ...(() => { try { return JSON.parse(localStorage.getItem('pirateNumeros')) || {}; } catch (e) { return {}; } })() };
+NUM.defesas = Math.max(+NUM.defesas || 0, conqConta('pirateDefesas'));   // (até a v1.1.223 só as perfeitas eram contadas)
+// lendas DIFERENTES já vencidas, em qualquer capítulo: vem das ilhas conquistadas e do Livro dos Chefes, então bate sempre com o mapa
+function numLendas() { const L = new Set(ilhasVencidas()); for (const c of CONQ_CHEFES) if (conqTem('chefe-' + c.id)) L.add(c.id); return ILHAS.filter(il => L.has(il.chefe)).length; }
 let numMudou = false, numUlt = 0, numTrava = false;   // numTrava: progresso sendo trocado, ninguém grava por cima
 function numSoma(k, n) { NUM[k] = (+NUM[k] || 0) + n; numMudou = true; }
 function numSalva() { if (!numMudou || numTrava) return; numMudou = false; try { localStorage.setItem('pirateNumeros', JSON.stringify({ ...NUM, tempo: Math.round(NUM.tempo) })); } catch (e) { } }
@@ -12,7 +15,7 @@ addEventListener('pagehide', numSalva); document.addEventListener('visibilitycha
 function numTempoTxt(s) { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? h + ' h ' + m + ' min' : m ? m + ' min' : Math.floor(s) + ' s'; }
 const numMil = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, idioma === 'en' || idioma === 'ja' ? ',' : idioma === 'fr' ? ' ' : '.');
 function numLinhas() {
-    return [['Barris destruídos', numMil(NUM.barris)], ['Lendas vencidas', numMil(NUM.lendas)], ['Guardiões vencidos', numMil(conqGuardTotal())], ['Golpes defendidos', numMil(conqConta('pirateDefesas'))],
+    return [['Barris destruídos', numMil(NUM.barris)], ['Lendas vencidas', numLendas() + ' / ' + ILHAS.length], ['Guardiões vencidos', numMil(Math.max(conqGuardTotal(), conqGuard2Total()))], ['Golpes defendidos', numMil(NUM.defesas)],
         ['Partidas jogadas', numMil(NUM.partidas)], ['Tempo no mar', numTempoTxt(NUM.tempo)], ['Ouro conquistado', numMil(NUM.ouro)],
         ['Recorde no Infinito', numMil(+best || 0)], ['Recorde no Difícil', numMil(typeof bestDificil !== 'undefined' ? +bestDificil || 0 : 0)], ['Conquistas', conqQuantas() + ' / ' + conqTotal()]];
 }

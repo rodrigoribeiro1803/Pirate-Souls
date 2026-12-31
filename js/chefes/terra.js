@@ -196,7 +196,7 @@ let licaoFeita = (() => { try { return localStorage.getItem('pirateParry') === '
 function licaoCarrega() { if (!licaoFeita && !tutMaoImg.src) tutMaoImg.src = 'assets/images/interface/mao-tutorial.png'; }
 function licaoTick(dt) {
   if (licao) { licao.t += dt; return true; }
-  const n = !licaoFeita && boss && boss.phase === 'fight' && CHEFES_NOVOS[boss.kind];
+  const n = !licaoFeita && boss && boss.phase === 'fight' && (CHEFES_NOVOS[boss.kind] || (boss.esp && { licao: especialLicao }));
   if (!n || !n.licao || !boss.alvo || boss.alvo.doomed || !n.licao(boss)) return false;
   licao = { alvo: boss.alvo, t: 0 }; sfx('tutorialDica');
   return true;

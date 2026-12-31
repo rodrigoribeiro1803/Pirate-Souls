@@ -13,7 +13,7 @@ function pecaPinta(p, x, y, w, ax, ay) {   // ax, ay = ponto da peça que fica e
 // Cada faixa é desenhada em fatias inclinadas que se encostam: a crista sobe, desce, avança e recua como água de verdade,
 // e o balanço corre pela faixa. onda = distância entre dois balanços (px); vai = para que lado e com que pressa; alto/largo = tamanho (px)
 const MAR_VIDA = [{ onda: 210, vai: 1.5, alto: 5, largo: 7, fase: 0 }, { onda: 175, vai: -1.9, alto: 5.5, largo: 8, fase: 2.1 }, { onda: 240, vai: 2.2, alto: 6.5, largo: 9, fase: 4.4 }];
-const MAR_FATIA = 34;   // (a fatia é inclinada até a próxima: larga assim ainda não se vê emenda)
+const MAR_FATIA = 44;   // (a fatia é inclinada até a próxima: larga assim ainda não se vê emenda)
 function marBalanco(V, x) {
   const a = x / V.onda * Math.PI * 2 - clock * V.vai + V.fase;
   return [x + V.largo * Math.sin(a), V.alto * Math.sin(a + 1.35) + V.alto * 0.35 * Math.sin(a * 2.3 + clock * 0.7)];
@@ -22,17 +22,17 @@ function marBalanco(V, x) {
 function marPedaco(n, im, x, y, tw, th, esp) {
   const V = MAR_VIDA[n], iw = im.naturalWidth, ih = im.naturalHeight, q = Math.ceil(tw / MAR_FATIA), d = tw / q;
   const cresce = 1 + 0.045 * Math.sin(clock * 1.1 + V.fase * 1.7);
-  let a = null;
+  let a = null; const M = ctx.getTransform();   // (voltar à posição direto é bem mais leve que guardar e devolver tudo a cada fatia)
   for (let i = Math.max(0, Math.floor((-30 - x) / d)); i < q; i++) {
     const x0 = x + i * d; if (x0 > W + 30) break;
     const p = a || marBalanco(V, x0), b = marBalanco(V, x0 + d); a = b;
     const sx = iw * i / q, sw = Math.min(iw / q + 4, iw - sx), dw = d * sw / (iw / q) + (i === q - 1 ? 1 : 0);   // cada fatia passa um pouco por baixo da seguinte: sem risquinho na emenda
-    ctx.save();
-    ctx.transform((b[0] - p[0]) / d, (b[1] - p[1]) / d, 0, cresce, p[0], y + p[1] - th * (cresce - 1) * 0.5);
-    if (esp) { ctx.scale(-1, 1); ctx.drawImage(im, iw - sx - sw, 0, sw, ih, -dw, 0, dw, th); }
+    const s = esp ? -1 : 1;
+    poeM(ctx, M, s * (b[0] - p[0]) / d, s * (b[1] - p[1]) / d, 0, cresce, p[0], y + p[1] - th * (cresce - 1) * 0.5);   // (leve.js)
+    if (esp) { ctx.drawImage(im, iw - sx - sw, 0, sw, ih, -dw, 0, dw, th); }
     else ctx.drawImage(im, sx, 0, sw, ih, 0, 0, dw, th);
-    ctx.restore();
   }
+  ctx.setTransform(M);
 }
 // gotas que pulam das cristas (e um borrifo maior quando o navio leva uma pancada)
 let marGotas = [], marProx = 0.5, marUlt = null, marPancada = 0;

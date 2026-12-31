@@ -186,7 +186,7 @@ function tarEspuma(x, y, larg) {
   ctx.fillStyle = 'rgba(240,255,250,0.75)';
   for (let i = 0; i < 7; i++) {
     const px = x - larg / 2 + ((i * 0.17 + clock * 0.03) % 1) * larg;
-    ctx.beginPath(); ctx.arc(px, y + 1 + Math.sin(clock * 3 + i) * 1.5, 2.5 + (i % 3) * 1.8, 0, Math.PI * 2); ctx.fill();
+    ponto(ctx, '240,255,250', px, y + 1 + Math.sin(clock * 3 + i) * 1.5, 2.5 + (i % 3) * 1.8, 0.75);
   }
   ctx.restore();
 }

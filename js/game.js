@@ -157,6 +157,7 @@ function hit(sym) {
     const targets = enemies.filter(e => !e.doomed && (e.kind === 'coco' ? cocoMira(e, sym) : e.sym === sym));   // coco: 2 símbolos (tartaruga.js)
     const alvoSub = subAlvo(sym); if (alvoSub) targets.push(alvoSub);   // subchefe da ilha (subchefes.js)
     const novo = boss && CHEFES_NOVOS[boss.kind], alvoChefe = novo && novo.alvo && novo.alvo(sym); if (alvoChefe) alvoChefe.uDefesa = alvoChefe.u; if (alvoChefe) targets.push(alvoChefe);   // símbolo no próprio chefe (minotauro.js)
+    const alvoEsp = especialAlvo(sym); if (alvoEsp) { alvoEsp.uDefesa = alvoEsp.u; targets.push(alvoEsp); }   // golpe especial (especial.js)
     if (targets.length === 0) return;
     targets.forEach(e => { if (e.kind === 'coco') e.pend[sym] = true; });
     jump = 0.25;
@@ -167,13 +168,13 @@ function hit(sym) {
 function popEnemy(t) {
     if (t.kind === 'moedaOuro') { catchGoldCoin(t); return; }   // acertou a moeda: Modo Ouro!
     if (t.kind === 'subchefe') { subAcerto(t); return; }   // acertou o subchefe (subchefes.js)
-    if (t.kind === 'alvoChefe') { const noFim = parryCala = parryNoFim(t); if (boss && CHEFES_NOVOS[boss.kind] && CHEFES_NOVOS[boss.kind].acerto) CHEFES_NOVOS[boss.kind].acerto(t); parryCala = false; if (noFim) parryBrilha(t); return; }   // símbolo no próprio chefe (minotauro.js)
+    if (t.kind === 'alvoChefe') { const noFim = parryCala = parryNoFim(t); if (parryDefesa(t)) numSoma('defesas', 1); if (boss && boss.esp) especialAcerto(t); else if (boss && CHEFES_NOVOS[boss.kind] && CHEFES_NOVOS[boss.kind].acerto) CHEFES_NOVOS[boss.kind].acerto(t); parryCala = false; if (noFim) parryBrilha(t); return; }   // símbolo no próprio chefe (minotauro.js)
     if (!enemies.includes(t)) return;
     if (t.kind === 'coco' && cocoAcerto(t)) return;   // coco: o 1º acerto só racha (tartaruga.js)
     if (t.kind === 'barrilmed' && medusaAcerto(t)) return;   // barril de pedra: o 1º acerto só quebra a casca (medusa.js)
     enemies = enemies.filter(e => e !== t);
         if (t.kind !== 'perola') pops.push({ x: t.x, y: t.y, t: 0, rot: (Math.random() - 0.5) * 0.8, esp: t.esp });   // (a pérola tem os próprios cacos)
-        numSoma('barris', 1);              // (numeros.js)
+        if (!t.kind || t.kind === 'barrilmed') numSoma('barris', 1);   // só barril: peixe, concha, moeda e companhia não contam (numeros.js)
         const pts = 1;                     // 1 ponto por barril
         score += pts; scoreBump = 0.18;
         floaters.push({ x: t.x, y: t.y - 30, t: 0, text: '+' + pts, col: (t.combo || 1) > 1 ? '#FF9A4A' : undefined });
@@ -343,15 +344,21 @@ function uiTxt(text, x, y, size, col, contorno, fonte, grossura) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     ctx.lineWidth = grossura || Math.max(4, size * 0.17);
     ctx.strokeStyle = contorno || '#2a1a10';
-    ctx.strokeText(text, x, y);
     ctx.fillStyle = col || '#F6EBC8';
-    ctx.fillText(text, x, y);
+    if (document.fonts && document.fonts.status === 'loading') { ctx.strokeText(text, x, y); ctx.fillText(text, x, y); return; }
+    const F = ctx.font, L = ctx.lineWidth, C = ctx.strokeStyle, P = ctx.fillStyle;
+    figura('txt' + text + '|' + F + L + C + P + (typeof idioma !== 'undefined' ? idioma : '') + (document.fonts ? document.fonts.size : ''), x, y, () => ctx.measureText(text).width / 2 + L + 4, size * 0.9 + L, () => {   // (leve.js)
+        ctx.font = F; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = L; ctx.strokeStyle = C; ctx.fillStyle = P;
+        ctx.strokeText(text, 0, 0); ctx.fillText(text, 0, 0);
+    });
 }
 // botão redondo de madeira com aro de latão
 function uiRedondo(x, y, r, pressionado) {
     if (!botaoMudo) botaoMarca(x - r, y - r, r * 2, r * 2, r);   // afunda no toque (vida.js)
-    const k = pressionado ? 0.92 : 1;
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    figura('redondo' + r + (pressionado ? 'p' : ''), x, y, r + 4, r + 6, () => uiRedondoPinta(r, pressionado ? 0.92 : 1));   // (leve.js)
+}
+function uiRedondoPinta(r, k) {
+    ctx.save(); ctx.scale(k, k);
     ctx.fillStyle = 'rgba(20,10,4,0.4)';
     ctx.beginPath(); ctx.arc(1.5, 4, r, 0, Math.PI * 2); ctx.fill();                 // sombra
     const g = ctx.createLinearGradient(0, -r, 0, r);
@@ -401,13 +408,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 function drawPauseButton() {
     PAUSE_BTN.x = W - 30;
     const b = PAUSE_BTN;
-    uiRedondo(b.x, b.y, b.r + 3);
-    // duas barras creme com contorno escuro
-    for (const [pad, c] of [[2.2, '#2a1a10'], [0, '#F6EBC8']]) {
-        ctx.fillStyle = c;
-        rrect(b.x - 7.5 - pad, b.y - 8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
-        rrect(b.x + 1.9 - pad, b.y - 8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
-    }
+    const r = b.r + 3; if (!botaoMudo) botaoMarca(b.x - r, b.y - r, r * 2, r * 2, r);
+    figura('pausa', b.x, b.y, r + 4, r + 6, () => {
+        uiRedondoPinta(r, 1);
+        // duas barras creme com contorno escuro
+        for (const [pad, c] of [[2.2, '#2a1a10'], [0, '#F6EBC8']]) {
+            ctx.fillStyle = c;
+            rrect(-7.5 - pad, -8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
+            rrect(1.9 - pad, -8 - pad, 5.6 + pad * 2, 16 + pad * 2, 2); ctx.fill();
+        }
+    });
 }
 function woodButton(r, text) {
     if (placaPinta(r.x, r.y, r.w, r.h)) {   // arte (placas.js)
@@ -1535,6 +1545,7 @@ function partidaPinta() {
     if (!tapado) marLuz(ctx, W, H, clock);   // luz da hora no convés (fundo-mar.js)
     if (!tapado) { climaFrente(); chegadaFrente(); }
     espFundo();   // frio nas bordas (barris.js)
+    especialFundo();   // (especial.js)
     drawSereia();
     entradaDesenha();   // o chefe se impõe (cena.js)
     // Guardiões e letreiros ficam ATRÁS dos barris: o jogador precisa ver sempre o símbolo de quem está descendo

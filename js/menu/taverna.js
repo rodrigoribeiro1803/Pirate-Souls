@@ -591,9 +591,12 @@ function tavDesenhaSetas() {
         const bx = b.x + dir * Math.max(0, Math.sin(clock * 3)) * 3;   // empurradinha chamando para o lado
         ctx.save();
         uiRedondo(bx, b.y, b.r);
-        ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(bx + dir * 9, b.y); ctx.lineTo(bx - dir * 6, b.y - 9); ctx.lineTo(bx - dir * 6, b.y + 9); ctx.closePath();
-        ctx.stroke(); ctx.fill(); ctx.restore();
+        figura('setaSala' + dir, bx, b.y, 14, 14, () => {
+            ctx.fillStyle = '#F6EBC8'; ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+            ctx.beginPath(); ctx.moveTo(dir * 9, 0); ctx.lineTo(-dir * 6, -9); ctx.lineTo(-dir * 6, 9); ctx.closePath();
+            ctx.stroke(); ctx.fill();
+        });
+        ctx.restore();
     }
 }
 
@@ -609,8 +612,14 @@ function tavDesenhaIcones() {
     const alvo = tavDesliza ? tavDesliza.para : tavSala;
     for (const b of tavIconesGeom()) {
         const ativo = b.s === alvo, r = b.r * (ativo ? 1.18 : 1);
+        if (!ativo) botaoMarca(b.x - r, b.y - r, r * 2, r * 2, r);
+        const pronta = tavOk(tavIconeImg(b.s));
+        figura('loja' + b.s + ativo + pronta + r.toFixed(2), b.x, b.y, r + 5, r + 6, () => tavIconePinta({ s: b.s, x: 0, y: 0 }, ativo, r));   // (leve.js)
+    }
+}
+function tavIconePinta(b, ativo, r) {
         ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 3, r, 0, Math.PI * 2); ctx.fill(); if (!ativo) botaoMarca(b.x - r, b.y - r, r * 2, r * 2, r);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 3, r, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = ativo ? '#F6EBC8' : '#D9C49A'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
         const im = tavIconeImg(b.s);
         if (tavOk(im)) {
@@ -624,7 +633,6 @@ function tavDesenhaIcones() {
         ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.stroke();
         if (ativo) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(b.x, b.y, r + 2.2, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
-    }
 }
 
 // sala do meio: a taverna do polvo
@@ -690,8 +698,10 @@ function tavOuro() {
     const txt = String(wallet);
     ctx.font = '24px ' + FONTE_NUM;
     const tw = ctx.measureText(txt).width, w = tw + 62, x = 14, y = 22;
-    ctx.fillStyle = 'rgba(20,10,4,0.55)'; rrect(x, y, w, 38, 19); ctx.fill();
-    ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(x, y, w, 38, 19); ctx.stroke();
+    figura('ouroCaixa' + w.toFixed(1), x + w / 2, y + 19, w / 2 + 2, 21, () => {
+        ctx.fillStyle = 'rgba(20,10,4,0.55)'; rrect(-w / 2, -19, w, 38, 19); ctx.fill();
+        ctx.strokeStyle = '#E0B341'; ctx.lineWidth = 2; rrect(-w / 2, -19, w, 38, 19); ctx.stroke();
+    });
     drawCoin(x + 20, y + 19, 12);
     uiTxt(txt, x + 40 + tw / 2, y + 20, 24, '#F6EBC8', '#2a1a10', FONTE_NUM, 5);
 }

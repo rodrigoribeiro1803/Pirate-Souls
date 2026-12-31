@@ -239,6 +239,7 @@ function bossUpdate(dt) {
   for (const k in CHEFES_NOVOS) CHEFES_NOVOS[k].tick(dt);
   terraTick(dt);   // desembarque (terra.js)
   impactoTick(dt);   // quedas e fúria (impacto.js)
+  especialTick(dt);
   splashes.forEach(s => s.t += dt);
   splashes = splashes.filter(s => s.t < 0.9);
   for (const p of potions) {
@@ -279,6 +280,7 @@ function bossUpdate(dt) {
     b.shownHp += (b.hp - b.shownHp) * Math.min(1, dt * 10);
     b.trail += (b.hp - b.trail) * Math.min(1, dt * 2);
 
+    if (especialLuta(b, dt)) return true;   // golpe especial da metade da vida (especial.js)
     if (CHEFES_NOVOS[b.kind]) { CHEFES_NOVOS[b.kind].fight(b, dt); return true; }
     if (b.kind === 'caranguejo') { carangFight(b, dt); return true; }
     if (b.kind === 'tubarao') { tubFight(b, dt); return true; }
@@ -1033,6 +1035,7 @@ function drawBossFX() {
   drawEnguiaFX();   // raios e ligações das faíscas (enguia.js)
   drawMusicoFX();   // faixa da melodia (musico.js)
   drawBruxaFX();   // boneco vodu e alfinetes (bruxa.js)
+  especialFX();   // golpe especial (especial.js)
   for (const k in CHEFES_NOVOS) CHEFES_NOVOS[k].fx();
   for (const cu of curses) {          // onda verde varrendo a tela
     const u = cu.t / 1.0;
