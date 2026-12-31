@@ -1234,6 +1234,8 @@ function drawBossUI() {
   const bx = (W - bw) / 2 + (b.hurt > 0 && b.phase === 'fight' ? Math.sin(clock * 85) * 4 * Math.min(1, b.hurt * 4) : 0), by = 64 - (1 - slide) * 90;
   ctx.save();
   ctx.globalAlpha = alpha;
+  const nova = barraDesenha(b, by + bh / 2 - (1 - slide) * 60, bx - (W - bw) / 2), cxNome = nova ? barraMeio() : W / 2;   // moldura de ferro com o rosto do chefe (barra-vida.js)
+  if (!nova) {   // a arte ainda não chegou: barra simples
   ctx.fillStyle = '#3b2a1a';
   rrect(bx - 4, by - 4, bw + 8, bh + 8, 10); ctx.fill();
   ctx.fillStyle = '#1d1410';
@@ -1251,10 +1253,11 @@ function drawBossUI() {
   ctx.strokeStyle = '#F6EBC8'; ctx.lineWidth = 2;
   rrect(bx, by, bw, bh, 7); ctx.stroke();
   if (b.furia > 0.05 && FURIA[b.kind]) { ctx.strokeStyle = 'rgba(' + FURIA[b.kind].aura + ',' + b.furia * (0.6 + 0.3 * Math.sin(clock * 7)) + ')'; ctx.lineWidth = 3.5; rrect(bx - 4, by - 4, bw + 8, bh + 8, 10); ctx.stroke(); }   // em fúria, a moldura acende
-  bossText(chefeNomeTela(null) || (CHEFES_NOVOS[b.kind] ? CHEFES_NOVOS[b.kind].nome : b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico Fantasma' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), W / 2, by + bh + 20, 16, '#F6EBC8');
-  if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + 42, alpha);
+  }
+  bossText(chefeNomeTela(null) || (CHEFES_NOVOS[b.kind] ? CHEFES_NOVOS[b.kind].nome : b.kind === 'fantasma' ? 'Capitão Fantasma' : b.kind === 'caranguejo' ? 'Caranguejo Guardião' : b.kind === 'tubarao' ? 'Tubarão Acorrentado' : b.kind === 'kraken' ? 'Kraken' : b.kind === 'baleia' ? 'Baleia Branca' : b.kind === 'tartaruga' ? 'Tartaruga Anciã' : b.kind === 'enguia' ? 'Enguia Elétrica' : b.kind === 'musico' ? 'Músico Fantasma' : b.kind === 'bruxa' ? 'Bruxa Vodu' : 'Sereia Traiçoeira'), cxNome, by + bh + (nova ? 26 : 20), 16, '#F6EBC8');
+  if (b.kind === 'kraken') drawKrakenVidas(b, by + bh + (nova ? 48 : 42), alpha, cxNome);
   ctx.restore();
-  if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + 44, alpha);
+  if (b.kind === 'caranguejo' && (b.phase === 'entry' || b.phase === 'fight')) drawAmpulheta(b, by + bh + (nova ? 50 : 44), alpha);
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }

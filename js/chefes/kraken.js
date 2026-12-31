@@ -374,8 +374,8 @@ function drawKrakenFX() {
 }
 
 // tentaculozinhos embaixo do nome: quantas vidas faltam
-function drawKrakenVidas(b, y, alpha) {
-  const n = KRAKEN_VIDAS, gap = 22, x0 = W / 2 - (n - 1) * gap / 2;
+function drawKrakenVidas(b, y, alpha, cx) {
+  const n = KRAKEN_VIDAS, gap = 22, x0 = cx - (n - 1) * gap / 2;
   ctx.save(); ctx.globalAlpha = alpha;
   for (let i = 0; i < n; i++) {
     const vivo = i < b.vidas, x = x0 + i * gap;

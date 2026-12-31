@@ -53,15 +53,15 @@ const TAV_FALAS = [
 // salas vizinhas (deslizam para o lado). Cada uma só abre se o fundo existir em assets/images/taverna/.
 // vendedor: x = meio, y = linha dos pés, h = altura (pixels do fundo); falas[0] é a saudação ao entrar na sala.
 // icone = imagem (em assets/images/) da bolinha da loja na fileira embaixo da placa; amb = som ambiente da sala (assets/audio/ambiente-<amb>.mp3)
-// prov = fundo provisório enquanto a arte da sala não chega (outro fundo com filtro de cor)
 const TAV_ORDEM = [-2, -1, 0, 1, 2, 3];   // da esquerda para a direita
 const TAV_ICONE_TAVERNA = 'taverna/rum-misterio.png';
 const TAV_SALAS = {
     '-2': { nome: 'Mascotes', fundo: 'mascotes-fundo.jpg', icone: 'barco/gaivota-1.png', amb: 'mascotes',
+            zoom: 1.08, centroX: 438,   // a fonte aparece à direita
             alvos: [{ cat: 'mascotes', placa: 'Bichos', img: 'mascotes-gaiola.png', x: 285, y: 374, w: 147, base: 0, balanca: 0.025,
                       frente: { img: 'mascotes-gancho.png', x: 264, y: 367 } }],   // gaiola com tucano pendurada; 'frente' = ponta do gancho (recortada do fundo) por cima da argola
             enfeites: [{ img: 'mascotes-camaleao.png', x: 560, y: 434, h: 115, pe: 0.66, rot: -0.27, muda: true }],   // camaleão no poleiro (x = meio, y = pés, h = altura, pe = onde ficam os pés na imagem (0 topo, 1 base; o rabo passa do galho); muda = troca de cor a cada toque); só aparece se a imagem existir
-            vendedor: { parado: 'orangotango-parado.png', acenando: 'orangotango-acenando.png', som: 'orangotangoFala', x: 505, y: 915, h: 430, falas: [
+            vendedor: { parado: 'orangotango-parado.png', acenando: 'orangotango-acenando.png', som: 'orangotangoFala', x: 500, y: 930, h: 445, falas: [
                 'Bem-vindo, bem-vindo! Não pise no rato. Nem no outro rato.',
                 'Todo bicho aqui tem nome. Eu é que esqueci os nomes.',
                 'O papagaio repete tudo. Cuidado com o que fala!',
@@ -72,9 +72,9 @@ const TAV_SALAS = {
                 'Cuidado com o macaco! ...Ah não, o macaco sou eu.'
             ] } },
     '-1': { nome: 'Alfaiataria', fundo: 'alfaiataria-fundo.jpg', icone: 'taverna/prateleira-chapeu.png', amb: 'alfaiataria',
-            prov: { fundo: 'mascotes-fundo.jpg', filtro: 'hue-rotate(-25deg) saturate(0.75) brightness(0.9)' },
+            zoom: 1.08, centroX: 375,   // mostra a mesa das velas, à esquerda
             alvos: [{ cat: 'capitaes', placa: 'Roupas', zona: { x: 452, y: 535, w: 150, h: 260 } }],   // manequim com o casaco (já desenhado no fundo)
-            vendedor: { parado: 'garca-parada.png', acenando: 'garca-acenando.png', som: 'garcaFala', x: 298, y: 915, h: 440, falas: [
+            vendedor: { parado: 'garca-parada.png', acenando: 'garca-acenando.png', som: 'garcaFala', x: 276, y: 930, h: 455, falas: [
                 'Bem-vindo à Alfaiataria. Cada roupa aqui foi costurada para o mar.',
                 'Um bom casaco aguenta sal, vento e pólvora.',
                 'Tiro as medidas com os olhos. Nunca errei um ponto.',
@@ -83,13 +83,14 @@ const TAV_SALAS = {
                 'Tecidos novos chegam com os navios mercantes.'
             ] } },
     '1':  { nome: 'Arsenal',  fundo: 'arsenal-fundo.jpg', icone: 'taverna/arsenal-bacamarte.png', amb: 'arsenal',
+            zoom: 1.08, centroX: 474,   // mostra a forja acesa, à direita
             // itens à venda da sala: x = meio, y = onde a imagem apoia (base = fração da altura da imagem que fica nesse y), w = largura, rot = inclinação (rad)
             // zona = retângulo de algo que já está desenhado no fundo (pixels do fundo); placa = plaquinha embaixo (opcional)
             alvos: [
                 { cat: 'armas', semBrilho: true, clica: false, img: 'arsenal-arpao.png', x: 384, y: 437, w: 260, base: 0.4, sombra: { dx: 1, dy: 4, blur: 4, a: 0.28 } },           // arpão deitado na parede de cima (sem placa)
                 { cat: 'armas', placa: 'Armas', zona: { x: 414, y: 548, w: 188, h: 150 } }               // espadas cruzadas (já desenhadas no fundo) com a placa
             ],
-            vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 265, y: 915, h: 410, falas: [
+            vendedor: { parado: 'morsa-parada.png', acenando: 'morsa-acenando.png', som: 'morsaFala', x: 282, y: 925, h: 375, falas: [
                 'Bem-vindo ao Arsenal. Não toque em nada... ainda.',
                 'Canhão bom é canhão bem lubrificado.',
                 'Essas presas? Já abri muito barril com elas.',
@@ -100,10 +101,9 @@ const TAV_SALAS = {
                 'O polvo vende rum. Eu vendo o que faz o rum valer a pena.'
             ] } },
     '2':  { nome: 'Estaleiro', fundo: 'estaleiro-fundo.jpg', icone: 'taverna/prateleira-navio.png', amb: 'estaleiro',
-            centroX: 330,   // a maquete fica bem à esquerda: a câmera puxa para lá
-            prov: { fundo: 'arsenal-fundo.jpg', filtro: 'hue-rotate(20deg) saturate(0.7) brightness(0.88)' },
+            zoom: 1.08, centroX: 372,   // a maquete à esquerda e o pôr do sol à direita
             alvos: [{ cat: 'navios', placa: 'Navios', zona: { x: 95, y: 595, w: 185, h: 190 } }],   // maquete do navio na bancada (já desenhada no fundo)
-            vendedor: { parado: 'castor-parado.png', acenando: 'castor-acenando.png', som: 'castorFala', x: 450, y: 915, h: 345, falas: [
+            vendedor: { parado: 'castor-parado.png', acenando: 'castor-acenando.png', som: 'castorFala', x: 408, y: 930, h: 375, falas: [
                 'Bem-vindo ao Estaleiro. Aqui nasce todo navio que vale a pena.',
                 'Madeira boa se escolhe pelo som da batida.',
                 'Cada casco que sai daqui foi calafetado à mão.',
@@ -112,11 +112,11 @@ const TAV_SALAS = {
                 'Tenho plantas de navios de todos os mares.'
             ] } },
     '3':  { nome: 'Espadaria', fundo: 'espadaria-fundo.jpg', icone: 'taverna/espada-classico.png', amb: 'espadaria',
-            centroX: 392, centroYDeitado: 625,   // tela deitada: a câmera desce para os botões das salas não cobrirem o quadro
+            zoom: 1.08, centroX: 408, centroYDeitado: 625,   // tela deitada: a câmera desce para os botões das salas não cobrirem o quadro
             // as espadas que ainda não são suas ficam no quadro, 3 por vez; comprou uma, a próxima ocupa o lugar (tavVagaEspada). Tocar numa abre o livro na página dela
             alvos: Object.keys(ESPADAS).map(id => ({ cat: 'espadas', item: id, vaga: true, img: 'espada-' + id + '.png', x: 286, y: 0, w: 168, base: 0.5, semBrilho: true, sombra: { dx: 1, dy: 3, blur: 3, a: 0.35 } }))
                 .concat([{ cat: 'espadas', placa: 'Espadas', zona: { x: 193, y: 543, w: 188, h: 156 }, frente: { img: 'espadaria-ganchos.png', x: 190.8, y: 541.2, w: 192.8 } }]),
-            vendedor: { parado: 'espadarte-parado.png', acenando: 'espadarte-acenando.png', som: 'espadarteFala', x: 508, y: 915, h: 345, falas: [
+            vendedor: { parado: 'espadarte-parado.png', acenando: 'espadarte-acenando.png', som: 'espadarteFala', x: 520, y: 925, h: 385, falas: [
                 'Bem-vindo à Espadaria. Aqui nenhuma lâmina é igual à outra.',
                 'Uma espada não faz o capitão. Mas anuncia a chegada dele.',
                 'O corte é o mesmo em todas. O rastro é que conta quem você é.',
@@ -125,12 +125,33 @@ const TAV_SALAS = {
                 'Firme o pulso, capitão. O resto a lâmina ensina.'
             ] } }
 };
+// DIA E NOITE: das 6h às 18h (hora do aparelho) cada sala mostra a arte de dia, com o lampião e as velas apagados; no resto, a de noite.
+// O Estaleiro ainda tem o pôr do sol, das 17h às 19h. Para testar sem mudar o relógio: ?hora=12, ?hora=17 ou ?hora=22 no endereço.
+const TAV_NOITE = { 0: 'taverna-fundo.jpg' }, TAV_DIA = { 0: 'taverna-dia.jpg', '-2': 'mascotes-dia.jpg', 3: 'espadaria-dia.jpg', 1: 'arsenal-dia.jpg', '-1': 'alfaiataria-dia.jpg', 2: 'estaleiro-dia.jpg' }, TAV_POR = { 2: 'estaleiro-por.jpg' };
+for (const k in TAV_SALAS) TAV_NOITE[k] = TAV_SALAS[k].fundo;
+let tavHora = 12;
+function tavHoraAgora() { const q = /[?&]hora=(\d+)/.exec(location.search); return q ? +q[1] : new Date().getHours(); }
+// artes da sala na ordem de preferência para a hora: [arquivo, letra da chave em SALAS_VIVAS]
+function tavArtes(s) {
+    const dia = [TAV_DIA[s], 'd'], por = [TAV_POR[s], 'p'], noite = [TAV_NOITE[s], ''], h = tavHora, ehDia = h >= 6 && h < 18;
+    return (h === 17 || h === 18 ? [por, ehDia ? dia : noite, ehDia ? noite : dia] : ehDia ? [dia, por, noite] : [noite, por, dia]).filter(a => a[0]);
+}
+function tavVeHora() {   // ao abrir o jogo, ao entrar na taverna e ao trocar de sala; só baixa as artes do horário
+    tavHora = tavHoraAgora();
+    for (const k in TAV_NOITE) { const n = tavArtes(k)[0][0]; if (!tavImgs[n]) { tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n; } }
+}
+// arte da sala agora: a do horário; se ela ainda não chegou, outra que já esteja pronta. dia = lampião e velas apagados; viva = chave em SALAS_VIVAS
+function tavArte(s) {
+    const L = tavArtes(s), a = L.find(x => tavOk(tavImgs[x[0]])) || L[0];
+    return { fundo: a[0], dia: a[1] === 'd', viva: s + a[1] };
+}
 const tavImgs = {};
-for (const n of ['taverna-fundo.jpg', 'taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png', 'espadaria-quadro.png']) {
+tavVeHora();
+for (const n of ['taverneiro-parado.png', 'taverneiro-acenando.png', 'rum-misterio.png', 'espadaria-quadro.png']) {
     tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n;
 }
 for (const k in TAV_SALAS) {
-    const S = TAV_SALAS[k], v = S.vendedor, nomes = [S.fundo].concat(S.prov ? [S.prov.fundo] : [], v ? [v.parado, v.acenando] : [], ...(S.alvos || []).map(a => (a.img ? [a.img] : []).concat(a.frente ? [a.frente.img] : [])), (S.enfeites || []).map(e => e.img));
+    const S = TAV_SALAS[k], v = S.vendedor, nomes = [].concat(v ? [v.parado, v.acenando] : [], ...(S.alvos || []).map(a => (a.img ? [a.img] : []).concat(a.frente ? [a.frente.img] : [])), (S.enfeites || []).map(e => e.img));
     for (const n of nomes) if (!tavImgs[n]) { tavImgs[n] = new Image(); tavImgs[n].src = 'assets/images/taverna/' + n; }
 }
 // bolinhas da fileira embaixo da placa (uma por loja)
@@ -223,14 +244,16 @@ function tavSaudacao() {
     return TAV_FALAS[0];
 }
 
-function tavAbre() { lisaAquece(); tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavEscolhe = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
+function tavAbre() { lisaAquece(); tavVeHora(); tavSala = 0; tavFalaSala = 0; tavDesliza = null; tavSub = null; tavEscolhe = null; tavFala = tavSaudacao(); tavFalaT = 3.5; tavAceno = 0; tavUltimoT = null; }
 
 const TAV_ZOOM = 1.25;                  // aproxima um pouco (corta parte do chão)
 const TAV_CENTRO = { x: 400, y: 560 };  // ponto do fundo que fica no meio da tela
+let tavZoom = TAV_ZOOM;                    // cada sala pode mostrar mais ou menos do fundo (zoom em TAV_SALAS)
 let tavCentroX = TAV_CENTRO.x, tavCentroYDeitado = TAV_CENTRO.y;           // cada sala pode olhar um pouco mais para um lado (centroX em TAV_SALAS)
-function tavCamera(s) { tavCentroX = (TAV_SALAS[s] && TAV_SALAS[s].centroX) || TAV_CENTRO.x; tavCentroYDeitado = (TAV_SALAS[s] && TAV_SALAS[s].centroYDeitado) || TAV_CENTRO.y; }
+const TAV_CAMERA_TAVERNA = { zoom: 1, centroX: 376 };   // a sala do polvo mostra as janelas e o kraken do balcão inteiros
+function tavCamera(s) { const S = (s === 0 ? TAV_CAMERA_TAVERNA : TAV_SALAS[s]) || {}; tavZoom = S.zoom || TAV_ZOOM; tavCentroX = S.centroX || TAV_CENTRO.x; tavCentroYDeitado = S.centroYDeitado || TAV_CENTRO.y; }
 function tavTx(px, py) {
-    const sc = Math.max(W / TAV_W, H / TAV_H) * TAV_ZOOM;
+    const sc = Math.max(W / TAV_W, H / TAV_H) * tavZoom;
     // não deixa aparecer a borda da imagem
     let cx = tavCentroX, cy = W > H ? tavCentroYDeitado : TAV_CENTRO.y;
     const mx = W / 2 / sc, my = H / 2 / sc;
@@ -347,16 +370,17 @@ function tavDesenha() {
 
 // fundo de uma sala + luz do lampião (as três salas têm o lampião no mesmo lugar)
 const tavFlicker = s => 0.75 + 0.25 * Math.sin(clock * 9 + s) * Math.sin(clock * 5.3 + s * 2);
-function tavFundo(nome, prov) {
-    const bg = tavImgs[nome], pv = prov && tavImgs[prov.fundo];
+function tavFundo(sala) {
+    const A = tavArte(sala), bg = tavImgs[A.fundo];
     tavNoFundo(() => {
         ctx.save();
         const o = tavTx(0, 0);
-        if (tavOk(bg)) ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k);
-        else if (tavOk(pv)) desenhaFiltrada(pv, prov.filtro, o.x, o.y, TAV_W * o.k, TAV_H * o.k);   // arte da sala ainda não chegou
-        const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * tavFlicker(0));
+        if (tavOk(bg)) { ctx.drawImage(bg, o.x, o.y, TAV_W * o.k, TAV_H * o.k); salaVivaPedacos(A.viva); }
+        if (!A.dia) { const l = tavTx(TAV.lampiao.x, TAV.lampiao.y); tavLuz(l.x, l.y, 130 * l.k, 0.28 * tavFlicker(0)); }
         ctx.restore();
+        salaVivaDesenha(A.viva);   // fogo, luz e movimento da sala (salas-vivas.js)
     });
+    return A;
 }
 // plaquinha embaixo de um item à venda (r = retângulo do item na tela)
 function tavPlaquinha(txt, r) {
@@ -366,9 +390,12 @@ function tavPlaquinha(txt, r) {
 // placa grande com o nome da sala (na frente do balcão)
 // altura da placa: no lugar dela na arte, mas sempre com espaço para as bolinhas das lojas embaixo (no tablet elas cobriam a placa)
 const tavIconeR = () => Math.max(17, Math.min(23, W / 19));
-function tavPlacaY() { const s = Math.min(1.3, W / 330), r = tavIconeR(); return Math.max(30 * s, Math.min(tavTx(tavCentroX, TAV.placa.y).y, H - 2 * r - 32 - 44 * s)); }
+function tavPlacaY() {   // na mesma altura em todas as salas, seja qual for o zoom do fundo
+    const s = Math.min(1.3, W / 330), r = tavIconeR(), era = tavZoom; tavZoom = TAV_ZOOM; const y = tavTx(tavCentroX, TAV.placa.y).y; tavZoom = era;
+    return Math.max(30 * s, Math.min(y, H - 2 * r - 32 - 44 * s));
+}
 function tavPlacaSala(txt) {
-    const q = tavTx(tavCentroX, TAV.placa.y);   // placa sempre no meio da tela
+    const q = { x: W / 2 };   // placa sempre no meio da tela
     if (typeof mapaPlaca === 'function') { ctx.save(); const s = Math.min(1.3, W / 330); ctx.translate(q.x, tavPlacaY());
         ctx.scale(s, s); mapaPlaca(txt, 0, 0); ctx.restore(); }
 }
@@ -494,7 +521,7 @@ function tavSalaEnfeiteRect(e) {
 }
 // salas vizinhas: fundo + itens à venda (com placa) + vendedor
 function tavCenaSala(s) {
-    tavFundo(TAV_SALAS[s].fundo, TAV_SALAS[s].prov);
+    const A = tavFundo(s);
     (TAV_SALAS[s].alvos || []).forEach((a, i) => {
         const R = tavSalaAlvoRect(a); if (!R) return;
         if (R.zona) {                                           // já está no fundo: só o brilhinho e a placa
@@ -535,11 +562,11 @@ function tavCenaSala(s) {
         else desenhaFiltrada(r.im, TAV_SALAS[s].vendedor.filtro || 'sepia(0.15) brightness(0.92)', -r.w / 2, -r.h, r.w, r.h);   // luz quente da sala (cada vendedor pode ter o seu)
         ctx.restore();
     }
-    tavPoeira();
+    if (!A.dia) tavPoeira();
     if (!tavSub) tavPlacaSala(TAV_SALAS[s].nome);   // com o livro aberto a placa aparecia atrás do número da página
     if (r && tavFalaT > 0 && tavFalaSala === s) tavBalao(tavFala, r.pe.x + r.w * 0.15, r.y + r.h * (TAV_SALAS[s].vendedor.balao || 0.02), Math.min(1, tavFalaT * 3));
 }
-function tavSalaOk(s) { const S = TAV_SALAS[s]; return s === 0 || (!!S && (tavOk(tavImgs[S.fundo]) || (!!S.prov && tavOk(tavImgs[S.prov.fundo])))); }
+function tavSalaOk(s) { return s === 0 || (!!TAV_SALAS[s] && tavOk(tavImgs[tavArte(s).fundo])); }
 // as setas dão a volta: depois do Estaleiro vem Mascotes de novo (e vice-versa)
 function tavProxSala(dir) {
     const lista = TAV_ORDEM.filter(tavSalaOk);
@@ -549,7 +576,7 @@ function tavIrSala(dir) { tavIrPara(tavProxSala(dir), dir); }
 // vai direto para uma loja (dir = de que lado ela entra; sem dir, pelo lado em que ela fica)
 function tavIrPara(para, dir) {
     if (tavDesliza || tavSub || para === tavSala || !tavSalaOk(para)) return;
-    dir = dir || Math.sign(para - tavSala);
+    tavVeHora(); dir = dir || Math.sign(para - tavSala);
     tavDesliza = { de: tavSala, para: para, dir: dir, t: 0 };
     tavSala = para; tavFalaT = 0;
     const v = TAV_SALAS[para] && TAV_SALAS[para].vendedor;
@@ -558,7 +585,7 @@ function tavIrPara(para, dir) {
 }
 // setas dos lados da placa
 function tavSetas() {
-    const q = tavTx(tavCentroX, TAV.placa.y), s = Math.min(1.3, W / 330), d = Math.min(W / 2 - 30, 125 * s);
+    const q = { x: W / 2 }, s = Math.min(1.3, W / 330), d = Math.min(W / 2 - 30, 125 * s);
     const y = tavPlacaY() + 2; return { esq: { x: q.x - d, y: y, r: 22 }, dir: { x: q.x + d, y: y, r: 22 } };
 }
 function tavDesenhaSetas() {
@@ -606,9 +633,9 @@ function tavDesenhaIcones() {
 
 // sala do meio: a taverna do polvo
 function tavCenaTaverna() {
-    tavFundo('taverna-fundo.jpg');
+    const arte = tavFundo(0);
     const fl = tavFlicker;
-    tavNoFundo(() => TAV.velas.forEach(([vx, vy], i) => { const v = tavTx(vx, vy); tavLuz(v.x, v.y, 60 * v.k, 0.35 * fl(i + 1)); }));
+    if (!arte.dia) tavNoFundo(() => TAV.velas.forEach(([vx, vy], i) => { const v = tavTx(vx, vy); tavLuz(v.x, v.y, 60 * v.k, 0.35 * fl(i + 1)); }));
 
     const A = tavAlvos();
     const brilho = (r, fase) => {              // brilhinho que passa de vez em quando em cada prateleira
@@ -655,7 +682,7 @@ function tavCenaTaverna() {
           const resp = vivoOk(im) ? 1 : 1 + Math.sin(clock * 2.2) * 0.012;
           ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, resp);
           vivoPinta(im, -w / 2, -h, im.naturalWidth * k, h); ctx.restore();
-          tavPoeira();   // na frente das prateleiras e do polvo, atrás do balão
+          if (!arte.dia) tavPoeira();   // na frente das prateleiras e do polvo, atrás do balão
           if (tavFalaT > 0 && tavFalaSala === 0) tavBalao(tavFala, p.x - w * 0.05, p.y - h - 4, Math.min(1, tavFalaT * 3), A.runs.x - 6);
       } }
 

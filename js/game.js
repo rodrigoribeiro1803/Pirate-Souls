@@ -383,7 +383,7 @@ function pauseTap(x, y) {
     if (pauseAjustes) {   // pergaminho de Ajustes por cima da pausa
         const P = panelRect(), closeX = P.x + P.w - 34, closeY = P.y + 34;
         if (ajIdiomaAberto) { ajustesTap(x, y, P); return; }   // lista de idiomas aberta: o toque só escolhe/fecha
-        if (ajTela === 'creditos' && Math.hypot(x - closeX, y - closeY) < 32) { ajTela = 'ajustes'; sfx('toque'); return; }
+        if (credTap(x, y)) return;   // créditos em tela cheia (creditos.js)
         if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) { pauseAjustes = false; ajTela = 'ajustes'; ajIdiomaAberto = false; sfx('toque'); return; }
         ajustesTap(x, y, P);
         return;
@@ -415,12 +415,13 @@ function woodButton(r, text) {
     rrect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 8); ctx.stroke();
     uiTxt(text, r.x + r.w / 2, r.y + r.h / 2 + 1, 28);
 }
-// pergaminho de Ajustes ou Créditos, abrindo com impulso (os controles redondos de volume não são botões)
+// pergaminho de Ajustes, abrindo com impulso (os controles redondos de volume não são botões)
 function ajustesJanela() {
-    janelaAbre('painel-' + ajTela, W / 2, H / 2);
-    const P = drawPanel(ajTela === 'creditos' ? 'Créditos' : 'Ajustes');
-    if (ajTela === 'creditos') desenhaCreditos(P); else { botaoMudo++; desenhaAjustes(P); botaoMudo--; }
+    janelaAbre('painel-ajustes', W / 2, H / 2);
+    const P = drawPanel('Ajustes');
+    botaoMudo++; desenhaAjustes(P); botaoMudo--;
     janelaFim();
+    if (ajTela === 'creditos') credDesenha();   // tela cheia por cima (creditos.js)
 }
 function drawPauseScreen() {
     ctx.fillStyle = 'rgba(8,14,20,0.62)'; ctx.fillRect(0, 0, W, H); botoesZera();
@@ -1150,7 +1151,7 @@ function menuTap(x, y) {
     const P = panelRect();
     const closeX = P.x + P.w - 34, closeY = P.y + 34;
     if (state === 'settings' && ajIdiomaAberto) { ajustesTap(x, y, P); return; }   // lista de idiomas aberta: o toque só escolhe/fecha
-    if (state === 'settings' && ajTela === 'creditos' && Math.hypot(x - closeX, y - closeY) < 32) { ajTela = 'ajustes'; sfx('toque'); return; }   // X dos créditos volta para os Ajustes
+    if (state === 'settings' && credTap(x, y)) return;   // créditos em tela cheia (creditos.js)
     if (Math.hypot(x - closeX, y - closeY) < 32 || !inRect(x, y, P)) {
         if (state === 'settings') { ajTela = 'ajustes'; ajIdiomaAberto = false; }
         if (state === 'settings') trocaTela('menu', 'iris', null, { focoNovo: focoIlha('settings') });   // volta abrindo na ilha
@@ -1163,7 +1164,6 @@ function menuTap(x, y) {
 }
 // toques dentro do pergaminho de Ajustes (tela de Ajustes do menu e Ajustes da pausa)
 function ajustesTap(x, y, P) {
-    if (ajTela === 'creditos') return;
     const A = ajustesGeom(P);
     if (ajIdiomaAberto) {   // lista de idiomas aberta: escolher um ou fechar
         const b = A.lista.itens.find(b => inRect(x, y, b));
@@ -1179,7 +1179,7 @@ function ajustesTap(x, y, P) {
     if (sl) { ajArraste = sl.tipo; ajArrasta(x); return; }   // começa a arrastar (o pointermove continua)
     if (inRect(x, y, A.idioma)) { ajIdiomaAberto = true; ajIdiomaT = clock; sfx('toque'); return; }
     if (inRect(x, y, A.vibra)) { vibraTroca(); sfx('toque'); return; }
-    if (inRect(x, y, A.creditos)) { ajTela = 'creditos'; sfx('toque'); return; }
+    if (inRect(x, y, A.creditos)) { credAbre(); sfx('toque'); return; }
 }
 // arrastando o controle de volume: anda de 10 em 10%
 function ajArrasta(x) {
@@ -1412,69 +1412,6 @@ function desenhaSlider(P, s) {
     ctx.restore();
     uiRedondo(kx, s.y, s.r * (ajArraste === s.tipo ? 1.12 : 1));                     // pino (cresce um pouco quando arrasta)
     ctx.save(); ctx.fillStyle = '#E0B341'; ctx.beginPath(); ctx.arc(kx, s.y, s.r * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-}
-
-// ---------- Créditos (botão nos Ajustes). Para mudar, é só editar esta lista ----------
-// t: 'titulo' (dourado, maior) | 'secao' (marrom) | 'instagram' (texto normal) | 'espaco'
-const CREDITOS = [
-    { t: 'titulo', s: 'Pirate Souls' },
-    { t: 'espaco' },
-    { t: 'secao', s: 'Criação e direção' },
-    { t: 'instagram', s: 'rodrigoribeiro_18' },
-    { t: 'espaco' },
-    { t: 'secao', s: 'Obrigado por jogar!' },
-];
-// símbolo do Instagram (x, y = centro; s = lado)
-function desenhaInstagram(x, y, s) {
-    ctx.save(); ctx.translate(x - s / 2, y - s / 2);
-    let g = ctx.createRadialGradient(s * 0.27, s * 1.08, 0, s * 0.27, s * 1.08, s);
-    g.addColorStop(0, '#FFDD55'); g.addColorStop(0.1, '#FFDD55'); g.addColorStop(0.5, '#FF543E'); g.addColorStop(1, '#C837AB');
-    ctx.fillStyle = g; rrect(0, 0, s, s, s * 0.24); ctx.fill();
-    g = ctx.createRadialGradient(-s * 0.17, s * 0.07, 0, -s * 0.17, s * 0.07, s * 0.9);
-    g.addColorStop(0, '#3771C8'); g.addColorStop(0.13, '#3771C8'); g.addColorStop(1, 'rgba(102,0,255,0)');
-    ctx.fillStyle = g; rrect(0, 0, s, s, s * 0.24); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = s * 0.075;
-    rrect(s * 0.18, s * 0.18, s * 0.64, s * 0.64, s * 0.18); ctx.stroke();
-    ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.155, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(s * 0.675, s * 0.325, s * 0.045, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-}
-// tocar no Instagram dos créditos abre o perfil. Usa o 'click' porque o navegador do celular só deixa abrir
-// outra página quando o dedo solta; o toque precisa começar E terminar em cima do nome.
-let credLink = null, credLinkToque = false;
-function credLinkEm(e) {
-    const aberto = ajTela === 'creditos' && (state === 'settings' || (state === 'play' && paused && pauseAjustes));
-    return aberto && credLink && e.target === canvas && !transOcupada() && inRect(e.clientX, e.clientY, credLink);
-}
-window.addEventListener('pointerdown', e => { credLinkToque = !!credLinkEm(e); }, true);   // antes do toque do jogo: o toque que abre os créditos não conta
-canvas.addEventListener('click', e => {
-    if (credLinkToque && credLinkEm(e)) { sfx('toque'); window.open(credLink.url, '_blank', 'noopener'); }
-    credLinkToque = false;
-});
-function desenhaCreditos(P) {
-    const cx = P.x + P.w / 2, maxW = P.w * 0.66;
-    const alt = { titulo: P.w * 0.085, secao: P.w * 0.055, instagram: P.w * 0.06, espaco: P.h * 0.025 };
-    const linha = l => l.t === 'espaco' ? alt.espaco : alt[l.t] * (l.t === 'instagram' ? 3 : 1.55);
-    const total = CREDITOS.reduce((a, l) => a + linha(l), 0);
-    let y = P.y + P.h * 0.27 + Math.max(0, (P.h * 0.58 - total) / 2);   // centraliza no pergaminho
-    for (const l of CREDITOS) {
-        if (l.t !== 'espaco') {
-            let fs = alt[l.t];
-            ctx.font = fs + 'px ' + (l.t === 'titulo' ? FONTE_NUM : FONTE_TXT);
-            const ig = l.t === 'instagram' ? 1.55 : 0;   // símbolo + espaço antes do nome (em alturas de letra)
-            let tw = ctx.measureText(l.s).width + fs * ig;
-            if (tw > maxW) { fs *= maxW / tw; tw = maxW; }
-            if (ig) {
-                const alto = fs * 2.2;   // botão de madeira, igual aos do jogo (historia.js)
-                credLink = { x: cx - tw / 2 - fs * 0.7, y: y + linha(l) / 2 - alto / 2, w: tw + fs * 1.4, h: alto, url: 'https://www.instagram.com/' + l.s + '/' };
-                histBotaoMadeira(credLink, '', true);
-                desenhaInstagram(cx - tw / 2 + fs * 0.6, y + linha(l) / 2, fs * 1.2);
-            }
-            const cor = l.t === 'titulo' ? ['#F2C14E', '#4a2a10'] : l.t === 'secao' ? ['#7a3a12', '#F4E6BC'] : ig ? ['#FFE9A8', '#2a1a10'] : ['#2a1a10', '#F4E6BC'];
-            uiTxt(l.s, cx + fs * ig / 2, y + linha(l) / 2, fs, cor[0], cor[1], l.t === 'titulo' ? FONTE_NUM : FONTE_TXT, l.t === 'titulo' ? 5 : ig ? 4 : 3);
-        }
-        y += linha(l);
-    }
 }
 
 // ---------- botões do fim de jogo ----------
@@ -1779,7 +1716,9 @@ function render() {
 function hudOuroPos() {
     const s = Math.max(W / SEA_W, H / SEA_H);
     const baseSol = (H - SEA_H * s) / 2 + (SEA_SOL[1] + SEA_SOL[2]) * s;   // pé do sol na tela
-    return { x: 16, y: Math.min(160, Math.max(31, baseSol + 16)) };
+    let y = Math.min(160, Math.max(31, baseSol + 16));
+    if (boss && W < 480) { const u = boss.phase === 'entry' ? Math.max(0, Math.min(1, (boss.t - 0.3) / 0.8)) : boss.phase === 'out' ? Math.max(0, 1 - boss.outT / 0.6) : 1; y += Math.max(0, 132 - y) * u * u * (3 - 2 * u); }   // desce para baixo do medalhão da barra do chefe
+    return { x: 16, y: y };
 }
 
 // ---------- Música: qual faixa toca em cada tela ----------
@@ -1805,7 +1744,7 @@ let ultimoToque = 0;
 function telaCalma(now) {
     if (now - ultimoToque < 1500) return false;                  // dedo na tela ou acabou de tocar: 60 quadros
     if (typeof transOcupada === 'function' && transOcupada()) return false;
-    if (state === 'play') return paused || over;
+    if (state === 'play') return (paused || over) && !credAberto();
     if (state === 'ilhas' && (ilhasVel || fecho || (ilhasNova >= 0 && ilhasNovaT < 5))) return false;   // mapa rolando no embalo ou barquinho navegando
     // menu e taverna têm mar, navio e vendedores mexendo: a 30 quadros eles trepidam (ele reparou), ficam a 60
     return false;   // telas de menu sempre a 60 (a 30 ele achou que o jogo parecia travado); só pausa e fim de partida economizam

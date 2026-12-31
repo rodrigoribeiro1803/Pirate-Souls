@@ -515,6 +515,8 @@ function livroChefeDe(il) {   // chefe de capítulo novo, montado a partir da il
   const Hd = typeof HIST_ILHAS !== 'undefined' ? HIST_ILHAS[il.chefe] || {} : {};
   return livroChefesNovos[il.chefe] = { id: il.chefe, nome: il.nome || il.chefe, fem: LIVRO_FEM.includes(il.chefe), im: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][0]) : null, bg: LIVRO_ARTE_NOVA[il.chefe] ? livroArteNova(LIVRO_ARTE_NOVA[il.chefe][1])  : null, cx: (LIVRO_ARTE_NOVA[il.chefe] || [])[2], cy: (LIVRO_ARTE_NOVA[il.chefe] || [])[3], r: (LIVRO_ARTE_NOVA[il.chefe] || [])[4], historia: Hd.antes || '' };
 }
+// arte e recorte do rosto de qualquer chefe, de qualquer capítulo (barra de vida, mapa das ilhas)
+function chefeRetrato(id) { return CONQ_CHEFES.find(q => q.id === id) || (LIVRO_ARTE_NOVA[id] ? livroChefeDe({ chefe: id }) : null); }
 function livroEntradas() {
   const out = CONQ_CHEFES.map(c => ({ cap: 0, c: c, feita: conqTem('chefe-' + c.id) }));
   if (typeof CAPITULOS !== 'undefined') {

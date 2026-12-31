@@ -113,6 +113,8 @@ const ILHAS_TESTE = TESTE_AQUI && /[?&](ilhas|boss)/.test(location.search);
 const ilhasImgs = {};
 function ilhasLoad(nome) { const im = new Image(); im.src = 'assets/images/ilhas/' + nome; return im; }
 ilhasImgs.fundo = ilhasLoad('ilhas-fundo.jpg');
+ilhasImgs.ondas = ilhasLoad('ilhas-ondas.webp');
+ilhasImgs.nuvens = ilhasLoad('nuvens.webp');
 for (const il of ILHAS_CAP1.concat(CAPITULOS[1].pronto || ILHAS_TESTE ? ILHAS_CAP2 : [])) ilhasImgs[il.chefe] = ilhasLoad('ilha-' + il.chefe + '.png');
 // Ilhas vivas: a água bate em volta, a lava e as cachoeiras correm, o fogo, a névoa, as palmeiras e os tentáculos se mexem.
 // viva-<chefe>.webp = 16 quadros em ciclo (4x4), feitos por scripts/ilhas_vivas.py a partir da própria ilha. Só as ilhas abertas
@@ -162,7 +164,7 @@ function ilhasAdianta() {
     let i = -1, d = 1e9;
     ILHAS.forEach((il, n) => { const q = Math.abs(ilhaMapaPos(n).y - meio), a = ilhaAberta(n); if (ilhasPronta[il.chefe] !== a && ilhasOk(ilhasImgs[il.chefe]) && q < d) { d = q; i = n; } });
     if (i < 0) { ilhasSoltaLonge(); return; }
-    const il = ILHAS[i], a = ilhaAberta(i), r = ilhaTela(i), c = CONQ_CHEFES.find(x => x.id === il.chefe);
+    const il = ILHAS[i], a = ilhaAberta(i), r = ilhaTela(i), c = a ? chefeRetrato(il.chefe) : { id: il.chefe };
     ilhasPronta[il.chefe] = a;
     ctx.save(); ctx.globalAlpha = 0.004;                             // invisível: só para deixar pronto
     if (a) ctx.drawImage(ilhasImgs[il.chefe], 0, 0, r.w, r.h); else desenhaFiltrada(ilhasImgs[il.chefe], ILHA_CINZA, 0, 0, r.w, r.h);
@@ -493,6 +495,7 @@ function ilhasDesenha() {
     ilhasFundo();
     ilhasEmBreve();
     ilhasMaldicao();   // mar sombrio que ganha cor a cada ilha vencida
+    ilhasOndas();
     ilhasTrilha();
     ilhasFaixaCapitulo();   // por cima da maldição: a fita do capítulo novo fica dourada
     fechoBrilho();
@@ -539,6 +542,29 @@ function ilhasPapel(ctx, arte) {
             ctx.fillStyle = g; ctx.fillRect(x0, 0, ILHAS_MW * k, Math.min(H, y + f));
         }
     }
+}
+
+// As ondas de tinta do mapa ficam numa folha separada do papel (scripts/mapa_ondas.py) e correm como mar de verdade:
+// cada grupo é desenhado em tirinhas, e uma onda passa por elas. [x, y no papel, linha na folha, largura, altura]
+const ILHAS_ONDAS = [[93, 8, 0, 229, 82], [76, 57, 82, 246, 144], [392, 192, 226, 196, 75], [473, 338, 301, 204, 107], [114, 394, 408, 177, 87], [413, 505, 495, 206, 77],
+    [52, 592, 572, 185, 72], [534, 678, 644, 171, 89], [167, 757, 733, 193, 108], [421, 888, 841, 201, 76], [77, 987, 917, 220, 93], [437, 1092, 1010, 224, 154]];
+const ILHAS_PAPEL_H = 1184;
+function ilhasOndas() {
+    const im = ilhasImgs.ondas; if (!ilhasOk(im) || !ilhasOk(ilhasImgs.fundo)) return;
+    const k = ilhasK(), dpr = canvas.width / W, x0 = (W - ILHAS_MW * k) / 2, L = Math.max(2, Math.round(6 * dpr)) / dpr;   // tirinha em pixels inteiros: sem emenda
+    ctx.save();
+    for (let n = Math.floor(ilhasScroll / ILHAS_PAPEL_H) - 1; n <= Math.floor((ilhasScroll + H / k) / ILHAS_PAPEL_H); n++) ILHAS_ONDAS.forEach(([ox, oy, sy, w, h], i) => {
+        const y = (oy + n * ILHAS_PAPEL_H - ilhasScroll) * k; if (y > H + 10 || y + h * k < -10) return;
+        const f = i * 2.4 + n * 1.3, anda = Math.sin(clock * 0.35 + f) * 9;          // o grupo todo vai e volta devagar na maré
+        const a = Math.round((x0 + (ox - 10) * k) * dpr) / dpr, fim = x0 + (ox + w + 10) * k;
+        ctx.globalAlpha = 0.86 + 0.14 * Math.sin(clock * 0.8 + f);
+        for (let x = a; x < fim; x += L) {
+            const u = (x - x0) / k - ox - anda, e = Math.min(L / k, w - u); if (e <= 0 || u < 0) continue;
+            const s = u / 30 - clock * 1.9 + f;
+            ctx.drawImage(im, u, sy, e, h, x, y + (Math.sin(s) * 4.4 + Math.sin(s * 0.47 + 1) * 1.8) * k, e * k, h * k);
+        }
+    });
+    ctx.restore();
 }
 
 // trilha tracejada de tinta ligando as ilhas (fraca nas trancadas)
@@ -729,12 +755,35 @@ function ilhasMaldicao() {
     }
 }
 
+// Nuvens da maldição (nuvens.webp, recorte em reestruturacao/mapa-nuvens/corta.py): cercam cada ilha trancada e, quando o chefe
+// de antes cai, se afastam para os lados e somem. A última ilha de cada capítulo tem a nuvem da caveira.
+const NUVENS = [[2, 359, 204], [210, 374, 195], [409, 334, 185], [598, 352, 191], [793, 272, 159], [956, 364, 184]];   // [linha, largura, altura] na folha
+function ilhaNuvens(i, r, u) {   // u: 0 = fechada, 1 = já se abriu
+    const im = ilhasImgs.nuvens; if (!ilhasOk(im) || u >= 1) return;
+    const e = 1 - (1 - u) * (1 - u), par = i % 2, v = par ? -1 : 1;
+    // [nuvem, x, y, largura (em ilhas), espelhada, para onde foge]
+    const L = [[par ? 1 : 0, 0.03 * v, -0.27, 0.6, par, 0, -1], [2, -0.36, 0.22, 0.6, 0, -1, 0.25], [3, 0.37, 0.16, 0.62, 0, 1, 0.15]];
+    if (ilhaFechaCap(i)) L[0] = [5, 0, -0.26, 0.74, 0, 0, -1];
+    ctx.save();
+    const era = ctx.globalAlpha;
+    L.forEach(([q, x, y, l, esp, fx, fy], n) => {
+        const [sy, sw, sh] = NUVENS[q], f = i * 1.9 + n * 2.1, w = l * r.w * (1 + 0.25 * e), h = w * sh / sw;
+        const inf = Math.sin(clock * 0.9 + f) * 0.025;                       // incha e desincha devagar
+        ctx.save();
+        ctx.globalAlpha = era * 0.94 * Math.min(1, (1 - e) * 1.6);
+        ctx.translate(r.x + (x + fx * e * 0.75 + Math.sin(clock * 0.45 + f) * 0.028) * r.w, r.y + (y + fy * e * 0.7 + Math.sin(clock * 0.6 + f * 1.3) * 0.02) * r.h);
+        ctx.scale((esp ? -1 : 1) * (1 + inf), 1 - inf);
+        ctx.drawImage(im, 2, sy, sw, sh, -w / 2, -h / 2, w, h);
+        ctx.restore();
+    });
+    ctx.restore();
+}
 function ilhasDesenhaIlha(i) {
     const r = ilhaTela(i);
     if (r.y < -r.h || r.y > H + r.h) return;
     const tn = ilhaNovaT(i), abrindo = tn < 1.6;   // acabou de ser alcançada: a névoa se abre
     const vencida = ilhaVencida(i), aberta = ilhaAberta(i) && tn >= 0, daVez = aberta && !vencida;
-    const c = CONQ_CHEFES.find(x => x.id === ILHAS[i].chefe);
+    const c = aberta ? chefeRetrato(ILHAS[i].chefe) : { id: ILHAS[i].chefe };
     let esc = 1;
     if (daVez) esc = 1 + Math.sin(clock * 3) * 0.02;
     if (tn >= 0 && tn < 0.7) esc = 0.85 + 0.15 * easeBack(tn / 0.7);   // acabou de destravar: "pula"
@@ -769,6 +818,7 @@ function ilhasDesenhaIlha(i) {
     }
     // rabisco vermelho do Viajante nas ilhas que faltam (historia.js)
     if (!vencida && typeof histRabisco === 'function') histRabisco(r.x, r.y, w, h, r.k, i);
+    if (!aberta || abrindo) ilhaNuvens(i, r, aberta ? tn / 1.6 : 0);
     // retrato do chefe (com "?" enquanto a ilha está trancada)
     const ms = 104 * r.k, mx = r.x - r.w * 0.36, my = r.y - r.h * 0.3;
     if (c && typeof conqDesenhaChefe === 'function') conqDesenhaChefe(mx, my, ms, c, aberta);
