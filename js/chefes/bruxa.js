@@ -85,7 +85,7 @@ function bruxaTick(dt) {
 function novoVodu(x, y) {
   return { x: Math.min(W - 40, Math.max(40, x)), y: y, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28, kind: 'vodu', born: 0 };
 }
-function bruxaSolta(g) { enemies.push(novoVodu(40 + Math.random() * (W - 80), BOSS_NASCE_Y)); }
+function bruxaSolta(g) { enemies.push(novoVodu(nasceX(), BOSS_NASCE_Y)); }
 
 function bruxaFight(b, dt) {
   if (!b.fase2 && b.hp <= b.max * BRUXA_FASE2) {
@@ -252,9 +252,7 @@ function drawBruxa() {
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   const r = g.w * 0.85;
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, 'rgba(140,255,120,' + (pose === 'feitico' ? 0.3 : 0.16) + ')'); gr.addColorStop(1, 'rgba(140,255,120,0)');
-  ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+  nevoaBola(ctx, '140,255,120', 0, 0, r, (pose === 'feitico' ? 0.3 : 0.16));
   const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0);
   ctx.scale(pulse, pulse);
   const im = xOk(BRU[pose]) ? BRU[pose] : xOk(BRU.costurando) ? BRU.costurando : null;
@@ -381,9 +379,7 @@ function drawVodu(e) {
   ctx.save();
   ctx.translate(e.x + balanco * 6, e.y);
   const r = w * 0.7;
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, 'rgba(140,255,120,0.28)'); gr.addColorStop(1, 'rgba(140,255,120,0)');
-  ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+  nevoaBola(ctx, '140,255,120', 0, 0, r, 0.28);
   ctx.scale(sc, sc);
   ctx.rotate(balanco * 0.12);
   const cx = VODU_ROSTO.x * w, cy = VODU_ROSTO.y * h;

@@ -40,21 +40,15 @@ function drawKrakenBackground(ctx, W, H, t, entry) {
     // brilhos pulsando
     KBG_BRILHOS.forEach(([x, y, r, cor], i) => {
         const a = 0.22 + Math.max(0, Math.sin(t * 1.3 + i * 1.7)) * 0.3;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, 'rgba(' + cor + ',' + a + ')'); g.addColorStop(1, 'rgba(' + cor + ',0)');
-        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        nevoaBola(ctx, cor, x, y, r, a);
     });
     for (const [x, y, r] of KBG_AGUAS) {
         const a = 0.25 + Math.sin(t * 2 + y) * 0.12, yy = y + Math.sin(t * 0.9 + x) * 10;
-        const g = ctx.createRadialGradient(x, yy, 0, x, yy, r);
-        g.addColorStop(0, 'rgba(120,255,230,' + a + ')'); g.addColorStop(1, 'rgba(120,255,230,0)');
-        ctx.fillStyle = g; ctx.fillRect(x - r, yy - r, r * 2, r * 2);
+        nevoaBola(ctx, '120,255,230', x, yy, r, a);
     }
     {   // fenda do chão respirando
         const [x, y, r] = KBG_FENDA, a = 0.25 + Math.sin(t * 0.8) * 0.15;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, 'rgba(80,255,190,' + a + ')'); g.addColorStop(1, 'rgba(80,255,190,0)');
-        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        nevoaBola(ctx, '80,255,190', x, y, r, a);
     }
     ctx.globalCompositeOperation = 'source-over';
     if (entry < 1) {

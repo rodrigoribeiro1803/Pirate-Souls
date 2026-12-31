@@ -69,7 +69,7 @@ function musicoTick(dt) {
 function novaNota(x, y) {
   return { x: Math.min(W - 40, Math.max(40, x)), y: y, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28, kind: 'nota', born: 0 };
 }
-function musicoSolta(g) { enemies.push(novaNota(40 + Math.random() * (W - 80), BOSS_NASCE_Y)); }
+function musicoSolta(g) { enemies.push(novaNota(nasceX(), BOSS_NASCE_Y)); }
 
 function musicoFight(b, dt) {
   if (!b.fase2 && b.hp <= b.max * MUSICO_FASE2) {
@@ -125,7 +125,7 @@ function musicoErrou(b) {
   sfx('musicoErro'); shake = Math.max(shake, 0.2);
   floaters.push({ x: W / 2, y: musicoGeom().bottom + 110, t: 0, text: 'Desafinou!', col: '#FF8A8A' });
   for (let i = 0; i < MUSICO_DESAFINOU && enemies.length < 9; i++) {
-    const e = novaNota(40 + Math.random() * (W - 80), BOSS_NASCE_Y);
+    const e = novaNota(nasceX(), BOSS_NASCE_Y);
     e.born = -0.12 * i; enemies.push(e);
   }
 }
@@ -239,9 +239,7 @@ function drawMusico() {
   ctx.translate(x, y);
   // brilho roxo em volta (pulsa na batida)
   const r = g.w * (0.85 + musicoPulso * 0.08);
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, 'rgba(185,140,255,' + (0.22 + musicoPulso * 0.12) + ')'); gr.addColorStop(1, 'rgba(185,140,255,0)');
-  ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+  nevoaBola(ctx, '185,140,255', 0, 0, r, (0.22 + musicoPulso * 0.12));
   const balanco = pose === 'tocando' ? Math.sin(b.t * Math.PI * 2 / (b.fase2 ? 60 / MUSICO_BPM[1] : 60 / MUSICO_BPM[0]) / 2) * 0.04 : 0;   // balança no ritmo
   ctx.rotate(balanco);
   const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0) + musicoPulso * 0.015;
@@ -265,9 +263,7 @@ function drawNota(e) {
   ctx.translate(e.x + dança * 7, e.y);
   if (e.parada) ctx.globalAlpha = 0.75 + Math.sin(clock * 6) * 0.1;   // congelada na vez da melodia
   const r = w * 0.75;
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, 'rgba(185,140,255,0.35)'); gr.addColorStop(1, 'rgba(185,140,255,0)');
-  ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+  nevoaBola(ctx, '185,140,255', 0, 0, r, 0.35);
   const p = 1 + (e.parada ? 0 : musicoPulso * 0.12);
   ctx.scale(sc * p, sc * p);
   ctx.rotate(dança * 0.1);

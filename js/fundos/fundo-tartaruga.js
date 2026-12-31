@@ -29,11 +29,7 @@ const TBG2_BOLHAS = Array.from({ length: 12 }, (_, i) => ({
 // fatias horizontais da superfície do mar (as mesmas na água da frente da tartaruga)
 function tbg2Ondas(ctx, t) {
     const [o0, o1] = TBG2_ONDAS;
-    for (let y = o0; y < o1; y += 8) {
-        const h = Math.min(8, o1 - y);
-        const borda = Math.min(1, (y - o0) / 50, (o1 - y) / 50);
-        ctx.drawImage(tbg2Base, 0, y, TBG2_W, h, Math.sin(y * 0.05 + t * 1.6) * 4 * borda, y, TBG2_W, h + 0.6);
-    }
+    faixasLado(ctx, tbg2Base, 0, TBG2_W, o0, o1, 23, y => Math.sin(y * 0.05 + t * 1.6) * 4 * Math.min(1, (y - o0) / 50, (o1 - y) / 50));
 }
 
 function drawTartarugaBackground(ctx, W, H, t, entry) {
@@ -53,10 +49,7 @@ function drawTartarugaBackground(ctx, W, H, t, entry) {
 
     // palmeiras balançando com o vento
     for (const [x0, x1, topo, pe, bal, f] of TBG2_PALMEIRAS) {
-        for (let y = topo; y < pe; y += 5) {
-            const h = Math.min(5, pe - y), k = (pe - y) / (pe - topo);
-            ctx.drawImage(tbg2Base, x0, y, x1 - x0, h, x0 + Math.sin(t * 1.1 + f) * bal * k * k, y, x1 - x0, h + 0.6);
-        }
+        faixasLado(ctx, tbg2Base, x0, x1, topo, pe, 32, y => { const k = (pe - y) / (pe - topo); return Math.sin(t * 1.1 + f) * bal * k * k; });
     }
     {   // navio ao longe balançando
         const [x0, y0, x1, y1] = TBG2_NAVIO, cx = (x0 + x1) / 2;
@@ -73,9 +66,7 @@ function drawTartarugaBackground(ctx, W, H, t, entry) {
     ctx.globalCompositeOperation = 'screen';
     {   // sol pulsando
         const [x, y, r] = TBG2_SOL, a = 0.2 + Math.sin(t * 0.8) * 0.07;
-        const g = ctx.createRadialGradient(x, y, r * 0.3, x, y, r);
-        g.addColorStop(0, 'rgba(255,220,130,' + a + ')'); g.addColorStop(1, 'rgba(255,170,80,0)');
-        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        luzBola(ctx, 'solLagoa', [[0, '255,220,130', 1], [0.3, '255,220,130', 1], [1, '255,170,80', 0]], x, y, r, a);
     }
     // brilho do sol tremendo na água
     for (let i = 0; i < 7; i++) {
@@ -87,10 +78,8 @@ function drawTartarugaBackground(ctx, W, H, t, entry) {
     for (let i = 0; i < 4; i++) {
         const x = 300 + i * 120 + Math.sin(t * 0.5 + i * 1.7) * 25;
         const a = 0.05 + Math.max(0, Math.sin(t * 0.9 + i * 2.1)) * 0.06;
-        const g = ctx.createLinearGradient(0, 830, 0, 1350);
-        g.addColorStop(0, 'rgba(200,255,230,' + a + ')'); g.addColorStop(1, 'rgba(200,255,230,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(x - 30, 830); ctx.lineTo(x + 30, 830); ctx.lineTo(x + 100, 1350); ctx.lineTo(x - 20, 1350); ctx.closePath(); ctx.fill();
+        const era = ctx.globalAlpha; ctx.globalAlpha = era * a; ctx.fillStyle = degradeReto(ctx, 0, 830, 0, 1350, 'rgba(200,255,230,1)', 'rgba(200,255,230,0)');
+        ctx.beginPath(); ctx.moveTo(x - 30, 830); ctx.lineTo(x + 30, 830); ctx.lineTo(x + 100, 1350); ctx.lineTo(x - 20, 1350); ctx.closePath(); ctx.fill(); ctx.globalAlpha = era;
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.strokeStyle = 'rgba(210,255,245,0.6)'; ctx.lineWidth = 2;

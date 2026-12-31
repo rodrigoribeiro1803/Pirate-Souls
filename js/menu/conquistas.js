@@ -614,7 +614,16 @@ function romano(n) {
 }
 
 // quebra o texto em linhas que cabem na largura
+// (medir palavra por palavra é caro: o resultado fica guardado por texto, letra, largura e idioma)
+const livroLinhasTem = new Map();
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => livroLinhasTem.clear());   // letra nova chegou: mede de novo
 function livroLinhas(texto, maxW) {
+  const id = ctx.font + '|' + maxW.toFixed(1) + '|' + idioma + '|' + document.fonts.size + '|' + texto, tem = livroLinhasTem.get(id);
+  if (tem) return tem.slice();
+  if (livroLinhasTem.size > 400) livroLinhasTem.clear();
+  const out = livroQuebra(texto, maxW); livroLinhasTem.set(id, out); return out.slice();
+}
+function livroQuebra(texto, maxW) {
   const out = []; let linha = '';
   let abre = true;
   const txt = tr(texto).replace(/"/g, () => { const c = abre ? '\u201c' : '\u201d'; abre = !abre; return c; });   // aspas de livro: a que abre e a que fecha
@@ -917,8 +926,7 @@ function salaFundo() {
   const im = SALA_IMGS['sala-fundo'];
   if (okc(im)) {
     const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-    ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-    ctx.fillStyle = 'rgba(18,9,4,0.58)'; ctx.fillRect(0, 0, W, H);   // cabine na penumbra: cordas, escotilha e barris não brigam com os selos
+    fundoPronto(ctx, W, H, 'sala', g => { g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); g.fillStyle = 'rgba(18,9,4,0.58)'; g.fillRect(0, 0, W, H); });   // cabine na penumbra: cordas, escotilha e barris não brigam com os selos
     return;
   }
   ctx.fillStyle = '#3a2414'; ctx.fillRect(0, 0, W, H);

@@ -233,9 +233,7 @@ function drawKraken() {
     ctx.globalCompositeOperation = 'lighter';
     for (const o of KRAKEN_OLHOS) {
       const ex = x + o.x * g.w, ey = y + o.y * g.h, r = g.w * (0.14 + k * 0.05);
-      const gr = ctx.createRadialGradient(ex, ey, 0, ex, ey, r);
-      gr.addColorStop(0, 'rgba(255,60,40,0.4)'); gr.addColorStop(1, 'rgba(255,60,40,0)');
-      ctx.fillStyle = gr; ctx.fillRect(ex - r, ey - r, r * 2, r * 2);
+      nevoaBola(ctx, '255,60,40', ex, ey, r, 0.4);
     }
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -252,9 +250,7 @@ function drawAguaViva(e) {
   ctx.translate(e.x + Math.sin(clock * 1.5 + e.seed) * 8, e.y);
   // brilho em volta (aparece mesmo no escuro)
   const r = w * (0.75 + pulso * 0.08);
-  const gr = ctx.createRadialGradient(0, -h * 0.15, 0, 0, -h * 0.15, r);
-  gr.addColorStop(0, 'rgba(90,255,200,0.35)'); gr.addColorStop(1, 'rgba(90,255,200,0)');
-  ctx.fillStyle = gr; ctx.fillRect(-r, -h * 0.15 - r, r * 2, r * 2);
+  nevoaBola(ctx, '90,255,200', 0, -h * 0.15, r, 0.35);
   ctx.scale(sc * (1 + pulso * 0.04), sc * (1 - pulso * 0.05));   // abre e fecha nadando
   if (kOk(im)) ctx.drawImage(im, -w / 2, -h / 2, w, h);
   else { ctx.fillStyle = '#2EC4A0'; ctx.beginPath(); ctx.arc(0, -h * 0.1, w * 0.42, Math.PI, 0); ctx.closePath(); ctx.fill(); }
@@ -282,9 +278,7 @@ function desenhaConcha(i, soSimbolo) {
   if (L.aberta && !soSimbolo) {                               // brilho da pérola
     const fl = 0.88 + Math.sin(clock * 3 + i) * 0.08;
     const r = w * 1.15 * fl;
-    const gr = ctx.createRadialGradient(0, h * 0.5, 0, 0, h * 0.5, r);
-    gr.addColorStop(0, 'rgba(255,235,250,0.42)'); gr.addColorStop(1, 'rgba(200,230,255,0)');
-    ctx.fillStyle = gr; ctx.fillRect(-r, h * 0.5 - r, r * 2, r * 2);
+    nevoaBola(ctx, '255,235,250', 0, h * 0.5, r, 0.42);
   }
   if (!soSimbolo) { if (temArte) ctx.drawImage(im, -w / 2, 0, w, h); else conchaProvisoria(L.aberta, w, h); }
   if (!L.aberta && L.sym) {

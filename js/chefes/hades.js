@@ -112,7 +112,7 @@ function hadFight(b, dt) {
     if (b.passoT >= HAD_DESCANSO[f]) {
       hadNovoNome(b); hadVai(b, 'mostra'); sfx('hadesAbre');
       if (b.vez === 0) hadLetra(b, 'Memorize o nome!', '#FFE27A');
-      if (f) b.cai.push({ in: 0.1, x: 46 + Math.random() * (W - 92) });
+      if (f) b.cai.push({ in: 0.1, x: nasceX() });
     }
   } else if (b.passo === 'mostra') {
     if (b.saiu < b.nome.length && b.passoT >= 0.3 + b.saiu * HAD_PASSO[f]) { b.nome[b.saiu++].t = 0; sfx('hadesSimbolo'); }

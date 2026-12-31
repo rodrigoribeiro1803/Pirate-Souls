@@ -28,6 +28,12 @@ const BBG_BOLHAS = Array.from({ length: 14 }, (_, i) => ({
     x: 60 + ((i * 397) % 820), vel: 35 + (i * 13) % 40, r: 4 + (i * 7) % 7, fase: i * 0.77
 }));
 
+// superfície do mar balançando de lado (some nas bordas da faixa)
+function bbgOndas(ctx, t) {
+    const [o0, o1] = BBG_ONDAS;
+    faixasLado(ctx, bbgBase, 0, BBG_W, o0, o1, 25, y => Math.sin(y * 0.045 + t * 1.5) * 4 * Math.min(1, (y - o0) / 60, (o1 - y) / 60));
+}
+
 function drawBaleiaBackground(ctx, W, H, t, entry) {
     if (!bbgOk()) return false;
     if (entry === undefined) entry = 1;
@@ -44,13 +50,7 @@ function drawBaleiaBackground(ctx, W, H, t, entry) {
     ctx.drawImage(bbgBase, 0, 0, BBG_W, BBG_H);
 
     // superfície do mar balançando de lado (fatias horizontais)
-    const [o0, o1] = BBG_ONDAS;
-    for (let y = o0; y < o1; y += 8) {
-        const h = Math.min(8, o1 - y);
-        const borda = Math.min(1, (y - o0) / 60, (o1 - y) / 60);           // some nas bordas da faixa
-        const dx = Math.sin(y * 0.045 + t * 1.5) * 4 * borda;
-        ctx.drawImage(bbgBase, 0, y, BBG_W, h, dx, y, BBG_W, h + 0.6);
-    }
+    bbgOndas(ctx, t);
     // coisas boiando
     for (const [x0, y0, x1, y1, f] of BBG_BOIANDO) {
         const dy = Math.sin(t * 1.4 + f) * 5, rot = Math.sin(t * 1.1 + f) * 0.03;
@@ -61,26 +61,19 @@ function drawBaleiaBackground(ctx, W, H, t, entry) {
     }
     // algas balançando
     for (const [x0, x1, topo, pe, bal, f] of BBG_ALGAS) {
-        for (let y = topo; y < pe; y += 5) {
-            const h = Math.min(5, pe - y), k = (pe - y) / (pe - topo);
-            ctx.drawImage(bbgBase, x0, y, x1 - x0, h, x0 + Math.sin(t * 1.3 + f + y * 0.01) * bal * k, y, x1 - x0, h + 0.6);
-        }
+        faixasLado(ctx, bbgBase, x0, x1, topo, pe, 30, y => Math.sin(t * 1.3 + f + y * 0.01) * bal * (pe - y) / (pe - topo));
     }
     ctx.globalCompositeOperation = 'screen';
     {   // lua respirando
         const [x, y, r] = BBG_LUA, a = 0.18 + Math.sin(t * 0.7) * 0.07;
-        const g = ctx.createRadialGradient(x, y, r * 0.4, x, y, r);
-        g.addColorStop(0, 'rgba(255,240,190,' + a + ')'); g.addColorStop(1, 'rgba(255,240,190,0)');
-        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        nevoaBola(ctx, '255,240,190', x, y, r, a, 0.4);
     }
     // raios de luz debaixo d'água tremendo
     for (let i = 0; i < 4; i++) {
         const x = 260 + i * 140 + Math.sin(t * 0.5 + i * 1.7) * 25;
         const a = 0.05 + Math.max(0, Math.sin(t * 0.9 + i * 2.1)) * 0.06;
-        const g = ctx.createLinearGradient(0, 1000, 0, 1550);
-        g.addColorStop(0, 'rgba(170,230,220,' + a + ')'); g.addColorStop(1, 'rgba(170,230,220,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(x - 30, 1000); ctx.lineTo(x + 30, 1000); ctx.lineTo(x + 110, 1550); ctx.lineTo(x - 10, 1550); ctx.closePath(); ctx.fill();
+        const era = ctx.globalAlpha; ctx.globalAlpha = era * a; ctx.fillStyle = degradeReto(ctx, 0, 1000, 0, 1550, 'rgba(170,230,220,1)', 'rgba(170,230,220,0)');
+        ctx.beginPath(); ctx.moveTo(x - 30, 1000); ctx.lineTo(x + 30, 1000); ctx.lineTo(x + 110, 1550); ctx.lineTo(x - 10, 1550); ctx.closePath(); ctx.fill(); ctx.globalAlpha = era;
     }
     ctx.globalCompositeOperation = 'source-over';
     // bolhinhas subindo
@@ -119,12 +112,7 @@ function drawBaleiaMarNaFrente(ctx, W, H, t, x0, x1, topo, pe, alpha) {
     const s = Math.max(W / BBG_W, H / BBG_H);
     ctx.translate((W - BBG_W * s) / 2, (H - BBG_H * s) / 2);
     ctx.scale(s, s);
-    const [o0, o1] = BBG_ONDAS;
     ctx.drawImage(bbgBase, 0, 0, BBG_W, BBG_H);
-    for (let y = o0; y < o1; y += 8) {                     // as mesmas ondas mexendo do fundo
-        const h = Math.min(8, o1 - y);
-        const borda = Math.min(1, (y - o0) / 60, (o1 - y) / 60);
-        ctx.drawImage(bbgBase, 0, y, BBG_W, h, Math.sin(y * 0.045 + t * 1.5) * 4 * borda, y, BBG_W, h + 0.6);
-    }
+    bbgOndas(ctx, t);   // as mesmas ondas mexendo do fundo
     ctx.restore();
 }

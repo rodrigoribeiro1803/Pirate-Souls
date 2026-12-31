@@ -53,9 +53,7 @@ function drawEnguiaBackground(ctx, W, H, t, entry) {
         const k = Math.max(0, Math.sin(t * 2.3 + b.f));
         if (k < 0.6) continue;
         const x = b.x * W + Math.sin(t * 0.7 + b.f) * 10, y = b.y * H, r = 10 + 14 * k;
-        const g2 = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g2.addColorStop(0, 'rgba(255,240,130,' + 0.35 * (k - 0.6) / 0.4 + ')'); g2.addColorStop(1, 'rgba(120,230,255,0)');
-        ctx.fillStyle = g2; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        nevoaBola(ctx, '255,240,130', x, y, r, 0.35 * (k - 0.6) / 0.4);
     }
     // relâmpagos ao longe: clarão no céu
     const c = t % EBG_CICLO;
@@ -63,9 +61,7 @@ function drawEnguiaBackground(ctx, W, H, t, entry) {
         const d = c - m;
         if (d < 0 || d > 0.35) continue;
         const a = (d < 0.08 ? 1 : Math.max(0, 1 - (d - 0.08) / 0.27)) * 0.35;
-        const g3 = ctx.createRadialGradient(px * W, H * 0.1, 0, px * W, H * 0.1, W * 0.7);
-        g3.addColorStop(0, 'rgba(210,200,255,' + a + ')'); g3.addColorStop(1, 'rgba(210,200,255,0)');
-        ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H * 0.6);
+        nevoaBola(ctx, '210,200,255', px * W, H * 0.1, W * 0.7, a);
     }
     ctx.restore();
     return true;

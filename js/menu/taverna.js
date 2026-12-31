@@ -282,16 +282,12 @@ function tavPoeiraDesenha() {
 // mancha de sombra oval que vai sumindo nas bordas
 function tavSombra(x, y, rx, ry, a) {
     ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, 'rgba(20,8,2,' + a + ')'); g.addColorStop(0.6, 'rgba(20,8,2,' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(20,8,2,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+    luzBola(ctx, 'sombraTav', [[0, '20,8,2', 1], [0.6, '20,8,2', 0.7], [1, '20,8,2', 0]], 0, 0, 1, a);
     ctx.restore();
 }
 function tavLuz(x, y, r, a) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,170,70,' + a + ')'); g.addColorStop(1, 'rgba(255,170,70,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    nevoaBola(ctx, '255,170,70', x, y, r, a);
     ctx.restore();
 }
 

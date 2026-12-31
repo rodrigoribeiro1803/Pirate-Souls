@@ -62,10 +62,19 @@ function climaNevoaArte(cor) {
     }
     return c;
 }
-function climaNevoa(y, alt, vel, a, n, cor) {
-    const im = climaNevoaArte(cor || CLIMA_COR[marHora.agora][1]), w = Math.max(W, 420) * 1.25, passo = w * 0.52, total = passo * n;
+// as quatro nuvens já emendadas numa faixa que dá a volta sem fim: cada camada é um ou dois desenhos do tamanho da tela, em vez de quatro maiores que ela
+const climaFaixaCv = {};
+function climaFaixa(cor) {
+    if (climaFaixaCv[cor]) return climaFaixaCv[cor];
+    const im = climaNevoaArte(cor), c = climaFaixaCv[cor] = document.createElement('canvas'), g = c.getContext('2d'), passo = 266; c.width = passo * 4; c.height = 176;
+    for (let i = 0; i < 4; i++) for (const v of [0, -c.width]) g.drawImage(im, i * passo + v, 8 + Math.sin(i * 2) * 7, 512, 160);
+    return c;
+}
+function climaNevoa(y, alt, vel, a, cor) {
+    const im = climaFaixa(cor || CLIMA_COR[marHora.agora][1]), k = Math.max(W, 420) * 1.25 / 512, total = im.width, larg = W / k, cy = y + Math.sin(clock * 0.3 + vel) * 8 - alt * 0.05, ch = alt * 1.1;
+    let sx = ((-clock * vel / k) % total + total) % total, x = 0;
     ctx.globalAlpha = a;
-    for (let i = 0; i < n; i++) { const x = (((i * passo + clock * vel) % total) + total) % total - w; ctx.drawImage(im, x, y + Math.sin(clock * 0.3 + i * 2) * 8, w, alt); }
+    while (x < larg) { const w = Math.min(total - sx, larg - x); ctx.drawImage(im, sx, 0, w, im.height, x * k, cy, w * k, ch); x += w; sx = 0; }
 }
 const CLIMA_NOITE = { dia: 0, por: 0.4, noite: 1.12 };
 const CLIMA_COR = { dia: [[84, 98, 122], '226,236,242', '62,76,98'], por: [[112, 84, 112], '255,216,198', '78,56,88'], noite: [[84, 92, 124], '118,142,184', '20,28,50'] };   // céu fechado e neblina em cada hora
@@ -78,29 +87,31 @@ function climaFundo() {
     if (clima.arco > 0.01 && marHora.agora === 'dia') climaArco(Math.min(1, clima.arco * 5, (1 - clima.arco) * 3), mar);
     const ceu = climaCeu(), esc = V.escuro * (1 - ceu * (1 - CLIMA_NOITE[marHora.agora]));   // o céu pintado já é escuro: aqui só entra a cor da hora
     if (esc > 0.01) {
-        const g = ctx.createLinearGradient(0, 0, 0, H), c = k => 'rgb(' + cor.map(v => Math.round(255 + (v - 255) * esc * k)) + ')';
-        g.addColorStop(0, c(1)); g.addColorStop(0.5, c(0.72)); g.addColorStop(1, c(0.6));
+        const c = k => 'rgb(' + cor.map(v => Math.round(255 + (v - 255) * esc * k)) + ')', g = degradeReto(ctx, 0, 0, 0, H, c(1), c(0.72), c(0.6));
         ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalCompositeOperation = 'source-over';
     }
     if (V.escuro > 0.45 && ceu < 1) {   // nuvem carregada fechando o alto do céu, enquanto a arte dele chega
-        const a = (V.escuro - 0.45) / 0.35 * (1 - ceu), nv = CLIMA_COR[marHora.agora][2]; climaNevoa(-H * 0.09, H * 0.3, 9, a, 4, nv); climaNevoa(-H * 0.02, H * 0.26, -6, a * 0.8, 4, nv); climaNevoa(-H * 0.12, H * 0.24, 14, a, 4, nv); ctx.globalAlpha = 1;
+        const a = (V.escuro - 0.45) / 0.35 * (1 - ceu), nv = CLIMA_COR[marHora.agora][2]; climaNevoa(-H * 0.09, H * 0.3, 9, a, nv); climaNevoa(-H * 0.02, H * 0.26, -6, a * 0.8, nv); climaNevoa(-H * 0.12, H * 0.24, 14, a, nv); ctx.globalAlpha = 1;
     }
-    if (clima.raio) {
-        const R = clima.raio, t = clock - R.t, s = (t0, d) => t < t0 ? 0 : Math.min(1, (t - t0) / 0.06) * Math.exp(-Math.max(0, t - t0 - 0.06) / d), a = (0.4 * s(0, 0.12) + 0.7 * s(0.24, 0.32)) * V.escuro;
+    if (clima.raio) climaRaio(clima.raio, V.escuro);
+    if (V.nevoa > 0.03) { climaNevoa(mar - H * 0.13, H * 0.2, 7, V.nevoa * 0.85); climaNevoa(mar - H * 0.02, H * 0.2, -11, V.nevoa * 0.7); }
+    if (V.chuva > 0.02) climaChuva(V.chuva, 0);
+    ctx.restore();
+}
+// relâmpago dentro das nuvens (também nas ilhas de tempestade, em historia.js)
+function climaRaio(R, forca) {
+        const t = clock - R.t, s = (t0, d) => t < t0 ? 0 : Math.min(1, (t - t0) / 0.06) * Math.exp(-Math.max(0, t - t0 - 0.06) / d), a = (0.4 * s(0, 0.12) + 0.7 * s(0.24, 0.32)) * forca;
+        if (a < 0.004) return;
         ctx.globalCompositeOperation = 'lighter'; const x = R.x * W, y = R.y * H, r = Math.max(W, H) * 0.55, g = ctx.createRadialGradient(x, y, 0, x, y, r);
         g.addColorStop(0, 'rgba(200,215,255,' + (0.6 * a).toFixed(3) + ')'); g.addColorStop(0.3, 'rgba(130,155,220,' + (0.3 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(90,110,180,0)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
-    }
-    if (V.nevoa > 0.03) { climaNevoa(mar - H * 0.13, H * 0.2, 7, V.nevoa * 0.85, 4); climaNevoa(mar - H * 0.02, H * 0.2, -11, V.nevoa * 0.7, 4); }
-    if (V.chuva > 0.02) climaChuva(V.chuva, 0);
-    ctx.restore();
 }
 // depois do convés e da espuma, antes dos barris
 function climaFrente() {
     if (!climaVale()) return;
     const V = clima.v, k = marHora.luz; if (k < 0.02) return;
     ctx.save();
-    if (V.nevoa > 0.03) { climaNevoa(H * 0.66, H * 0.24, 16, V.nevoa * 0.5 * k, 4); climaNevoa(H * 0.83, H * 0.2, -20, V.nevoa * 0.42 * k, 4); }
+    if (V.nevoa > 0.03) { climaNevoa(H * 0.66, H * 0.24, 16, V.nevoa * 0.5 * k); climaNevoa(H * 0.83, H * 0.2, -20, V.nevoa * 0.42 * k); }
     if (V.chuva > 0.02) { climaChuva(V.chuva * k, 1); climaPingos(V.chuva * k); }
     ctx.restore();
 }

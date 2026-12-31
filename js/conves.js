@@ -237,7 +237,7 @@ function convesGaivota(m) {
     for (const f of [1, 2]) vivoLiga(MASCOTE_IMG[id + '-' + f], '../barco/' + id + '-' + f);   // a folha viva só baixa para o mascote escolhido
     const h = GAIVOTA_H * (M.esc || 1), w = h * im.naturalWidth / im.naturalHeight;   // esc: tamanho do bicho (1 = gaivota)
     const cp = chestPos(), px = mascoteX(), py = cp.base + PET_VAO.y;   // no chão do convés, no vão entre o capitão e o baú
-    ctx.save(); ctx.translate(px, py + P.y); ctx.scale(-P.sx, P.sy);     // olhando para a esquerda (para o capitão)
+    ctx.save(); ctx.translate(px + P.x, py + P.y); ctx.scale(-P.sx, P.sy);     // olhando para a esquerda (para o capitão)
     const chao = M.chao ? M.chao[P.pose - 1] * h / im.naturalHeight : 0;   // desce o que sobra embaixo dos pés
     const pe = Array.isArray(M.pe) ? M.pe[P.pose - 1] : M.pe;
     vivoPinta(im, -w * pe, -h + chao, w, h);

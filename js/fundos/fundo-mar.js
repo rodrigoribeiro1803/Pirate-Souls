@@ -81,9 +81,7 @@ function marNoite(ctx, t) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   MAR_ESTRELAS.forEach(([x, y], i) => {
     const a = Math.pow(0.5 + 0.5 * Math.sin(t * (0.9 + (i % 5) * 0.23) + i * 2.1), 3); if (a < 0.03) return;
-    const r = 7 + (i % 3) * 3, g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(225,238,255,' + (0.75 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(160,195,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    nevoaBola(ctx, '225,238,255', x, y, 7 + (i % 3) * 3, 0.75 * a);
   });
   const n = Math.floor(t / 17), u = (t - n * 17 - 6) / 0.9;
   if (u > 0 && u < 1) {
@@ -101,8 +99,7 @@ function marLuz(ctx, W, H, t) {
   const u = Math.max(0, Math.min(1, (t - marHora.t) / MAR_TROCA)), b = [255, 255, 255], A = MAR_HORAS[marHora.antes].luz || b, B = MAR_HORAS[marFase(t)].luz || b;
   const k = marHora.luz, z = climaCeu(), T = MAR_HORAS.tempestade.luz, c = B.map((v, i) => { let q = A[i] + (v - A[i]) * u; q *= 1 + (T[i] / 255 - 1) * z * (marHora.agora === 'noite' ? 0.35 : 1); return Math.round(255 + (q - 255) * k); });
   if (typeof modoJogo !== 'undefined' && modoJogo === 'historia' || c.every(v => v > 252)) return;
-  const y0 = H * 0.62, y1 = H * 0.76, g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, 'rgb(255,255,255)'); g.addColorStop(1, 'rgb(' + c + ')');
+  const y0 = H * 0.62, y1 = H * 0.76, g = degradeReto(ctx, 0, y0, 0, y1, 'rgb(255,255,255)', 'rgb(' + c + ')');
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.fillRect(-20, y0, W + 40, H - y0 + 20); ctx.restore();
 }
 
@@ -147,17 +144,12 @@ function marPinta(ctx, W, H, t, fase) {
   const pulse = 0.5 + 0.5 * Math.sin(t * 0.9);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const gr = ctx.createRadialGradient(sx, sy, sr * 0.8, sx, sy, sr * 3.2);
-  gr.addColorStop(0, 'rgba(' + M.sol + ',' + (0.16 + 0.10 * pulse) + ')');
-  gr.addColorStop(1, 'rgba(' + M.sol + ',0)');
-  ctx.fillStyle = gr;
-  ctx.fillRect(sx - sr * 3.2, sy - sr * 3.2, sr * 6.4, sr * 6.4);
+  nevoaBola(ctx, M.sol, sx, sy, sr * 3.2, 0.16 + 0.10 * pulse, 0.25);
   ctx.translate(sx, sy); ctx.rotate(t * 0.05);
+  const era = ctx.globalAlpha; ctx.fillStyle = degradeReto(ctx, sr, 0, sr * 4.5, 0, 'rgba(255,240,170,1)', 'rgba(255,240,170,0)');
   if (fase !== 'noite') for (let i = 0; i < 10; i++) {   // a lua não tem raios
     ctx.rotate(Math.PI * 2 / 10);
-    const g2 = ctx.createLinearGradient(sr, 0, sr * 4.5, 0);
-    g2.addColorStop(0, 'rgba(255,240,170,' + (0.08 + 0.05 * Math.sin(t * 1.3 + i)) + ')'); g2.addColorStop(1, 'rgba(255,240,170,0)');
-    ctx.fillStyle = g2;
+    ctx.globalAlpha = era * (0.08 + 0.05 * Math.sin(t * 1.3 + i));
     ctx.beginPath(); ctx.moveTo(sr, -10); ctx.lineTo(sr * 4.5, -34); ctx.lineTo(sr * 4.5, 34); ctx.lineTo(sr, 10); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
@@ -185,15 +177,18 @@ function marPinta(ctx, W, H, t, fase) {
 
   // 5) mar ondulando: faixas horizontais balançando (mais forte perto de nós)
   const onda = typeof climaOnda === 'function' ? climaOnda() : 1;   // tempestade: mar mais alto (clima.js)
-  const sliceH = 8;   // (8 na arte = 4 px na tela: não se vê degrau, e são 40% menos desenhos por quadro que com 5)
-  for (let y = calmo || SEA_HORIZON; y < SEA_H; y += sliceH) {
-    const f = calmo ? Math.min(1, (y - calmo) / 160) : 1;          // a ondulação cresce aos poucos abaixo da parte parada
-    const hh = Math.min(sliceH + 2, SEA_H - y);                   // cada faixa passa 2 px por baixo da próxima, para não abrir fresta entre elas
-    const k = (y - SEA_HORIZON) / (SEA_H - SEA_HORIZON);          // 0 no horizonte, 1 embaixo
-    const amp = (1 + 12 * k) * f * onda, sobra = 20 * f * Math.max(1, onda);
-    const dx = Math.sin(t * 0.9 + y * 0.018) * amp + Math.sin(t * 0.5 + y * 0.007) * amp * 0.5;
-    const dy = Math.sin(t * 1.1 + y * 0.011) * 2.2 * k * f * onda;
-    ctx.drawImage(base, 0, y, SEA_W, hh, dx - sobra, y + dy, SEA_W + sobra * 2, y + hh >= SEA_H ? hh + 4 : hh);
+  // cada faixa é inclinada e esticada até encontrar a próxima: a água dobra sem nenhum degrau e com 3 vezes menos desenhos
+  const forca = y => calmo ? Math.min(1, (y - calmo) / 160) : 1;   // a ondulação cresce aos poucos abaixo da parte parada
+  const ponto = y => {
+    const k = (y - SEA_HORIZON) / (SEA_H - SEA_HORIZON), amp = (1 + 12 * k) * forca(y) * onda;   // k: 0 no horizonte, 1 embaixo
+    return [Math.sin(t * 0.9 + y * 0.018) * amp + Math.sin(t * 0.5 + y * 0.007) * amp * 0.5, y + Math.sin(t * 1.1 + y * 0.011) * 2.2 * k * forca(y) * onda];
+  };
+  for (let y = calmo || SEA_HORIZON, p = ponto(y), q; y < SEA_H; p = q) {
+    const alt = Math.min(calmo && y < calmo + 160 ? 10 : 26, SEA_H - y), fim = y + alt; q = ponto(fim);
+    const hh = fim >= SEA_H ? alt : Math.min(alt + 2, SEA_H - y), sobra = 20 * forca(y) * Math.max(1, onda), v = (q[1] - p[1]) / alt;   // 2 px por baixo da próxima, para não abrir fresta
+    ctx.save(); ctx.transform(1, 0, (q[0] - p[0]) / alt, v, p[0], p[1]);
+    ctx.drawImage(base, 0, y, SEA_W, hh, -sobra, 0, SEA_W + sobra * 2, fim >= SEA_H ? hh + 6 : hh); ctx.restore();
+    y = fim;
   }
   // brilho do sol piscando na água
   if (!arte) {
@@ -219,9 +214,7 @@ function marPinta(ctx, W, H, t, fase) {
     if (fase !== 'dia') {          // lampiões acesos no galeão
       ctx.globalCompositeOperation = 'lighter';
       for (const [lx, ly, r] of [[-26, -24, 13], [14, -20, 10]]) {
-        const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r), a = 0.8 + 0.12 * Math.sin(t * 5 + lx);
-        g.addColorStop(0, 'rgba(255,205,110,' + a.toFixed(3) + ')'); g.addColorStop(0.25, 'rgba(255,170,70,' + (a * 0.5).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,140,40,0)');
-        ctx.fillStyle = g; ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+        luzBola(ctx, 'lampiaoGaleao', [[0, '255,205,110', 1], [0.25, '255,170,70', 0.5], [1, '255,140,40', 0]], lx, ly, r, 0.8 + 0.12 * Math.sin(t * 5 + lx));
       }
     }
     ctx.restore();

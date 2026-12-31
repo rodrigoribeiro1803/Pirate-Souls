@@ -191,7 +191,7 @@ function subUpdate(dt) {
         subSpawnIn -= dt;
         if (subSpawnIn <= 0) {
             const s = lutando, doSub = s.jeito === 'arremessa' || s.jeito === 'sequencia';
-            enemies.push({ x: doSub ? Math.max(40, Math.min(W - 40, s.x + (Math.random() - 0.5) * 80)) : 40 + Math.random() * (W - 80),
+            enemies.push({ x: doSub ? Math.max(40, Math.min(W - 40, s.x + (Math.random() - 0.5) * 80)) : nasceX(),
                            y: doSub ? s.y + 30 : -40, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], seed: Math.random() * 6.28 });
             sfx(doSub ? 'toque' : 'inimigoAgua');
             if (doSub) s.joga = 0.3;

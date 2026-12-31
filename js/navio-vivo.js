@@ -13,7 +13,7 @@ function pecaPinta(p, x, y, w, ax, ay) {   // ax, ay = ponto da peça que fica e
 // Cada faixa é desenhada em fatias inclinadas que se encostam: a crista sobe, desce, avança e recua como água de verdade,
 // e o balanço corre pela faixa. onda = distância entre dois balanços (px); vai = para que lado e com que pressa; alto/largo = tamanho (px)
 const MAR_VIDA = [{ onda: 210, vai: 1.5, alto: 5, largo: 7, fase: 0 }, { onda: 175, vai: -1.9, alto: 5.5, largo: 8, fase: 2.1 }, { onda: 240, vai: 2.2, alto: 6.5, largo: 9, fase: 4.4 }];
-const MAR_FATIA = 24;
+const MAR_FATIA = 34;   // (a fatia é inclinada até a próxima: larga assim ainda não se vê emenda)
 function marBalanco(V, x) {
   const a = x / V.onda * Math.PI * 2 - clock * V.vai + V.fase;
   return [x + V.largo * Math.sin(a), V.alto * Math.sin(a + 1.35) + V.alto * 0.35 * Math.sin(a * 2.3 + clock * 0.7)];
@@ -137,14 +137,29 @@ function balaRastro(b, u) {                                             // novel
 // ---------- o mascote ----------
 // parado: folha viva (respira, pisca, mexe o rabo). De vez em quando vira para o outro lado. Na graça e no susto: abaixa, pula (ave bate as asas) e pousa.
 const PET_AVES = ['gaivota', 'papagaio', 'tucano', 'arara', 'coruja'], PET_GRACA = 0.95, PET_PREP = 0.13, PET_POUSO = 0.2;
-const pet = { prep: 0, pouso: 0, lado: 1, vira: 1, prox: 7, som: false };
+const pet = { prep: 0, pouso: 0, lado: 1, vira: 1, prox: 7, som: false, raio: null, surp: '', chefe: false, reage: 0, tipo: '', treme: 0 };
+// o que acontece em volta mexe com o bicho: trovão e explosão assustam, baleia e golfinhos animam, navio fantasma e chefe chegando dão medo.
+const PET_MEDROSOS = ['gato', 'rato', 'macaco'];
+function mascoteSente(dt) {
+  const P = pet, R = (climaVale() ? clima.raio : chegadaAtiva() ? chegadaRaio.r : null), quer = (tipo, em) => { P.tipo = tipo; P.reage = em; };
+  if (R && R !== P.raio) quer('susto', 0.75); P.raio = R;                                   // junto com o trovão, um pouco depois do clarão
+  const s = climaVale() ? surp.n : ''; if (s && s !== P.surp) quer(s === 'fantasma' ? 'medo' : 'festa', s === 'fantasma' ? 5 : 1.1); P.surp = s;
+  const c = !!boss || bossPending; if (c && !P.chefe) quer('medo', 0.4); P.chefe = c;
+  P.treme = Math.max(0, P.treme - dt);
+  if (P.reage > 0 && (P.reage -= dt) <= 0 && !over) return P.tipo;
+  return '';
+}
 function mascoteVida(dt, M, id) {                                       // devolve { pose, y, sx, sy }
   const grita = () => { if (state === 'play' && !paused) sfx(M.som); };   // (assets/audio/sfx/<som>.mp3)
   const antes = gaivotaAsas; gaivotaAsas = Math.max(0, gaivotaAsas - dt); if (antes > 0 && gaivotaAsas <= 0) pet.pouso = PET_POUSO;
   pet.pouso = Math.max(0, pet.pouso - dt); gaivotaProx -= dt;
-  if (gaivotaProx <= 0 && gaivotaAsas <= 0) { pet.prep = PET_PREP; gaivotaProx = 5 + Math.random() * 6; pet.som = Math.random() < 0.5; }   // grita em metade das vezes (para não cansar)
+  if (gaivotaProx <= 0 && gaivotaAsas <= 0) { pet.prep = PET_PREP; gaivotaProx = (5 + Math.random() * 6) * ((id === 'coruja') === (marHora.agora === 'noite' && climaVale()) ? 0.9 : 1.7); pet.som = Math.random() < 0.5; }   // grita em metade das vezes (para não cansar)
   if (pet.prep > 0) { pet.prep -= dt; if (pet.prep <= 0) { gaivotaAsas = PET_GRACA; if (pet.som) grita(); } }
   if (capPose === 'dano' && capT > 0.5 && gaivotaAsas <= 0) { gaivotaAsas = PET_GRACA * 0.8; pet.prep = 0; pet.prox = 6; pet.lado = 1; grita(); }   // susto junto com o capitão
+  const sente = mascoteSente(dt);
+  if (sente === 'susto' && gaivotaAsas <= 0) { gaivotaAsas = PET_GRACA * 0.8; pet.prep = 0; pet.prox = 5; if (PET_MEDROSOS.includes(id)) pet.treme = 1.6; if (Math.random() < 0.5) grita(); }
+  if (sente === 'festa' && gaivotaAsas <= 0) { pet.prep = PET_PREP; pet.som = true; pet.lado = 1; pet.prox = 6; gaivotaProx = 1.6; }                 // olha para o mar e comemora duas vezes
+  if (sente === 'medo') { pet.treme = 1.9; pet.lado = -1; pet.prox = 2.2; }                                                                      // encolhe, treme e vira o rosto
   if (capPose === 'vence' && gaivotaAsas <= 0 && pet.pouso <= 0 && pet.prep <= 0) { pet.prep = PET_PREP; pet.som = false; }               // festeja a vitória
   pet.prox -= dt;
   if (pet.prox <= 0 && gaivotaAsas <= 0) { pet.lado = -pet.lado; pet.prox = pet.lado < 0 ? 1.8 + Math.random() * 1.4 : 7 + Math.random() * 6; }
@@ -154,7 +169,8 @@ function mascoteVida(dt, M, id) {                                       // devol
   if (u >= 0) { y = ave ? -13 * Math.sin(Math.PI * u) : -8 * Math.abs(Math.sin(Math.PI * 2 * u)); sy = 1 + 0.05 * Math.cos(Math.PI * 2 * u); }
   else if (pet.prep > 0) sy = 1 - 0.14 * (1 - pet.prep / PET_PREP);
   else if (pet.pouso > 0) sy = 1 - 0.13 * Math.sin(Math.PI * (1 - pet.pouso / PET_POUSO));
+  const medo = Math.min(1, pet.treme * 2, 1); if (medo > 0 && u < 0) sy *= 1 - 0.1 * medo;
   y -= 4 * (1 - pet.vira * pet.vira);                                   // pulinho ao virar
   const vx = Math.abs(pet.vira) < 0.18 ? 0.18 * (Math.sign(pet.vira) || 1) : pet.vira;
-  return { pose: u >= 0 ? 2 : 1, y: y, sx: vx * (2 - sy), sy: sy };
+  return { pose: u >= 0 ? 2 : 1, x: medo * Math.sin(clock * 58) * 0.9, y: y, sx: vx * (2 - sy), sy: sy };
 }

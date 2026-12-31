@@ -513,19 +513,26 @@ function histAdaga(x, y, L, a) {   // x, y = centro; L = comprimento; a = 0..1 (
 function histPeca(x, y, s, k) {   // k = índice da ilha (para a gravura); sem k, só o risquinho
     ctx.save();
     const f = 0.85 + 0.15 * Math.sin(clock * 3 + x);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, s * 0.9 * f);
-    g.addColorStop(0, 'rgba(255,214,110,0.55)'); g.addColorStop(1, 'rgba(255,214,110,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 0.9 * f, 0, Math.PI * 2); ctx.fill();
+    nevoaBola(ctx, '255,214,110', x, y, s * 0.9 * f, 0.55);
     const R = s * 0.95, a0 = -Math.PI / 2 - 0.36, a1 = -Math.PI / 2 + 0.36, cy = y + R * 0.62;
     const arte = k != null ? histDiscoArte() : null;
-    if (arte) {                                                     // a fatia de verdade, recortada da arte do disco
+    if (arte) {                                                     // a fatia de verdade, recortada da arte do disco (uma vez por tamanho)
+        const dpr = telaDpr(), id = k + '|' + Math.round(R * dpr), m = R * 0.08, lado = (R + m) * 2; let c = histPecaCv.get(id);
+        if (!c) { if (histPecaCv.size > 24) histPecaCv.clear(); c = document.createElement('canvas'); c.width = Math.ceil(lado * dpr); c.height = Math.ceil((R + m) * dpr); histPecaCv.set(id, c); histPecaCorta(c.getContext('2d'), arte, R, s, k, dpr, m); }
+        ctx.drawImage(c, x - R - m, cy - R - m, c.width / dpr, c.height / dpr); ctx.restore(); return;
+    }
+    histPecaRisca(x, cy, R, s, k, a0, a1); ctx.restore();
+}
+const histPecaCv = new Map();
+function histPecaCorta(ctx, arte, R, s, k, dpr, m) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const am = -Math.PI / 2 + (k + 0.5) * Math.PI * 2 / 10, b0 = -Math.PI / 2 - Math.PI / 10, b1 = -Math.PI / 2 + Math.PI / 10;
-        ctx.translate(x, cy);
+        ctx.translate(R + m, R + m);
         ctx.beginPath(); ctx.arc(0, 0, R, b0, b1); ctx.arc(0, 0, R * 0.305, b1, b0, true); ctx.closePath();
         ctx.save(); ctx.clip(); ctx.rotate(-Math.PI / 2 - am); ctx.drawImage(arte, -R, -R, R * 2, R * 2); ctx.restore();
         ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.lineJoin = 'round'; ctx.stroke();
-        ctx.restore(); return;
-    }
+}
+function histPecaRisca(x, cy, R, s, k, a0, a1) {   // enquanto a arte não chega
     ctx.beginPath(); ctx.arc(x, cy, R, a0, a1); ctx.arc(x, cy, R * 0.32, a1, a0, true); ctx.closePath();
     const gb = ctx.createLinearGradient(x, cy - R, x, cy - R * 0.3);
     gb.addColorStop(0, '#FFE39A'); gb.addColorStop(1, '#A8662A');
@@ -534,7 +541,6 @@ function histPeca(x, y, s, k) {   // k = índice da ilha (para a gravura); sem k
     ctx.strokeStyle = 'rgba(80,40,10,0.75)'; ctx.lineWidth = Math.max(1, s * 0.04);
     if (k != null) histGravura(k, x, cy - R * 0.66, R * 0.15);
     else { ctx.beginPath(); ctx.moveTo(x - R * 0.12, cy - R * 0.68); ctx.lineTo(x + R * 0.12, cy - R * 0.68); ctx.stroke(); }
-    ctx.restore();
 }
 function histTemPeca(k) { return ilhaVencidaCap1(k); }   // o disco do Cap. 1 (no Cap. 2 ele já está inteiro)
 
@@ -954,24 +960,15 @@ function chegadaClima() {
     const mar = H * 0.6;   // altura aproximada do horizonte na tela
     ctx.save();
     switch (C.clima) {
-        case 'neve': ctx.fillStyle = 'rgba(255,255,255,0.85)';
-            for (let i = 0; i < 70; i++) { const v = 25 + r(i) * 30, x = (r(i + 1) * W + Math.sin(t * 0.8 + i) * 18) % W, y = (r(i + 2) * H + t * v) % H;
-                ctx.beginPath(); ctx.arc(x, y, 1.2 + r(i + 3) * 2.2, 0, 6.28); ctx.fill(); } break;
+        case 'neve': chegadaNeve(0.8, 46, 0); break;
         case 'chuva': case 'garoa': { const forte = C.clima === 'chuva';
-            ctx.strokeStyle = forte ? 'rgba(200,215,240,0.45)' : 'rgba(220,230,245,0.3)'; ctx.lineWidth = forte ? 1.6 : 1.1;
-            ctx.beginPath();
-            for (let i = 0; i < (forte ? 90 : 40); i++) { const v = (forte ? 700 : 420) + r(i) * 200, x = (r(i + 1) * (W + 100) - t * v * 0.25) % (W + 100), y = (r(i + 2) * H + t * v) % H;
-                const xx = x < 0 ? x + W + 100 : x; ctx.moveTo(xx, y); ctx.lineTo(xx - 5, y + (forte ? 18 : 11)); }
-            ctx.stroke();
-            if (forte) { const f = (t % 7.3); if (f < 0.12 || (f > 0.2 && f < 0.27)) { ctx.fillStyle = 'rgba(220,225,255,0.18)'; ctx.fillRect(0, 0, W, H); } }   // relâmpago
-            break; }
+            if (forte) { const R = chegadaRaioTick(); if (R) climaRaio(R, 0.75); }
+            climaChuva(forte ? 0.9 : 0.42, 0); break; }
         case 'bolhas': ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
             for (let i = 0; i < 22; i++) { const v = 20 + r(i) * 25, x = r(i + 1) * W + Math.sin(t * 1.5 + i) * 8, y = H - ((r(i + 2) * H + t * v) % (H - mar * 0.9));
                 ctx.beginPath(); ctx.arc(x, y, 2 + r(i + 3) * 4, 0, 6.28); ctx.stroke(); } break;
         case 'nevoa':
-            for (let i = 0; i < 6; i++) { const x = ((r(i) * W + t * (10 + i * 3)) % (W + 300)) - 150, y = mar - 40 + r(i + 1) * 160, rr = 120 + r(i + 2) * 90;
-                const g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(200,235,215,0.22)'); g.addColorStop(1, 'rgba(200,235,215,0)');
-                ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); } break;
+            climaNevoa(mar - H * 0.14, H * 0.2, 7, 0.62, chegadaNevoaCor(id)); climaNevoa(mar - H * 0.03, H * 0.2, -11, 0.5, chegadaNevoaCor(id)); break;
         case 'brasas':   // fagulhas da forja subindo
             for (let i = 0; i < 26; i++) { const v = 22 + r(i) * 34, f = (r(i + 2) + t * v / (H * 0.9)) % 1, x = r(i + 1) * W + Math.sin(t * 1.1 + i * 2) * 22, y = H * (0.95 - f * 0.9);
                 const a = Math.sin(f * 3.14) * (0.55 + 0.45 * Math.sin(t * 6 + i * 1.9));
@@ -979,27 +976,67 @@ function chegadaClima() {
                 ctx.beginPath(); ctx.arc(x, y, 1.1 + r(i + 3) * 1.7, 0, 6.28); ctx.fill(); } break;
         case 'folhas':
             for (let i = 0; i < 14; i++) { const v = 30 + r(i) * 25, x = (r(i + 1) * W + Math.sin(t + i) * 30) % W, y = (r(i + 2) * H + t * v) % H;
-                ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + r(i + 3)) + i); ctx.fillStyle = i % 3 ? 'rgba(90,160,60,0.75)' : 'rgba(150,190,70,0.75)';
-                ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.6, 0, 0, 6.28); ctx.fill(); ctx.restore(); } break;
+                ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + r(i + 3)) + i); chegadaFolha(i, t); ctx.restore(); } break;
         case 'brilhos':
             for (let i = 0; i < 18; i++) { const a = Math.max(0, Math.sin(t * (1.5 + r(i) * 2) + i * 3)); if (a < 0.2) continue;
                 const x = r(i + 1) * W, y = mar + r(i + 2) * (H - mar) * 0.5, s = 2 + a * 4;
                 ctx.fillStyle = 'rgba(255,230,140,' + a * 0.9 + ')'; ctx.beginPath();
                 ctx.moveTo(x, y - s * 2); ctx.lineTo(x + s * 0.5, y); ctx.lineTo(x, y + s * 2); ctx.lineTo(x - s * 0.5, y); ctx.closePath(); ctx.fill();
                 ctx.beginPath(); ctx.moveTo(x - s * 2, y); ctx.lineTo(x, y + s * 0.5); ctx.lineTo(x + s * 2, y); ctx.lineTo(x, y - s * 0.5); ctx.closePath(); ctx.fill(); } break;
-        case 'faiscas': ctx.strokeStyle = 'rgba(150,220,255,0.85)'; ctx.lineWidth = 2; ctx.shadowColor = '#7FD8FF'; ctx.shadowBlur = 8;
+        case 'faiscas': ctx.lineJoin = 'round';
             for (let i = 0; i < 6; i++) { const ciclo = 1.3 + r(i) * 1.5, k = Math.floor(t / ciclo), f = (t % ciclo) / ciclo; if (f > 0.12) continue;
                 const x = r(i * 7 + k) * W, y = mar - 60 + r(i * 3 + k + 1) * 220; ctx.beginPath(); ctx.moveTo(x, y);
-                for (let j = 1; j < 5; j++) ctx.lineTo(x + (r(i + j + k) - 0.5) * 30, y + j * 9); ctx.stroke(); } break;
+                for (let j = 1; j < 5; j++) ctx.lineTo(x + (r(i + j + k) - 0.5) * 30, y + j * 9);
+                nevoaBola(ctx, '127,216,255', x, y + 18, 34, 0.35); ctx.strokeStyle = 'rgba(127,216,255,0.3)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(215,242,255,0.95)'; ctx.lineWidth = 1.8; ctx.stroke(); } break;
         case 'notas': ctx.fillStyle = 'rgba(205,170,255,0.55)'; ctx.font = '22px serif'; ctx.textAlign = 'center';
             for (let i = 0; i < 12; i++) { const v = 18 + r(i) * 16, x = r(i + 1) * W + Math.sin(t + i) * 14, y = H - ((r(i + 2) * H + t * v) % H);
                 ctx.fillText(i % 2 ? '♪' : '♫', x, y); } break;
         case 'vagalumes':
             for (let i = 0; i < 16; i++) { const x = r(i) * W + Math.sin(t * 0.7 + i * 2) * 30, y = mar - 120 + r(i + 1) * 260 + Math.cos(t * 0.9 + i) * 20, a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 + i * 1.7));
-                const g = ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, 'rgba(200,255,120,' + a + ')'); g.addColorStop(1, 'rgba(200,255,120,0)');
-                ctx.fillStyle = g; ctx.fillRect(x - 9, y - 9, 18, 18); } break;
+                nevoaBola(ctx, '200,255,120', x, y, 9, a); } break;
     }
     ctx.restore();
+}
+
+// a parte do clima da ilha que passa na frente do navio (sempre atrás dos barris); some quando o chefe chega
+function chegadaFrente() {
+    if (!chegadaAtiva() || boss) return;
+    const id = ILHAS[ilhaAtual].chefe, C = CHEGADA[id]; if (!C) return;
+    ctx.save();
+    if (C.clima === 'chuva') { climaChuva(0.85, 1); climaPingos(0.9); }
+    else if (C.clima === 'garoa') { climaChuva(0.3, 1); climaPingos(0.4); }
+    else if (C.clima === 'neve') chegadaNeve(0.95, 16, 1);
+    else if (C.clima === 'nevoa') climaNevoa(H * 0.8, H * 0.2, 16, 0.34, chegadaNevoaCor(id));
+    ctx.restore();
+}
+const chegadaNevoaCor = id => ({ fantasma: '178,226,204', medusa: '246,226,198', hidra: '170,200,190', cerbero: '176,186,214' })[id] || '218,226,234';
+// neve em duas distâncias: longe miúda e lenta, perto grande e macia, com o vento mudando de força
+function chegadaNeve(a, n, perto) {
+    const vento = Math.sin(clock * 0.31) * 14 + Math.sin(clock * 0.13) * 10;
+    ctx.fillStyle = 'rgba(255,255,255,' + a + ')'; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const q = (i * 0.618 + clock * (perto ? 0.085 : 0.045) * (0.8 + (i % 5) * 0.12)), volta = Math.floor(q), v = q - volta, y = v * (H + 40) - 20;
+        const x = ((((i * 0.377 + volta * 0.271) % 1) * (W + 60) + v * vento * (perto ? 5 : 2.5) + Math.sin(clock * (0.7 + (i % 3) * 0.2) + i) * (perto ? 16 : 8)) % (W + 60) + W + 60) % (W + 60) - 30, R = perto ? 3 + (i % 4) * 0.8 : 1.1 + (i % 4) * 0.45;
+        if (perto) nevoaBola(ctx, '255,255,255', x, y, R * 1.9, a, 0.45); else { ctx.moveTo(x + R, y); ctx.arc(x, y, R, 0, 6.28); }
+    }
+    ctx.fill();
+}
+// folha de palmeira girando no vento: contorno escuro e nervura, no traço do jogo
+function chegadaFolha(i, t) {
+    const v = 0.35 + 0.65 * Math.abs(Math.cos(t * 1.7 + i));            // vira de lado enquanto cai
+    ctx.scale(1, v); ctx.fillStyle = i % 3 ? '#5FA043' : '#9DBB4A'; ctx.strokeStyle = 'rgba(30,45,15,0.8)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-1, -6, 8, 0); ctx.quadraticCurveTo(-1, 6, -8, 0); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(5, 0); ctx.stroke();
+}
+const chegadaRaio = { r: null, prox: 0 };
+function chegadaRaioTick() {
+    const C = chegadaRaio; if (C.r && (clock - C.r.t > 1.3 || clock < C.r.t)) C.r = null;
+    if (C.prox < clock - 1 || C.prox > clock + 14) C.prox = clock + 3 + Math.random() * 4;
+    if (clock >= C.prox && !boss && !bossPending) {
+        C.r = { t: clock, x: 0.12 + Math.random() * 0.76, y: 0.06 + Math.random() * 0.2 }; C.prox = clock + 6 + Math.random() * 6;
+        if (temSom('trovao')) setTimeout(() => sfx('trovao'), 500 + Math.random() * 700);
+    }
+    return C.r;
 }
 
 // ---------- Tutorial da 1ª ilha (2026-12-15) ----------

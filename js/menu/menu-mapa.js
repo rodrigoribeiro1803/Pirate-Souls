@@ -73,9 +73,7 @@ function mapaCantos(g) {
 // luz de lampião passeando pelo papel
 function mapaLampiao() {
     const lx = W * (0.5 + Math.sin(clock * 0.23) * 0.25), ly = H * (0.55 + Math.cos(clock * 0.17) * 0.2);
-    const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.6);
-    g.addColorStop(0, 'rgba(255,200,110,0.10)'); g.addColorStop(1, 'rgba(255,200,110,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    nevoaBola(ctx, '255,200,110', lx, ly, Math.max(W, H) * 0.6, 0.10);
 }
 
 const TINTA = '58,32,16';    // cor da tinta do mapa (r,g,b)
@@ -170,14 +168,12 @@ function mapaVela() {
     ctx.save();
     // luz da vela no papel, por baixo de tudo
     ctx.globalCompositeOperation = 'lighter';
-    let R = w * 1.05 * (0.94 + 0.06 * forca), g = ctx.createRadialGradient(lx, ly + h * 0.25, 0, lx, ly + h * 0.25, R);
-    g.addColorStop(0, 'rgba(255,150,50,' + (0.3 * forca).toFixed(3) + ')'); g.addColorStop(0.45, 'rgba(255,130,40,' + (0.13 * forca).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,120,30,0)');
-    ctx.fillStyle = g; ctx.fillRect(lx - R, ly + h * 0.25 - R, R * 2, R * 2);
+    luzBola(ctx, 'velaPapel', [[0, '255,150,50', 1], [0.45, '255,130,40', 0.433], [1, '255,120,30', 0]], lx, ly + h * 0.25, w * 1.05 * (0.94 + 0.06 * forca), 0.3 * forca);
     ctx.globalCompositeOperation = 'source-over';
     // sombra no mapa: foge da luz e treme junto
     ctx.fillStyle = 'rgba(40,18,6,0.34)'; ctx.beginPath(); ctx.ellipse(c.x - vento * 1.5 * c.k, y + h * 0.86, w * 0.5, h * 0.115 * (0.97 + 0.03 * forca), 0, 0, Math.PI * 2); ctx.fill();
     if (mapaOk(fo)) {
-        const iw = fo.naturalWidth, ih = fo.naturalHeight, sob = 14, N = 38, a = ih / N;
+        const iw = fo.naturalWidth, ih = fo.naturalHeight, sob = 14, N = 24, a = ih / N;
         const C = mapaChamaCv || (mapaChamaCv = document.createElement('canvas'));
         if (C.width !== iw + sob * 2) { C.width = iw + sob * 2; C.height = ih; }
         const q = C.getContext('2d'); q.clearRect(0, 0, C.width, ih);
@@ -190,10 +186,8 @@ function mapaVela() {
     }
     ctx.drawImage(im, x, y, w, h);
     // clarão em volta da chama e na cera
-    ctx.globalCompositeOperation = 'lighter'; R = w * 0.34 * forca;
-    g = ctx.createRadialGradient(lx, ly, 0, lx, ly, R);
-    g.addColorStop(0, 'rgba(255,190,90,' + (0.3 * forca).toFixed(3) + ')'); g.addColorStop(0.35, 'rgba(255,150,60,' + (0.17 * forca).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,130,40,0)');
-    ctx.fillStyle = g; ctx.fillRect(lx - R, ly - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = 'lighter';
+    luzBola(ctx, 'velaClarao', [[0, '255,190,90', 1], [0.35, '255,150,60', 0.567], [1, '255,130,40', 0]], lx, ly, w * 0.34 * forca, 0.3 * forca);
     ctx.restore();
     // de vez em quando um brilho corre pela lâmina e numa moeda
     const p = (t % 6.5) / 6.5;
@@ -234,9 +228,7 @@ function mapaBrilho(x, y, s, a) {
 function mapaLuz(x, y, r, cor, a) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(' + cor + ',' + a + ')'); g.addColorStop(1, 'rgba(' + cor + ',0)');
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    nevoaBola(ctx, cor, x, y, r, a);
     ctx.restore();
 }
 // fumacinha da chaminé
@@ -414,9 +406,7 @@ function mapaHora() {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const g = cv.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgb(' + F.base + ')'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
     const treme = 1 + 0.035 * Math.sin(clock * 7.3) + 0.03 * Math.sin(clock * 11.9 + 1.3) + 0.03 * Math.sin(clock * 4.1), luz = (x, y, r, a) => {
-        x /= 4; y /= 4; r /= 4; a *= F.luz; const c = g.createRadialGradient(x, y, 0, x, y, r);
-        c.addColorStop(0, 'rgba(255,205,135,' + a.toFixed(3) + ')'); c.addColorStop(0.4, 'rgba(255,175,95,' + (a * 0.5).toFixed(3) + ')'); c.addColorStop(1, 'rgba(255,150,70,0)');
-        g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2);
+        luzBola(g, 'luzMapa', [[0, '255,205,135', 1], [0.4, '255,175,95', 0.5], [1, '255,150,70', 0]], x / 4, y / 4, r / 4, a * F.luz);
     };
     const V = mapaTx(MAPA_VELA.x, MAPA_VELA.y - 70), T = mapaPos('shop'), J = mapaPos('play'), A = mapaPos('settings'), P = (fx, fy) => [T.x + (fx - 0.5) * T.w, T.y + (fy - 0.5) * T.h];
     luz(Math.min(V.x, W - 40), V.y, 330 * V.k * treme, 0.95);

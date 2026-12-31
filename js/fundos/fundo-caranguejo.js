@@ -20,12 +20,7 @@ const cbgBase = new Image(); cbgBase.src = 'assets/images/fundos/fundo-caranguej
 const cbgOk = () => cbgBase.complete && cbgBase.naturalWidth > 0;
 function caranguejoBackgroundReady() { return cbgOk(); }
 
-function cbgFatias(ctx, x0, x1, y0, y1, passo, deslocamento) {
-    for (let y = y0; y < y1; y += passo) {
-        const h = Math.min(passo, y1 - y);
-        ctx.drawImage(cbgBase, x0, y, x1 - x0, h, x0 + deslocamento(y + h / 2), y, x1 - x0, h + 0.6);
-    }
-}
+const cbgFatias = (ctx, x0, x1, y0, y1, passo, desl) => faixasLado(ctx, cbgBase, x0, x1, y0, y1, passo, desl);
 function cbgEstrela(ctx, x, y, r, a) {
     ctx.globalAlpha = a; ctx.fillStyle = '#FFF8D8';
     ctx.beginPath();
@@ -54,34 +49,30 @@ function drawCaranguejoBackground(ctx, W, H, t, entry) {
     ctx.drawImage(cbgBase, 0, 0, CBG_W, CBG_H);
 
     // 2) água do fundo da caverna ondulando de leve (parte de cima, onde entra a luz)
-    cbgFatias(ctx, 230, 720, 60, 560, 8, y => Math.sin(t * 1.1 + y * 0.02) * 3);
+    cbgFatias(ctx, 230, 720, 60, 560, 34, y => Math.sin(t * 1.1 + y * 0.02) * 3);
     // 3) algas balançando
     for (const [x0, x1, yTop, yBase, amp, fase] of CBG_ALGAS) {
-        cbgFatias(ctx, x0, x1, yTop, yBase, 5, y => {
+        cbgFatias(ctx, x0, x1, yTop, yBase, 22, y => {
             const d = Math.max(0, (yBase - y) / (yBase - yTop));
             return Math.sin(t * 1.4 + fase + d * 2.4) * amp * d * d;
         });
     }
     // 4) poça do chão refletindo o ouro
     const [ax0, ay0, ax1, ay1] = CBG_AGUA;
-    cbgFatias(ctx, ax0, ax1, ay0, ay1, 4, y => Math.sin(t * 2.2 + y * 0.08) * 2.5);
+    cbgFatias(ctx, ax0, ax1, ay0, ay1, 15, y => Math.sin(t * 2.2 + y * 0.08) * 2.5);
 
     ctx.globalCompositeOperation = 'screen';
     // 5) raios de luz vindo do alto, balançando
     for (let i = 0; i < 3; i++) {
         const x = 420 + i * 70 + Math.sin(t * 0.6 + i * 1.7) * 30;
         const a = 0.10 + Math.sin(t * 0.9 + i * 2.1) * 0.05;
-        const g = ctx.createLinearGradient(0, 0, 0, 900);
-        g.addColorStop(0, 'rgba(190,255,220,' + a + ')'); g.addColorStop(1, 'rgba(190,255,220,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(x - 25, 0); ctx.lineTo(x + 25, 0); ctx.lineTo(x + 120, 900); ctx.lineTo(x - 70, 900); ctx.closePath(); ctx.fill();
+        const era = ctx.globalAlpha; ctx.globalAlpha = era * a; ctx.fillStyle = degradeReto(ctx, 0, 0, 0, 900, 'rgba(190,255,220,1)', 'rgba(190,255,220,0)');
+        ctx.beginPath(); ctx.moveTo(x - 25, 0); ctx.lineTo(x + 25, 0); ctx.lineTo(x + 120, 900); ctx.lineTo(x - 70, 900); ctx.closePath(); ctx.fill(); ctx.globalAlpha = era;
     }
     // 6) pedras preciosas pulsando
     CBG_JOIAS.forEach(([x, y, r, cor], i) => {
         const a = 0.25 + Math.max(0, Math.sin(t * 1.6 + i * 1.3)) * 0.4;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, 'rgba(' + cor + ',' + a + ')'); g.addColorStop(1, 'rgba(' + cor + ',0)');
-        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        nevoaBola(ctx, cor, x, y, r, a);
     });
     // 7) bolhinhas subindo
     for (let i = 0; i < 14; i++) {

@@ -29,20 +29,8 @@ const tbgBase = new Image(); tbgBase.src = 'assets/images/fundos/fundo-tubarao-b
 const tbgOk = () => tbgBase.complete && tbgBase.naturalWidth > 0;
 function tubaraoBackgroundReady() { return tbgOk(); }
 
-// fatias horizontais deslocadas de lado
-function tbgFatiasH(ctx, x0, x1, y0, y1, passo, desl) {
-    for (let y = y0; y < y1; y += passo) {
-        const h = Math.min(passo, y1 - y);
-        ctx.drawImage(tbgBase, x0, y, x1 - x0, h, x0 + desl(y + h / 2), y, x1 - x0, h + 0.6);
-    }
-}
-// fatias verticais deslocadas para cima/baixo (bandeira tremulando)
-function tbgFatiasV(ctx, x0, x1, y0, y1, passo, desl) {
-    for (let x = x0; x < x1; x += passo) {
-        const w = Math.min(passo, x1 - x);
-        ctx.drawImage(tbgBase, x, y0, w, y1 - y0, x, y0 + desl(x + w / 2), w + 0.6, y1 - y0);
-    }
-}
+const tbgFatiasH = (ctx, x0, x1, y0, y1, passo, desl) => faixasLado(ctx, tbgBase, x0, x1, y0, y1, passo, desl);
+const tbgFatiasV = (ctx, x0, x1, y0, y1, passo, desl) => faixasPe(ctx, tbgBase, x0, x1, y0, y1, passo, desl);   // bandeira tremulando
 
 function drawTubaraoBackground(ctx, W, H, t, entry, vermelho) {
     if (!tbgOk()) return false;
@@ -65,26 +53,26 @@ function drawTubaraoBackground(ctx, W, H, t, entry, vermelho) {
     ctx.drawImage(tbgBase, 0, 0, TBG_W, TBG_H);
 
     // 2) superfície da água lá em cima ondulando
-    tbgFatiasH(ctx, 0, TBG_W, 0, 140, 5, y => Math.sin(t * 1.3 + y * 0.06) * 4);
+    tbgFatiasH(ctx, 0, TBG_W, 0, 140, 18, y => Math.sin(t * 1.3 + y * 0.06) * 4);
 
     // 3) bandeira pirata tremulando (presa no mastro, a ponta mexe mais)
     {
         const [x0, x1, y0, y1] = TBG_BANDEIRA;
-        tbgFatiasV(ctx, x0, x1, y0, y1, 4, x => {
+        tbgFatiasV(ctx, x0, x1, y0, y1, 15, x => {
             const d = (x - x0) / (x1 - x0);
             return Math.sin(t * 3 - d * 6) * 7 * d;
         });
     }
     // 4) velas rasgadas balançando com a corrente
     for (const [x0, x1, yTop, yBase, amp, fase] of TBG_VELAS) {
-        tbgFatiasH(ctx, x0, x1, yTop, yBase, 5, y => {
+        tbgFatiasH(ctx, x0, x1, yTop, yBase, 24, y => {
             const d = Math.max(0, (y - yTop) / (yBase - yTop));          // 0 no topo (preso), 1 na ponta
             return Math.sin(t * 1.2 + fase + d * 2.2) * amp * d;
         });
     }
     // 5) algas e corais
     for (const [x0, x1, yTop, yBase, amp, fase] of TBG_ALGAS.concat(TBG_CORAIS)) {
-        tbgFatiasH(ctx, x0, x1, yTop, yBase, 5, y => {
+        tbgFatiasH(ctx, x0, x1, yTop, yBase, 24, y => {
             const d = Math.max(0, (yBase - y) / (yBase - yTop));          // 0 no pé, 1 na ponta
             return Math.sin(t * 1.4 + fase + d * 2.6) * amp * d * d;
         });
@@ -95,10 +83,8 @@ function drawTubaraoBackground(ctx, W, H, t, entry, vermelho) {
     for (let i = 0; i < 4; i++) {
         const x = 300 + i * 110 + Math.sin(t * 0.5 + i * 1.6) * 25;
         const a = 0.09 + Math.max(0, Math.sin(t * 1.1 + i * 1.9)) * 0.09;
-        const g = ctx.createLinearGradient(0, 0, 0, 760);
-        g.addColorStop(0, 'rgba(255,110,80,' + a + ')'); g.addColorStop(1, 'rgba(255,110,80,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(x - 30, 0); ctx.lineTo(x + 30, 0); ctx.lineTo(x + 150 - i * 40, 760); ctx.lineTo(x - 60 - i * 40, 760); ctx.closePath(); ctx.fill();
+        const era = ctx.globalAlpha; ctx.globalAlpha = era * a; ctx.fillStyle = degradeReto(ctx, 0, 0, 0, 760, 'rgba(255,110,80,1)', 'rgba(255,110,80,0)');
+        ctx.beginPath(); ctx.moveTo(x - 30, 0); ctx.lineTo(x + 30, 0); ctx.lineTo(x + 150 - i * 40, 760); ctx.lineTo(x - 60 - i * 40, 760); ctx.closePath(); ctx.fill(); ctx.globalAlpha = era;
     }
     ctx.globalCompositeOperation = 'source-over';
 

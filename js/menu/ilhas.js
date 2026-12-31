@@ -172,17 +172,6 @@ function ilhasAdianta() {
     if (c) conqMoldura(104 * r.k, c, a);
 }
 const ILHA_CINZA = 'grayscale(1) sepia(0.35) brightness(0.72)';
-// bola de névoa ou de luz: um degradê redondo desenhado uma vez por cor e reaproveitado
-const nevoaBolas = {};
-function nevoaBola(g, cor, x, y, r, a) {
-    let c = nevoaBolas[cor];
-    if (!c) {
-        c = nevoaBolas[cor] = document.createElement('canvas'); c.width = c.height = 128;
-        const q = c.getContext('2d'), l = q.createRadialGradient(64, 64, 0, 64, 64, 64);
-        l.addColorStop(0, 'rgba(' + cor + ',1)'); l.addColorStop(1, 'rgba(' + cor + ',0)'); q.fillStyle = l; q.fillRect(0, 0, 128, 128);
-    }
-    const era = g.globalAlpha; g.globalAlpha = era * a; g.drawImage(c, x - r, y - r, r * 2, r * 2); g.globalAlpha = era;
-}
 const ilhaProvisoria = new Image(); ilhaProvisoria.src = 'assets/images/menu/ilha-jogar.png';   // enquanto a ilha do chefe não chega
 const ilhasOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -231,7 +220,7 @@ function ilhaBarris() { return ILHAS[ilhaAtual].barris; }
 // ---------- Barra de progresso da ilha (modo história) ----------
 // Mostra quanto falta para o Guardião (no meio) e para a Lenda do Oceano (no fim).
 // Some enquanto o Guardião ou o chefe estão em cena (eles têm a barra de vida deles).
-let ilhaProgVis = 0, ilhaProgShown = 0, ilhaProgUlt = null;
+let ilhaProgClaro = 1, ilhaProgVis = 0, ilhaProgShown = 0, ilhaProgUlt = null;
 function ilhaProgresso() {   // 0..1: 4 trechos de barris (antes de cada um dos 3 confrontos com Guardiões e antes do chefe)
     const temSub = typeof subAt !== 'undefined' && subAt !== Infinity;
     if (!temSub) return Math.min(1, gold / Math.max(1, nextBossAt));
@@ -252,7 +241,10 @@ function ilhaProgressoDesenha() {
     const temSub = subAt !== Infinity;
     const bw = Math.min(W * 0.45, 180), bh = 12, bx = W / 2 - bw / 2 - 44, by = 32 - (1 - ilhaProgVis) * 50;
     ctx.save();
-    ctx.globalAlpha = ilhaProgVis;
+    // o símbolo do barril manda: a barra clareia enquanto um passa atrás dela
+    const passa = enemies.some(e => e.y > -20 && e.y < 82 && e.x > bx - 34 && e.x < bx + bw + 58);
+    ilhaProgClaro += ((passa ? 0.42 : 1) - ilhaProgClaro) * Math.min(1, dt * (passa ? 10 : 5));
+    ctx.globalAlpha = ilhaProgVis * ilhaProgClaro;
     ctx.fillStyle = 'rgba(42,26,16,0.85)'; rrect(bx - 3, by - 3, bw + 6, bh + 6, 8); ctx.fill();
     ctx.fillStyle = '#1d1410'; rrect(bx, by, bw, bh, 6); ctx.fill();
     ctx.save(); rrect(bx, by, bw, bh, 6); ctx.clip();
@@ -342,9 +334,7 @@ function estrelaDesenha(x, y, r, cheia) {
     ctx.closePath();
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, r * 0.22); ctx.strokeStyle = '#2a1a10';
     if (cheia) {
-        const g = ctx.createLinearGradient(0, y - r, 0, y + r);
-        g.addColorStop(0, '#FFE98A'); g.addColorStop(1, '#E0A21E');
-        ctx.fillStyle = g;
+        ctx.fillStyle = degradeReto(ctx, 0, y - r, 0, y + r, '#FFE98A', '#E0A21E');
     } else ctx.fillStyle = 'rgba(60,40,25,0.55)';
     ctx.stroke(); ctx.fill();
     if (cheia) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.15, y - r * 0.3, r * 0.18, r * 0.1, -0.5, 0, Math.PI * 2); ctx.fill(); }
@@ -552,7 +542,7 @@ const ILHAS_ONDAS = [[93, 8, 0, 229, 82], [76, 57, 82, 246, 144], [392, 192, 226
 const ILHAS_PAPEL_H = 1184;
 function ilhasOndas() {
     const im = ilhasImgs.ondas; if (!ilhasOk(im) || !ilhasOk(ilhasImgs.fundo)) return;
-    const k = ilhasK(), dpr = canvas.width / W, x0 = (W - ILHAS_MW * k) / 2, L = Math.max(2, Math.round(6 * dpr)) / dpr;   // tirinha em pixels inteiros: sem emenda
+    const k = ilhasK(), dpr = canvas.width / W, x0 = (W - ILHAS_MW * k) / 2, L = Math.max(2, Math.round(20 * k * dpr)) / dpr;   // fatia em pixels inteiros: sem emenda
     ctx.save();
     for (let n = Math.floor(ilhasScroll / ILHAS_PAPEL_H) - 1; n <= Math.floor((ilhasScroll + H / k) / ILHAS_PAPEL_H); n++) ILHAS_ONDAS.forEach(([ox, oy, sy, w, h], i) => {
         const y = (oy + n * ILHAS_PAPEL_H - ilhasScroll) * k; if (y > H + 10 || y + h * k < -10) return;
@@ -561,8 +551,8 @@ function ilhasOndas() {
         ctx.globalAlpha = 0.86 + 0.14 * Math.sin(clock * 0.8 + f);
         for (let x = a; x < fim; x += L) {
             const u = (x - x0) / k - ox - anda, e = Math.min(L / k, w - u); if (e <= 0 || u < 0) continue;
-            const s = u / 30 - clock * 1.9 + f;
-            ctx.drawImage(im, u, sy, e, h, x, y + (Math.sin(s) * 4.4 + Math.sin(s * 0.47 + 1) * 1.8) * k, e * k, h * k);
+            const sobe = q => { const s = q / 30 - clock * 1.9 + f; return (Math.sin(s) * 4.4 + Math.sin(s * 0.47 + 1) * 1.8) * k; }, y0 = sobe(u), c = (sobe(u + L / k) - y0) / L;   // a fatia se inclina até a próxima: linha contínua
+            ctx.transform(1, c, 0, 1, 0, y + y0 - c * x); ctx.drawImage(im, u, sy, e, h, x, 0, e * k, h * k); ctx.transform(1, -c, 0, 1, 0, c * x - y - y0);
         }
     });
     ctx.restore();

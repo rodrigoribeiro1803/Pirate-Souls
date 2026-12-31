@@ -486,10 +486,10 @@ function spawnBossMinion() {
   if (boss.kind === 'enguia') { enguiaSolta(g); return; }   // faísca (enguia.js)
   if (boss.kind === 'musico') { musicoSolta(g); return; }   // nota musical (musico.js)
   if (boss.kind === 'bruxa') { bruxaSolta(g); return; }   // bonequinho de palha (bruxa.js)
-  if (boss.kind === 'tartaruga') { enemies.push(novoCoco(40 + Math.random() * (W - 80), BOSS_NASCE_Y)); return; }   // coco com 2 símbolos (tartaruga.js)
+  if (boss.kind === 'tartaruga') { enemies.push(novoCoco(nasceX(), BOSS_NASCE_Y)); return; }   // coco com 2 símbolos (tartaruga.js)
   const cr = boss.kind === 'caranguejo';
   enemies.push({
-    x: cr ? Math.min(W - 40, Math.max(40, g.x + (Math.random() - 0.5) * g.w * 0.8)) : 40 + Math.random() * (W - 80),
+    x: cr ? Math.min(W - 40, Math.max(40, g.x + (Math.random() - 0.5) * g.w * 0.8)) : nasceX(),
     y: BOSS_NASCE_Y,
     vx: cr ? (Math.random() - 0.5) * 70 : 0,
     sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
@@ -1220,11 +1220,7 @@ function drawBossUI() {
       const cx = W * (0.5 + 0.4 * Math.sin(clock * 0.7 + i * 1.9));
       const cy = H * (0.45 + 0.25 * Math.cos(clock * 0.5 + i * 2.3));
       const r = Math.max(W, H) * 0.35;
-      const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      gr.addColorStop(0, 'rgba(170,100,230,' + 0.28 * m + ')');
-      gr.addColorStop(1, 'rgba(170,100,230,0)');
-      ctx.fillStyle = gr;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      nevoaBola(ctx, '170,100,230', cx, cy, r, 0.28 * m);
     }
   }
 

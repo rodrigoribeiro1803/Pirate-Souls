@@ -113,7 +113,7 @@ function zeuFight(b, dt) {
     if (cheia && !b.volta && b.passoT > 0.15) { b.volta = zeuNovo(b, 'volta', b.ultimo); zeuLetra(b, 'Devolva os raios!', '#FFE27A'); }
     if (b.passoT >= (cheia ? ZEU_CHEIA[f] : ZEU_DESCANSO[f]) && !(b.volta && b.volta.doomed)) {
       b.resta = f; zeuAtaca(b, ZEU_RAIO[f]);
-      if (f) b.cai.push({ in: 0.1, x: 46 + Math.random() * (W - 92) });
+      if (f) b.cai.push({ in: 0.1, x: nasceX() });
       if (b.vez++ === 0) zeuLetra(b, 'Desenhe o símbolo!', '#FFE27A');
     }
   } else if (b.passo === 'raio') {

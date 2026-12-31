@@ -131,7 +131,7 @@ function novaFaisca(x, y) {
 function enguiaSolta(g) {
   const outras = enemies.filter(e => e.kind === 'faisca' && !e.doomed);
   const perto = outras.length && Math.random() < 0.4 ? outras[Math.floor(Math.random() * outras.length)] : null;
-  const x = perto ? perto.x + (Math.random() - 0.5) * 110 : 40 + Math.random() * (W - 80);
+  const x = perto ? perto.x + (Math.random() - 0.5) * 110 : nasceX();
   enemies.push(novaFaisca(x, BOSS_NASCE_Y));
 }
 // descarga: um raio sai da boca e solta um bolo de faíscas lá embaixo
@@ -244,15 +244,11 @@ function drawEnguia() {
   // brilho em volta: forte acesa, pulsando na cabeça quando carrega
   if (luz > 0.02) {
     const r = g.w * (0.7 + Math.sin(clock * 20) * 0.03);
-    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    gr.addColorStop(0, 'rgba(255,240,120,' + 0.38 * luz + ')'); gr.addColorStop(0.5, 'rgba(120,230,255,' + 0.18 * luz + ')'); gr.addColorStop(1, 'rgba(120,230,255,0)');
-    ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+    luzBola(ctx, 'enguiaAcesa', [[0, '255,240,120', 1], [0.5, '120,230,255', 0.47], [1, '120,230,255', 0]], 0, 0, r, 0.38 * luz);
   }
   if (pose === 'carregando') {
     const k = 0.5 + 0.5 * Math.sin(b.poseT * 22), r = 40 + k * 26, hx = g.cabeca.x - g.x, hy = g.cabeca.y - g.y;
-    const gr = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
-    gr.addColorStop(0, 'rgba(255,250,190,0.8)'); gr.addColorStop(1, 'rgba(120,230,255,0)');
-    ctx.fillStyle = gr; ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+    nevoaBola(ctx, '255,250,190', hx, hy, r, 0.8);
   }
   const pulse = 1 + (b.hurt > 0 ? 0.05 * (b.hurt / 0.25) : 0);
   const im = eOk(ENG[pose]) ? ENG[pose] : eOk(ENG.apagada) ? ENG.apagada : null;
@@ -281,9 +277,7 @@ function drawFaisca(e) {
   ctx.save();
   ctx.translate(e.x + Math.sin(clock * 2.2 + e.seed) * 5, e.y);
   const r = w * (0.8 + pulso * 0.06);                   // brilho (aparece mesmo no escuro)
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, 'rgba(255,240,120,0.45)'); gr.addColorStop(1, 'rgba(120,230,255,0)');
-  ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+  nevoaBola(ctx, '255,240,120', 0, 0, r, 0.45);
   ctx.scale(sc, sc);
   if (e.cadeia !== undefined) ctx.scale(1.15, 1.15);    // vai estourar na cadeia: incha
   const im = ENG.faisca;

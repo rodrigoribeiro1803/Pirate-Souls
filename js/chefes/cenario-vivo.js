@@ -100,8 +100,7 @@ function cenaAr(nome, F, t, a) {
     const p = 0.5 + 0.5 * Math.sin(t * 1.7), x = F.x + 0.5 * F.w, y = F.y + 0.41 * F.h, r = F.w * 0.09;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.10 + 0.30 * p);
     ctx.translate(x, y); ctx.scale(1, 2.9);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(110,235,250,0.8)'); g.addColorStop(1, 'rgba(60,190,220,0)');
-    ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
+    nevoaBola(ctx, '110,235,250', 0, 0, r, 0.8); ctx.restore();
   }
   if (tipo === 'nevoa') {
     const im = cenaTufo(cor);

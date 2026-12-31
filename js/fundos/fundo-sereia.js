@@ -30,15 +30,13 @@ function sereiaBackgroundReady() { return sbgOk(sbgBase); }
 // alga balançando: o pé fica parado e a ponta balança mais
 function sbgDrawPlant(ctx, p, t, phase) {
   if (!sbgOk(p.img)) return;
-  const sliceH = 8, amp = 20;
-  for (let sy = 0; sy < p.h; sy += sliceH) {
-    const hh = Math.min(sliceH, p.h - sy);
-    const mid = (sy + hh / 2) / p.h;
-    const d = p.pivot === 'base' ? 1 - mid : mid;          // 0 no pé, 1 na ponta
-    const off = Math.sin(t * 1.5 + phase + d * 2.6) * amp * d * d
-              + Math.sin(t * 2.7 + phase * 2) * 4 * d;
-    ctx.drawImage(p.img, 0, sy, p.w, hh, p.x + off, p.y + sy, p.w, hh + 0.6);
-  }
+  const amp = 20;
+  ctx.save(); ctx.translate(p.x, p.y);
+  faixasLado(ctx, p.img, 0, p.w, 0, p.h, 30, y => {
+    const d = p.pivot === 'base' ? 1 - y / p.h : y / p.h;          // 0 no pé, 1 na ponta
+    return Math.sin(t * 1.5 + phase + d * 2.6) * amp * d * d + Math.sin(t * 2.7 + phase * 2) * 4 * d;
+  });
+  ctx.restore();
 }
 
 // bolha: anel creme, miolo claro e um brilhinho

@@ -64,9 +64,7 @@ function drawBruxaBackground(ctx, W, H, t, entry) {
         const a = Math.max(0, Math.sin(t * 1.4 + v.f));
         if (a <= 0.05) continue;
         const x = v.x * W + Math.sin(t * 0.7 + v.f) * 14, y = v.y * H + Math.cos(t * 0.9 + v.f) * 10;
-        const g2 = ctx.createRadialGradient(x, y, 0, x, y, 9);
-        g2.addColorStop(0, 'rgba(190,255,150,' + (0.8 * a) + ')'); g2.addColorStop(1, 'rgba(190,255,150,0)');
-        ctx.fillStyle = g2; ctx.fillRect(x - 9, y - 9, 18, 18);
+        nevoaBola(ctx, '190,255,150', x, y, 9, (0.8 * a));
     }
     ctx.restore();
     return true;

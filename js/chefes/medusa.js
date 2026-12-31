@@ -83,7 +83,7 @@ function medusaTick(dt) {
   for (const e of enemies) if (e.kind === 'barrilmed' && e.petT < 1) e.petT = Math.min(1, e.petT + dt / 0.35);
 }
 function medusaBarril() {
-  enemies.push({ x: 40 + Math.random() * (W - 80), y: BOSS_NASCE_Y, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+  enemies.push({ x: nasceX(), y: BOSS_NASCE_Y, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
     seed: Math.random() * 6.28, kind: 'barrilmed', born: 0, pedra: false, petT: 1, mira: 0 });
   sfx('inimigoAgua');
 }

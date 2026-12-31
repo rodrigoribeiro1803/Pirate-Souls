@@ -445,23 +445,33 @@ function drawPauseScreen() {
     ctx.textBaseline = 'alphabetic';
 }
 
+// onde nasce quem cai do alto: longe da coluna do botão de pausa, para o símbolo nunca ficar escondido
+const nasceX = () => 44 + Math.random() * (W - 44 - Math.max(78, W * 0.1));
+// os corações ficam transparentes enquanto um barril passa por trás deles
+let hudClaro = 1;
+function hudClareia() {
+    const passa = enemies.some(e => e.y > -25 && e.y < 92 && e.x > W - 160);
+    hudClaro += ((passa ? 0.34 : 1) - hudClaro) * (passa ? 0.18 : 0.08); return hudClaro;
+}
+
 // ---------- Pontuação grande ao fundo ----------
+// (o número é pintado uma vez quando muda e reaproveitado: letra desse tamanho é cara de desenhar a cada quadro)
+let placarCv = null, placarK = '';
 function drawBigScore() {
-    const txt = String(Math.round(shownScore));
-    let size = Math.min(W * 0.62, 300);
-    ctx.font = size + 'px Rye, "New Rocker", Georgia, serif';
-    const mw = ctx.measureText(txt).width;
-    if (mw > W * 0.9) size *= W * 0.9 / mw;
-    const k = 1 + scoreBump * 0.35;
-    ctx.save();
-    ctx.translate(W / 2, H * 0.4); ctx.scale(k, k);
-    ctx.font = size + 'px Rye, "New Rocker", Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.2 + scoreBump * 0.35;
-    ctx.lineWidth = size * 0.035; ctx.strokeStyle = '#150c06';
-    ctx.strokeText(txt, 0, 0);
-    ctx.fillStyle = '#F2D58A'; ctx.fillText(txt, 0, 0);
-    ctx.restore(); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+    const txt = String(Math.round(shownScore)), dpr = telaDpr(), id = txt + '|' + W + '|' + dpr + '|' + document.fonts.size;
+    if (id !== placarK) {
+        placarK = id; if (!placarCv) placarCv = document.createElement('canvas');
+        let size = Math.min(W * 0.62, 300);
+        const c = placarCv, g = c.getContext('2d'), fonte = () => size + 'px Rye, "New Rocker", Georgia, serif';
+        g.font = fonte(); const mw = g.measureText(txt).width; if (mw > W * 0.9) size *= W * 0.9 / mw;
+        c.larg = Math.min(mw, W * 0.9) + size * 0.2; c.alt = size * 1.3; c.width = Math.ceil(c.larg * dpr); c.height = Math.ceil(c.alt * dpr);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.translate(c.larg / 2, c.alt / 2); g.font = fonte(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.globalAlpha = 0.2; g.lineWidth = size * 0.035; g.strokeStyle = '#150c06'; g.strokeText(txt, 0, 0); g.fillStyle = '#F2D58A'; g.fillText(txt, 0, 0);
+    }
+    const k = 1 + scoreBump * 0.35, w = placarCv.larg * k, h = placarCv.alt * k;
+    const poe = a => { ctx.globalAlpha = a; ctx.drawImage(placarCv, W / 2 - w / 2, H * 0.4 - h / 2, w, h); };
+    poe(1); if (scoreBump > 0.02) { poe(Math.min(1, scoreBump * 1.2)); poe(Math.min(1, scoreBump * 1.2)); }   // acende um pouco quando pontua
+    ctx.globalAlpha = 1;
 }
 
 // ---------- Atualização ----------
@@ -526,7 +536,7 @@ function update(dt) {
     if (!bossBusy) spawnIn -= dt * espRitmo();
     if (!bossBusy && spawnIn <= 0) {
         enemies.push({
-            x: 40 + Math.random() * (W - 80),
+            x: nasceX(),
             y: -40,
             sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
             seed: Math.random() * 6.28,
@@ -1502,6 +1512,12 @@ function render() {
 
     if (state !== 'play') { drawMenu(); return; }
 
+    const parada = paused || (over && clock - overEm > 12);   // pausa (e fim de partida esquecido na tela): a cena vira foto (leve.js)
+    if (!fotoCena(parada)) { partidaPinta(); if (parada) fotoGuarda(); }
+    conqDesenhaAviso();   // "Conquista desbloqueada!"
+    fimPinta();
+}
+function partidaPinta() {
     ctx.save();   // tremor: mexe o cenário inteiro (o save fecha antes do botão de pausa)
     if (tremor > 0 && !paused) ctx.translate(Math.sin(clock * 83) * tremor * TREMOR_PX, Math.cos(clock * 67) * tremor * TREMOR_PX * 0.6);
     finalCamera();   // golpe final: chega perto do chefe (impacto.js)
@@ -1517,7 +1533,7 @@ function render() {
     drawShip();
     drawFoam();
     if (!tapado) marLuz(ctx, W, H, clock);   // luz da hora no convés (fundo-mar.js)
-    if (!tapado) climaFrente();
+    if (!tapado) { climaFrente(); chegadaFrente(); }
     espFundo();   // frio nas bordas (barris.js)
     drawSereia();
     entradaDesenha();   // o chefe se impõe (cena.js)
@@ -1643,6 +1659,7 @@ function render() {
     const cheiosV = Math.ceil(vermelhas - 1e-6);
     const nHearts = Math.max(3, cheiosV + livesOuro);   // 4º coração aparece com o Rum de Vida (rum.js)
     const heartGold = coracaoOuroImg(), bate = tensaoLiga() ? tensaoBate() : 0;   // na última vida, o coração bate
+    ctx.globalAlpha = hudClareia();
     for (let i = 0; i < nHearts; i++) {
         const hx = W - 16 - hs / 2 - i * (hs + hgap);   // da direita para a esquerda
         const j = nHearts - 1 - i;                      // posição a partir da esquerda: vermelhos, depois dourados
@@ -1669,6 +1686,7 @@ function render() {
         }
         if (pulsa) ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
     ctx.restore();   // fim do tremor
     tensaoDesenha();   // última vida (cena.js)
@@ -1686,8 +1704,8 @@ function render() {
     drawBossUI();   // barra de vida, avisos, névoa (chefes.js)
     ilhaProgressoDesenha();   // quanto falta para o Guardião e o chefe (ilhas.js)
     drawGoldTimer();   // contador do Modo Ouro
-    conqDesenhaAviso();   // "Conquista desbloqueada!"
-
+}
+function fimPinta() {   // o que fica por cima da cena: pausa e fim de partida
     if (paused) drawPauseScreen();
     if (over) {
         const fimU = Math.min(1, (clock - overEm) / 0.3); botoesZera();
