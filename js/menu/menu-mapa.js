@@ -334,6 +334,39 @@ function logoLamina(t) {
     }
     ctx.restore();
 }
+// poder azul da blaster: a luz sobe pelo cano anel por anel, junta na lente e sai num pulso curto, na direção do cano (medidas na arte do logo)
+const LOGO_TIRO = 2.1, LOGO_ANEIS = [[778.8, 182], [800, 170.5], [820, 160.5], [840, 150]], LOGO_LENTE = [881.7, 128.8], LOGO_CANO = -0.476;   // LOGO_TIRO: segundos depois do reflexo da espada começar
+const LOGO_FAISCAS = [[-0.9, 42, 3.6], [-0.35, 62, 3], [0.1, 50, 4], [0.55, 66, 3], [1.1, 40, 3.4], [-1.9, 30, 2.6], [2, 32, 2.6]];   // ângulo, distância e tamanho
+// (mistura normal de propósito: somando luz, o azul virava branco no papel claro do dia)
+function logoBlaster(t, longe) {
+    if (t < 0 || t > 2.1) return;
+    const SAI = 1.12, VOO = 0.42, [lx, ly] = LOGO_LENTE, azul = '30,130,255', claro = '150,230,255', sobe = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    const apaga = 1 - sobe(SAI, SAI + 0.35);
+    ctx.save(); ctx.lineCap = 'round';
+    const c = sobe(0, 0.3) * apaga;                                   // a cápsula do corpo enche primeiro
+    if (c > 0) nevoaBola(ctx, azul, 684, 229, 34, 0.6 * c);
+    LOGO_ANEIS.forEach(([x, y], i) => {                                // anéis, um depois do outro
+        const n = t - 0.2 - i * 0.17; if (n < 0) return; const pico = Math.exp(-Math.max(0, n - 0.08) * 5), a = Math.min(1, n / 0.08) * (0.45 + 0.55 * pico) * apaga; if (a <= 0) return;
+        nevoaBola(ctx, azul, x, y, 40, 0.65 * a);
+        ctx.globalAlpha = a; ctx.strokeStyle = 'rgb(' + claro + ')'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.ellipse(x, y, 25, 8, 1.12, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    });
+    const j = sobe(0.72, SAI) ** 2 * (1 - sobe(SAI + 0.05, SAI + 0.3));   // a lente junta a energia
+    if (j > 0) { nevoaBola(ctx, azul, lx, ly, 20 + 34 * j, 0.9 * j); nevoaBola(ctx, '235,250,255', lx, ly, 8 + 12 * j, j); }
+    const v = (t - SAI) / VOO, dx = Math.cos(LOGO_CANO), dy = Math.sin(LOGO_CANO);
+    if (v > 0 && v < 1) {                                             // o pulso: cabeça clara e cauda azul
+        const d = 14 + (longe - 14) * (1 - (1 - v) * (1 - v)), a = Math.min(1, v * 8) * (1 - v * v * 0.35);
+        ctx.save(); ctx.translate(lx + dx * d, ly + dy * d); ctx.rotate(LOGO_CANO);
+        ctx.save(); ctx.scale(2.1, 1); nevoaBola(ctx, azul, -10, 0, 40, a); nevoaBola(ctx, claro, -3, 0, 21, a); ctx.restore();
+        ctx.scale(1.7, 1); nevoaBola(ctx, '255,255,255', 5, 0, 11, a, 0.35); ctx.restore();
+    }
+    const f = (t - SAI - VOO * 0.9) / 0.5;
+    if (f > 0 && f < 1) {                                             // e se desfaz em faíscas
+        const x = lx + dx * longe, y = ly + dy * longe, s = 1 - (1 - f) * (1 - f);
+        nevoaBola(ctx, azul, x, y, 30 + 26 * s, 0.8 * (1 - f) * (1 - f));
+        for (const [g, l, r] of LOGO_FAISCAS) ponto(ctx, claro, x + Math.cos(LOGO_CANO + g) * l * s, y + Math.sin(LOGO_CANO + g) * l * s + 14 * f * f, r * (1 - f * 0.6), 1 - f);
+    }
+    ctx.restore();
+}
 function mapaLogo() {
     const { lw, lh, lx, ly } = mapaLogoGeom();
     const bob = 0, sc = 1, rot = 0;   // logo parada (só o brilho pisca)
@@ -349,9 +382,7 @@ function mapaLogo() {
     }
     if (ok(logoImg)) {
         const e = lw / 900;   // tamanho de um pontinho da arte (900 de largura) na tela
-        const a = Math.max(0, Math.sin(clock * 1.3 - 1)) ** 4;   // pontinho de luz na lente da blaster
-        mapaBrilho(lw * 0.481, -lh * 0.286, (3 + a * 8) * e, a);
-        ctx.translate(-lw / 2, -lh / 2); ctx.scale(e, e); logoLamina(clock % LOGO_FIO_T);
+        ctx.translate(-lw / 2, -lh / 2); ctx.scale(e, e); logoLamina(clock % LOGO_FIO_T); logoBlaster(clock % LOGO_FIO_T - LOGO_TIRO, Math.min(215, (W - 12 - lx - lw * 0.48) / e / 0.889));   // primeiro a espada, depois o tiro
     }
     ctx.restore();
 }
