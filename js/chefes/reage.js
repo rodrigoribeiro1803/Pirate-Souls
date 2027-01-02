@@ -10,7 +10,7 @@
 // ---------- 1. Jasper ----------
 const ENCOLHE_T = 1.15;       // segundos do susto da fúria (mãos na cabeça, depois braços cruzados encarando)
 const ESPADA_ERGUIDA = 158;   // comprimento da espada na vitória (px do quadro 418x277)
-const PUNHO = { classico: [282, 62], explorador: [147, 61, 1], almirante: [276, 69], fantasma: [276, 69], esqueleto: [280, 70], corsario: [275, 69], rei: [276, 66] };   // centro do punho erguido em comemorando-1. 3º número = 1: punho do lado esquerdo, a espada espelha. ROUPA NOVA: pôr aqui
+const PUNHO = { classico: [282, 62], explorador: [147, 61, 1], almirante: [276, 69], fantasma: [276, 69], esqueleto: [280, 70], corsario: [275, 69], rei: [276, 66], labirinto: [279, 73], gladiador: [272, 85], olimpo: [278, 68], submundo: [278, 64], mares: [278, 73] };   // centro do punho erguido em comemorando-1. 3º número = 1: punho do lado esquerdo, a espada espelha. ROUPA NOVA: pôr aqui
 let encolheEspera = 0;        // a fúria começou no meio de um golpe: espera a pose do golpe acabar
 let venceT = -1, venceEspada = false;   // segundos desde o golpe final (-1 = não venceu)
 

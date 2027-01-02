@@ -23,6 +23,7 @@ const CARGA_FILA = [];     // imagens esperando: { im, url, pri }
 let CARGA_BAIXANDO = 0;
 const CARGA_DESCENDO = new Set();   // urls da fila que estão baixando agora
 const cargaLS = (k, pad) => { try { return localStorage.getItem(k) || pad; } catch (e) { return pad; } };
+const CARGA_GRATIS = { trirreme: 'kraken' };   // navio grátis de cada capítulo: o chefe que abre o capítulo
 // prioridade na fila de fundo (menor = antes); -1 = essencial, baixa já na abertura
 function cargaPrioridade(url) {
     const m = /assets\/images\/(.+)$/.exec(url); if (!m) return -1;
@@ -40,7 +41,8 @@ function cargaPrioridade(url) {
     r = /^barco\/(\w+)-\d\.png$/.exec(p);
     if (r && CARGA_PETS.includes(r[1])) return r[1] === cargaLS('pirateMascote', 'gaivota') ? -1 : 45;
     r = /^barco\/navios\/(\w+)\//.exec(p);
-    if (r) return r[1] === cargaLS('pirateNavio', 'classico') ? -1 : 50;
+    if (r && CARGA_GRATIS[r[1]] && cargaLS('pirateIlhas', '').includes(CARGA_GRATIS[r[1]])) return -1;   // navio grátis de capítulo já aberto
+    if (r) return r[1] === cargaLS('pirateNavio', 'classico') || cargaLS('pirateNavioCap', '').includes('"' + r[1] + '"') ? -1 : 50;
     r = /^capitao\/(?:roupas\/)?(\w+)\//.exec(p);   // roupas do Jasper: assets/images/capitao/roupas/<id>/
     if (r) return r[1] === cargaLS('pirateCapitao', 'classico') ? -1 : 60;
     return -1;

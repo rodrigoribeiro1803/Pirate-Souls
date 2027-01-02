@@ -49,6 +49,9 @@ function mascoteAtual() { return mascoteOk(mascoteEquip) ? mascoteEquip : 'gaivo
 //   barco-conves.png (1600×319), mastro.png, bandeira-1.png (248×200, com o mastro na ponta esquerda)
 //   e, opcional, garrafa.png (o navio na garrafa do livro; sem ela o livro mostra uma miniatura do convés).
 // Sem as imagens, o navio aparece como "Em breve" no livro e não dá para comprar.
+// NAVIOS POR CAPÍTULO (regra dele, 02-01-2027): cada capítulo tem 1 navio grátis (preco: 0) e 5 à venda, e eles só navegam na história daquele capítulo;
+// no Infinito e no Difícil vale qualquer um. capitulo = de qual capítulo é (sem o campo: 1). ilha = chefe que precisa cair para liberar a COMPRA.
+// Enquanto um capítulo não tem navio grátis, o clássico navega nele.
 const NAVIOS = {
     classico: { nome: 'Navio Clássico', preco: 0, pasta: 'barco/',
                 texto: 'O velho navio de Jasper. Range a cada onda e carrega as marcas de muitas tempestades, mas nunca afundou.' },
@@ -58,21 +61,32 @@ const NAVIOS = {
                 texto: 'Leve e rápida, feita com a madeira das ilhas do sul. Corta as ondas antes que o inimigo perceba sua chegada.' },
     galeao:   { nome: 'Galeão Real', preco: 2500,
                 texto: 'Tomado da frota do rei numa noite de tempestade. Até hoje a coroa oferece ouro por quem o comanda.' },
-    junco:    { nome: 'Junco do Dragão', preco: 3200,
-                texto: 'Veio dos mares do Oriente, com lanternas vermelhas e um dragão dourado na vela. Nunca perdeu uma batalha.' },
-    nordico:  { nome: 'Drakkar Nórdico', preco: 3600, capitulo: 4,   // decisão dele (30-12-2026): guardado para os Reinos Nórdicos; só aparece na loja para quem já tem
-                texto: 'Escudos na amurada e uma cabeça de dragão na proa. Os guerreiros que o remavam nunca voltaram para casa.' },
     fantasma: { nome: 'Navio Fantasma', preco: 4000,
                 texto: 'Ninguém sabe quem era o dono. À noite, ainda se ouvem passos no convés vazio.' },
-    congelado: { nome: 'Navio Congelado', preco: 5000,
-                texto: 'Passou cem anos preso no gelo do norte. Quando o gelo se partiu, voltou a navegar sozinho.' },
     tesouro:  { nome: 'Navio do Tesouro Amaldiçoado', preco: 6000,
                 texto: 'Coberto de ouro roubado do casco à bandeira. Todos os que o comandaram desapareceram no mar.' },
-    vulcao:   { nome: 'Navio Vulcânico', preco: 8000,
-                texto: 'Forjado em pedra de vulcão, com lava correndo pelas frestas. O mar ferve por onde ele passa.' }
+    // Capítulo 2
+    trirreme: { nome: 'Trirreme Grega', preco: 0, capitulo: 2,   // o grátis do capítulo (arte de 02-01-2027)
+                texto: 'Navio de guerra dos antigos gregos, com esporão de bronze e remos em fila. O olho na proa vigia os perigos do mar.' },
+    morgana:  { nome: 'Navio da Morgana', preco: 3000, capitulo: 2, ilha: 'medusa',   // arte de 02-01-2027
+                texto: 'Casco escuro com frisos de ouro e uma rosa dourada na vela vermelha. De longe, todo o mar sabe de quem ele é.' },
+    vulcao:   { nome: 'Navio Vulcânico', preco: 8000, capitulo: 2, ilha: 'ciclope',
+                texto: 'Forjado na bigorna do Ciclope, com lava correndo pelas frestas. O mar ferve por onde ele passa.' },
+    olimpo:   { nome: 'Navio do Olimpo', preco: 5000, capitulo: 2, ilha: 'zeus',   // arte de 02-01-2027
+                texto: 'Madeira branca, ouro e o raio de Zeus na vela. Quando as nuvens se fecham, ele navega como se a tempestade fosse sua.' },
+    submundo: { nome: 'Barca do Submundo', preco: 6000, capitulo: 2, ilha: 'hades',   // arte de 02-01-2027
+                texto: 'Madeira negra, prata e duas lanternas que nunca se apagam. Foi feita para atravessar as águas onde ninguém mais navega.' },
+    coral:    { nome: 'Navio de Coral', preco: 2000, capitulo: 2, ilha: 'afrodite',   // voltou em 02-01-2027 (pedido dele) como o navio da Afrodite
+                texto: 'Erguido do fundo do mar por mãos que ninguém viu. A cada viagem, um novo coral cresce em seu casco.' },
+    // Capítulo 4 (guardados: só aparecem na loja quando o capítulo existir, ou para quem já tem).
+    // O Drakkar vira o grátis do capítulo: trocar o preço para 0 e devolver 3600 a quem comprou (combinado com ele em 02-01-2027)
+    nordico:  { nome: 'Drakkar Nórdico', preco: 3600, capitulo: 4,
+                texto: 'Escudos na amurada e uma cabeça de dragão na proa. Os guerreiros que o remavam nunca voltaram para casa.' },
+    congelado: { nome: 'Navio Congelado', preco: 5000, capitulo: 4,
+                texto: 'Passou cem anos preso no gelo do norte. Quando o gelo se partiu, voltou a navegar sozinho.' }
 };
 // saíram do Estaleiro em 2026-12-22 (não combinam com o tema pirata; as artes seguem em barco/navios/): quem tinha recebe o ouro de volta (game.js)
-const NAVIOS_RETIRADOS = { coral: 2000, robo: 7000 };
+const NAVIOS_RETIRADOS = { robo: 7000, junco: 3200 };   // junco: 02-01-2027, nenhum capítulo é no Oriente
 const NAVIO_PECAS = ['barco-conves', 'mastro', 'bandeira-1'];   // (bandeira-2 e -3 saíram de uso: o pano ondula por código, a partir da bandeira-1)
 const NAVIO_IMG = {};
 for (const id in NAVIOS) {
@@ -86,8 +100,24 @@ const navioOk = id => NAVIO_PECAS.every(n => navioImgOk(id, n));
 let navioEquip = 'classico';
 try { navioEquip = localStorage.getItem('pirateNavio') || 'classico'; } catch (e) { }
 if (!NAVIOS[navioEquip]) navioEquip = 'classico';
-function navioEquipa(id) { navioEquip = id; try { localStorage.setItem('pirateNavio', id); } catch (e) { } }
-function navioAtual() { return navioEquip !== 'classico' && navioOk(navioEquip) ? navioEquip : 'classico'; }   // sem as imagens, volta para o clássico
+// navioEquip = o do Infinito e do Difícil (o último escolhido); navioCap = { capítulo: navio } na história
+const navioCapDe = id => NAVIOS[id].capitulo || 1;
+const navioGratis = c => Object.keys(NAVIOS).find(id => !NAVIOS[id].preco && navioCapDe(id) === c) || 'classico';
+let navioCap = null;
+try { navioCap = JSON.parse(localStorage.getItem('pirateNavioCap') || 'null'); } catch (e) { }
+if (!navioCap || typeof navioCap !== 'object') navioCap = { [navioCapDe(navioEquip)]: navioEquip };   // quem já jogava: o navio dele vale no capítulo dele
+function navioEquipa(id) {
+    navioEquip = id;
+    if (id === 'classico') for (const c in navioCap) if (navioGratis(+c) === 'classico') delete navioCap[c];   // capítulo ainda sem navio grátis: o clássico volta nele também
+    navioCap[navioCapDe(id)] = id;
+    try { localStorage.setItem('pirateNavio', id); localStorage.setItem('pirateNavioCap', JSON.stringify(navioCap)); } catch (e) { }
+}
+const navioEmUso = id => navioEquip === id && navioDoCap(navioCapDe(id)) === id;
+function navioDoCap(c) { const id = navioCap[c]; return id && NAVIOS[id] && navioCapDe(id) === c ? id : navioGratis(c); }
+function navioAtual() {
+    const id = typeof modoJogo !== 'undefined' && modoJogo === 'historia' ? navioDoCap(ilhaCap(ilhaAtual) + 1) : navioEquip;
+    return id !== 'classico' && navioOk(id) ? id : 'classico';
+}   // sem as imagens, volta para o clássico
 function navioImg(n) { return NAVIO_IMG[navioAtual() + ':' + n]; }   // peça do navio equipado (barco-conves, mastro, bandeira-1...)
 
 // ---------- Roupas do Jasper (só visuais: trocam a roupa do capitão no convés e o retrato do livro) ----------
@@ -97,6 +127,7 @@ function navioImg(n) { return NAVIO_IMG[navioAtual() + ':' + n]; }   // peça do
 //   os 11 quadros capitao-parado-1, capitao-comemorando-1..3, capitao-dano-1..3, capitao-canhao-1..4
 //   (418×277, mesmo enquadramento do clássico), retrato.png (o do livro). O boneco da Bruxa é o coringa, igual para todas.
 // Sem os quadros, a roupa aparece como "Em breve" no livro e não dá para comprar.
+// capitulo e ilha funcionam como nos navios, mas só para aparecer e liberar a compra: a roupa comprada serve em qualquer capítulo. Meta dele: 5 por capítulo.
 const CAPITAES = {   // coleção de 7 roupas criada por ele (16-12); preços provisórios, raro = caro
     classico:   { nome: 'Pirata Clássico', preco: 0, pasta: 'capitao/', retrato: 'capitao/retrato.png',
                   texto: 'A roupa com que Jasper deixou o porto. Gasta pelo sal e pelo vento, mas sempre pronta para a próxima viagem.' },
@@ -111,7 +142,18 @@ const CAPITAES = {   // coleção de 7 roupas criada por ele (16-12); preços pr
     corsario:   { nome: 'Corsário das Trevas', preco: 4000,
                   texto: 'Preto e vermelho, o traje dos corsários que atacavam sem bandeira. Quando ele surge no horizonte, o mar se cala.' },
     rei:        { nome: 'Rei dos Sete Mares', preco: 6000,
-                  texto: 'Ouro, joias e uma coroa forjada com o tesouro de sete reinos. A roupa mais rara já vista nos sete mares.' }
+                  texto: 'Ouro, joias e uma coroa forjada com o tesouro de sete reinos. A roupa mais rara já vista nos sete mares.' },
+    // Capítulo 2 (artes de 02-01-2027)
+    labirinto:  { nome: 'Herói do Labirinto', preco: 2000, capitulo: 2, ilha: 'minotauro',
+                  texto: 'Couro, bronze e um novelo de fio vermelho no cinto. Quem entra no labirinto com ele sempre encontra o caminho de volta.' },
+    gladiador:  { nome: 'Gladiador', preco: 3000, capitulo: 2, ilha: 'ares',
+                  texto: 'Aço, bronze e a crista dos campeões. Só veste esta armadura quem saiu de pé da arena do deus da guerra.' },
+    olimpo:     { nome: 'Toga do Olimpo', preco: 3500, capitulo: 2, ilha: 'zeus',
+                  texto: 'Pano cor de marfim, ouro e louros no chapéu. Traje de quem subiu ao Olimpo e enfrentou o raio de frente.' },
+    submundo:   { nome: 'Manto do Submundo', preco: 4500, capitulo: 2, ilha: 'hades',
+                  texto: 'Prata fosca e forro cor de vinho. O manto de quem desceu ao reino dos mortos e voltou para contar.' },
+    mares:      { nome: 'Armadura das Marés', preco: 6000, capitulo: 2, ilha: 'poseidon',
+                  texto: 'Bronze marcado pelo sal e coroa de coral. A armadura de quem enfrentou o senhor dos mares e ficou de pé.' }
 };
 // capitães antigos (até a v1.1.7): saíram do jogo sem devolver o ouro (decisão dele, 16-12). A compra é apagada da loja.
 const CAPITAES_ANTIGOS = ['mare', 'cozinheiro', 'monoculo', 'ruiva', 'tempestade', 'barbaferro', 'urso'];
@@ -132,6 +174,21 @@ try { capitaoEquip = localStorage.getItem('pirateCapitao') || 'classico'; } catc
 if (!CAPITAES[capitaoEquip]) capitaoEquip = 'classico';
 function capitaoEquipa(id) { capitaoEquip = id; try { localStorage.setItem('pirateCapitao', id); } catch (e) { } }
 function capitaoAtual() { return capitaoEquip !== 'classico' && capitaoOk(capitaoEquip) ? capitaoEquip : 'classico'; }   // sem as imagens, volta para o clássico
+
+// silhueta de um item de capítulo que o jogador ainda não alcançou (pintada uma vez; sem ctx.filter, que o iPhone não tem)
+const SILHUETAS = new Map();
+function silhuetaDesenha(im, cx, cy, caixa) {
+    if (!im || !im.complete || !im.naturalWidth) return;
+    let c = SILHUETAS.get(im.src);
+    if (!c) {
+        c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        const q = c.getContext('2d'); q.drawImage(im, 0, 0);
+        q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.9; q.fillStyle = '#3A2413'; q.fillRect(0, 0, c.width, c.height);
+        SILHUETAS.set(im.src, c);
+    }
+    const ar = c.width / c.height, w = ar >= 1 ? caixa : caixa * ar, h = w / ar;
+    ctx.drawImage(c, cx - w / 2, cy - h / 2, w, h);
+}
 
 // figura do navio no livro da taverna: a garrafa, ou uma miniatura (convés + mastro com a bandeira)
 function navioMiniatura(id, cx, cy, r) {

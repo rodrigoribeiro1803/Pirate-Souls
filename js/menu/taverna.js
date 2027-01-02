@@ -765,7 +765,7 @@ for (const k in TAV_CATALOGO) for (const it of TAV_CATALOGO[k].itens) if (it.img
 // o que é seu (navios e capitães). Os clássicos já vêm de graça.
 let tavDono = {};
 try { tavDono = JSON.parse(localStorage.getItem('pirateLoja') || '{}') || {}; } catch (e) { tavDono = {}; }
-function tavTem(cat, id) { return id === 'classico' || id === 'gaivota' || !!tavDono[cat + ':' + id]; }   // os clássicos (e a gaivota) já vêm de graça
+function tavTem(cat, id) { return id === 'classico' || id === 'gaivota' || !!tavDono[cat + ':' + id] || (cat === 'navios' && !!NAVIOS[id] && !NAVIOS[id].preco && capAberto(navioCapDe(id) - 1)); }   // os clássicos (e a gaivota) já vêm de graça
 function tavSalvaDono() { try { localStorage.setItem('pirateLoja', JSON.stringify(tavDono)); } catch (e) { } }
 
 let tavPag = 0, tavVira = null;     // página aberta e animação de virar { de, para, t }
@@ -793,14 +793,34 @@ function tavBotoesEspada(cat, it, G) {
     return { usar: { x: x, y: c.y, w: w, h: c.h }, quadro: { x: x + w + vao, y: c.y, w: w, h: c.h } };
 }
 
+// navios e roupas de capítulo (3 estados, regra dele de 17-12): 'misterio' = capítulo não alcançado, só a silhueta;
+// 'trancado' = vê, mas falta vencer a ilha (campo ilha); null = à venda (ou já é seu)
+function tavTrava(cat, it) {
+    const d = cat === 'navios' ? NAVIOS[it.id] : cat === 'capitaes' ? CAPITAES[it.id] : null;
+    if (!d || tavTem(cat, it.id)) return null;
+    if (!capAberto((d.capitulo || 1) - 1)) return 'misterio';
+    return d.ilha && !ILHAS_TESTE && !ilhasVencidas().includes(d.ilha) ? 'trancado' : null;
+}
+// linha pequena em cima do botão: de qual capítulo é, ou o que falta para liberar
+function tavNota(cat, it, trava) {
+    const d = cat === 'navios' ? NAVIOS[it.id] : cat === 'capitaes' ? CAPITAES[it.id] : null;
+    if (!d) return null;
+    const c = d.capitulo || 1;
+    if (trava === 'misterio') return 'Chegue ao Capítulo ' + c + ' para descobrir';
+    if (trava) { const i = ILHAS.findIndex(x => x.chefe === d.ilha); return 'Para liberar, vença: ' + ilhaChefeNome(i); }
+    if (cat !== 'navios') return null;
+    return (tavTem(cat, it.id) && capAberto(c - 1) && navioDoCap(c) === it.id ? 'Em uso no Capítulo ' : 'Navio do Capítulo ') + c;
+}
+
 // estado do botão de um item: { txt, pode, feito }
 function tavBotaoEstado(cat, it) {
     if (it.emBreve) return { txt: 'Em breve', pode: false, feito: false };
     if (it.mascote && !mascoteOk(it.mascote)) return { txt: 'Em breve', pode: false, feito: false };   // mascote sem as imagens ainda
     if (it.navio && !navioOk(it.navio)) return { txt: 'Em breve', pode: false, feito: false };         // navio sem as imagens ainda
     if (it.capitao && !capitaoOk(it.capitao)) return { txt: 'Em breve', pode: false, feito: false };   // roupa sem os quadros ainda
+    if (tavTrava(cat, it)) return { txt: 'Trancado', pode: false, feito: false };
     if (it.capitao && tavTem(cat, it.id)) return capitaoAtual() === it.capitao ? { txt: 'Vestindo', pode: false, feito: true } : { txt: 'Vestir', pode: true, feito: false };   // uma roupa por vez
-    if (it.navio && tavTem(cat, it.id)) return navioAtual() === it.navio ? { txt: 'Navegando', pode: false, feito: true } : { txt: 'Navegar', pode: true, feito: false };   // um navio por vez
+    if (it.navio && tavTem(cat, it.id)) return navioEmUso(it.navio) ? { txt: 'Navegando', pode: false, feito: true } : { txt: 'Navegar', pode: true, feito: false };   // um navio por vez
     if (it.mascote && tavTem(cat, it.id)) return mascoteEquip === it.mascote ? { txt: 'No navio', pode: false, feito: true } : { txt: 'Levar', pode: true, feito: false };   // mascotes: um no navio por vez
     if (it.arma && tavTem(cat, it.id)) return armaEquip === it.arma ? { txt: 'Equipado', pode: false, feito: true } : { txt: 'Equipar', pode: true, feito: false };   // armas: uma equipada por vez
     if (it.espada && tavTem(cat, it.id)) return espadaEquip === it.espada ? { txt: 'Em uso', pode: false, feito: true } : { txt: 'Usar', pode: true, feito: false };   // uma espada por vez
@@ -809,7 +829,7 @@ function tavBotaoEstado(cat, it) {
 }
 
 function tavPagina(cat, i, G) {
-    const it = TAV_CATALOGO[cat].itens[i], R = G.P;
+    const it = TAV_CATALOGO[cat].itens[i], R = G.P, trava = tavTrava(cat, it), some = trava === 'misterio';
     if (cat !== 'mascotes') lisaPrepara([i - 1, i, i + 1].map(k => TAV_CATALOGO[cat].itens[k]).filter(q => q && (q.navio || q.capitao || q.rum)).map(q => q.navio ? 'garrafa-' + q.navio : q.capitao ? 'roupa-' + q.capitao : 'rum-' + q.rum));
     else for (const k of [i - 1, i + 1]) { const q = TAV_CATALOGO[cat].itens[k]; if (q && tavOk(tavCatImgs[q.img])) vivoLiga(tavCatImgs[q.img], '../barco/' + q.mascote + '-1'); }   // os vizinhos já vêm vindo
     // papel
@@ -844,6 +864,8 @@ function tavPagina(cat, i, G) {
     ctx.restore();
     if (it.emBreve || (it.mascote && !mascoteOk(it.mascote)) || (it.navio && !navioOk(it.navio)) || (it.capitao && !capitaoOk(it.capitao))) {   // ainda não chegou: interrogação
         uiTxt('?', cx, fy + 4, fr * 1.1, '#6a4a2a', '#F4E6BC', FONTE_TXT, 6);
+    } else if (some) {
+        silhuetaDesenha(it.navio ? NAVIO_IMG[it.navio + ':garrafa'] : tavCatImgs[it.img], cx, fy, fr * 2.1);
     } else if (it.rum) {
         const im = rumImgs[it.rum], h = fr * 1.9;                // a bebida mexe na garrafa (vida.js)
         if (rumOk(im)) { const w = h * im.naturalWidth / im.naturalHeight; vidaPinta('rum-' + it.rum, im, cx - w / 2, fy + fr * 0.95 - h, w, h, 3); }
@@ -870,21 +892,23 @@ function tavPagina(cat, i, G) {
     // nome
     let ts = Math.min(R.w * 0.09, 26);
     ctx.font = ts + 'px ' + FONTE_TXT;
-    const tw = ctx.measureText(it.nome).width;
+    const nome = some ? (it.navio ? 'Navio misterioso' : 'Roupa misteriosa') : it.nome, tw = ctx.measureText(nome).width;
     if (tw > R.w * 0.84) ts *= R.w * 0.84 / tw;
-    uiTxt(it.nome, cx, R.y + R.h * 0.575, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 3);
+    uiTxt(nome, cx, R.y + R.h * 0.575, ts, '#6a1a0e', '#F4E6BC', FONTE_TXT, 3);
     ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.25, R.y + R.h * 0.62); ctx.lineTo(R.x + R.w * 0.75, R.y + R.h * 0.62); ctx.stroke();
     // texto (palavras com número, como "+1" e "12", saem em negrito vermelho para destacar)
-    const areaW = R.w * 0.8, top = R.y + R.h * 0.645, areaH = R.h * 0.14;
+    const areaW = R.w * 0.8, top = R.y + R.h * 0.645, areaH = R.h * (cat === 'navios' || trava ? 0.115 : 0.14);   // com a linha do capítulo, sobra menos espaço
     let fs = Math.min(R.w * 0.055, 17), linhas, lh;
     for (let k = 0; k < 12; k++) {
-        linhas = tavQuebra(it.texto, areaW, fs); lh = fs * 1.3;
+        linhas = tavQuebra(some ? 'Está em águas que você ainda não alcançou.' : it.texto, areaW, fs); lh = fs * 1.3;
         if (linhas.length * lh <= areaH) break; fs *= 0.93;
     }
     linhas.forEach((l, n) => tavLinhaMista(l, cx, top + n * lh, fs));
     // quantos runs tem
     if (it.rum) uiTxt('Você tem: ' + rumEstoque[it.rum], cx, G.comprar.y - 16, Math.min(18, R.w * 0.055), '#7a4a20', '#F4E6BC', FONTE_TXT, 3);
+    const nota = tavNota(cat, it, trava);
+    if (nota) { let ns = Math.min(18, R.w * 0.055); ctx.font = ns + 'px ' + FONTE_TXT; ns *= Math.min(1, R.w * 0.84 / ctx.measureText(nota).width); uiTxt(nota, cx, G.comprar.y - 16, ns, '#7a4a20', '#F4E6BC', FONTE_TXT, 3); }
     // botão de comprar
     const dois = tavBotoesEspada(cat, it, G), B = dois ? dois.usar : G.comprar, E = tavBotaoEstado(cat, it);
     ctx.save();
@@ -1057,6 +1081,7 @@ function tavVirar(dir) {
 
 function tavCompra(cat, it) {
     const E = tavBotaoEstado(cat, it);
+    if (E.txt === 'Trancado') { sfx('erro'); tavNegaT = clock; return; }
     if (it.emBreve || E.feito || E.txt === 'Em breve') { sfx('erro'); return; }
     if (it.arma && tavTem(cat, it.id)) { armaEquipa(it.arma); sfx('toque'); return; }   // já é sua: só equipa
     if (it.mascote && tavTem(cat, it.id)) { mascoteEquipa(it.mascote); sfx('toque'); return; }

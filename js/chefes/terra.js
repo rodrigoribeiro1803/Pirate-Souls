@@ -15,7 +15,7 @@ const CORTE_ESPERA = 0.08;    // o corte só sai quando o braço estica (s)
 const GOLPE_VIRA = 0.24;      // fração do golpe em que o braço desce
 const CORTE_POSE = 0.42;      // quanto tempo dura a pose do golpe (s)
 const GOLPE_ARMA = { adaga: 'capitao-golpe-', espada: 'capitao-espada-' };   // arma do Jasper em terra: adaga da rosa contra a Medusa; espada do Minotauro em diante (campo arma do chefe em CHEFES_NOVOS)
-const GOLPE_ROUPAS = ['classico', 'explorador', 'almirante', 'fantasma', 'esqueleto', 'corsario', 'rei'];   // roupas com as 2 poses do golpe (capitao-golpe-1.png e -3.png, com a adaga; capitao-espada-1.png e -3.png, com a espada). ROUPA NOVA: pôr as 4 imagens e o id aqui (sem elas, o Jasper comemora no golpe)
+const GOLPE_ROUPAS = ['classico', 'explorador', 'almirante', 'fantasma', 'esqueleto', 'corsario', 'rei', 'labirinto', 'gladiador', 'olimpo', 'submundo', 'mares'];   // roupas com as 2 poses do golpe (capitao-golpe-1.png e -3.png, com a adaga; capitao-espada-1.png e -3.png, com a espada). ROUPA NOVA: pôr as 4 imagens e o id aqui (sem elas, o Jasper comemora no golpe)
 
 // ---------- Estado ----------
 let terraMix = 0;             // 0 = no navio, 1 = em terra
@@ -57,7 +57,7 @@ function terraCarrega(arma) {
 // espada elemental na mão: pose do golpe de mão vazia (capitao-mao-1/-3.png) + a imagem da espada da loja, montadas uma vez só
 const GOLPE_MAO = {           // onde está a mão (px do quadro 418x277): [pose 1, pose 3] (scripts/espada_mao.py). ROUPA NOVA: pôr aqui
   classico: [[146.8, 95], [262.4, 182.7]], explorador: [[145.7, 92.4], [262.4, 183.2]], almirante: [[146.6, 97.7], [262, 183.7]], fantasma: [[141, 94], [266.3, 183.4]],
-  esqueleto: [[144.7, 97.8], [261.7, 183.9]], corsario: [[147.3, 94.4], [265.2, 182.7]], rei: [[143.3, 99.9], [257.5, 184.5]]
+  esqueleto: [[144.7, 97.8], [261.7, 183.9]], corsario: [[147.3, 94.4], [265.2, 182.7]], rei: [[143.3, 99.9], [257.5, 184.5]], labirinto: [[134.2, 100.3], [256.1, 181.2]], gladiador: [[137.4, 107.2], [255, 185.7]], olimpo: [[135.4, 102.9], [256.2, 183.5]], submundo: [[135.4, 102.9], [256.2, 183.5]], mares: [[136.2, 108.8], [255.7, 186.0]]
 };
 const GOLPE_ESPADA_TAM = 150; // comprimento da espada no quadro (px)
 const MAO_IMG = {}, GOLPE_PRONTO = {};   // roupa -> [pose 1, pose 3] sem espada; 'espada:roupa' -> as duas telas montadas

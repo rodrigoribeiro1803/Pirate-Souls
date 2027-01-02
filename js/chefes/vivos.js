@@ -116,6 +116,11 @@ const VIVOS = {                        // sobe: quanto a cabeça sobe com o ar; 
   '../capitao/roupas/esqueleto/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 24] },
   '../capitao/roupas/explorador/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 23] },
   '../capitao/roupas/fantasma/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 65, 50, 23] },
+  '../capitao/roupas/labirinto/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [187, 69, 53, 24] },
+  '../capitao/roupas/mares/capitao-parado-1': { fase: 0.9, sobe: 1.9, rec: [108, 194], olhos: [187, 65, 50, 24] },
+  '../capitao/roupas/submundo/capitao-parado-1': { fase: 0.6, sobe: 1.9, rec: [108, 194], olhos: [188, 66, 49, 23] },
+  '../capitao/roupas/olimpo/capitao-parado-1': { fase: 2.1, sobe: 1.9, rec: [108, 194], olhos: [189, 65, 49, 23] },
+  '../capitao/roupas/gladiador/capitao-parado-1': { fase: 1.6, sobe: 1.9, rec: [108, 194], olhos: [187, 75, 49, 24] },
   '../capitao/roupas/rei/capitao-parado-1': { fase: 1.1, sobe: 1.9, rec: [108, 194], olhos: [186, 67, 51, 23] },
 };
 const vivoOk = im => !!im && !!im.vivo && im.vivo.complete && im.vivo.naturalWidth > 0;

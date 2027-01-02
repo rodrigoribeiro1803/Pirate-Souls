@@ -119,7 +119,8 @@ if (TESTE_AQUI && /[?&]moedas\b/.test(location.search)) { wallet = 99999; save('
 // Só apaga as compras antigas da loja (a roupa equipada volta sozinha para a de sempre, conves.js).
 if (CAPITAES_ANTIGOS.some(id => tavDono['capitaes:' + id])) { for (const id of CAPITAES_ANTIGOS) delete tavDono['capitaes:' + id]; tavSalvaDono(); }
 for (const id in NAVIOS_RETIRADOS) if (tavDono['navios:' + id]) { delete tavDono['navios:' + id]; tavSalvaDono(); wallet += NAVIOS_RETIRADOS[id]; save('pirateGold', wallet); }   // navio que saiu da loja: devolve o ouro, uma vez só
-TAV_CATALOGO.navios.itens = TAV_CATALOGO.navios.itens.filter(it => { const c = NAVIOS[it.id].capitulo; return !c || capTemIlhas(c - 1) || tavTem('navios', it.id); });   // navio de um capítulo que ainda não existe fica guardado (quem comprou continua vendo)
+// item de um capítulo que ainda não existe no jogo fica guardado (quem comprou continua vendo)
+for (const [cat, lista] of [['navios', NAVIOS], ['capitaes', CAPITAES]]) TAV_CATALOGO[cat].itens = TAV_CATALOGO[cat].itens.filter(it => capTemIlhas((lista[it.id].capitulo || 1) - 1) || tavTem(cat, it.id));
 let current = [];
 let drawing = false;
 let capPose = 'idle', capT = 0;   // pose do capitão e quanto tempo ela ainda dura

@@ -14,7 +14,7 @@
 const RUNS = {
     vida:  { nome: 'Rum de Vida',  preco: 200, cor: '#B3261E', cor2: '#E25B4A', simbolo: 'coracao' },
     tempo: { nome: 'Rum de Tempo', preco: 250, cor: '#1F4E8C', cor2: '#4F8BD6', simbolo: 'ampulheta' },
-    ouro:  { nome: 'Rum de Ouro',  preco: 350, cor: '#B9801A', cor2: '#F2C14E', simbolo: 'moeda' },
+    ouro:  { nome: 'Rum de Ouro',  preco: 40, cor: '#B9801A', cor2: '#F2C14E', simbolo: 'moeda' },
     vigor: { nome: 'Rum de Vigor', preco: 400, cor: '#1E7A2E', cor2: '#5BD06A', simbolo: 'raio' }
 };
 const RUM_VIDA_MAX = 4;         // com o Rum de Vida dá para ficar com até 4 corações

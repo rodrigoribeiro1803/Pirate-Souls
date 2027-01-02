@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
-// CRÉDITOS (botão nos Ajustes): tela cheia, os nomes nascem na linha do mar, acima do navio, e sobem pelo céu do pôr do sol.
-// Arte: interface/carregando-fundo.jpg; o mar e o navio se mexem com vida/creditos-mar (scripts/creditos_mar.py + vida-lisa.js).
+// CRÉDITOS (botão nos Ajustes): tela cheia, os nomes nascem na linha do mar, acima da lua-relógio, e sobem pelo céu da noite.
+// Arte: a mesma do carregamento (interface/carregando-noir.jpg); o mar e o navio se mexem com vida/creditos-noir (scripts/creditos_mar_noir.py + vida-lisa.js).
 // Para mudar o texto, é só editar a lista CREDITOS (e as traduções em idioma.js).
 // ============================================================
 const CREDITOS = [
@@ -21,8 +21,8 @@ const CRED = { u: -9, t: 0, rola: 0, sai: 0, dedo: false, mar: null };
 function credX() { return { x: W - 34, y: 40, r: 20 }; }
 function credAberto() { return ajTela === 'creditos' && (state === 'settings' || (state === 'play' && paused && pauseAjustes)); }
 function credAbre() {
-    if (!CRED.ceu) { CRED.ceu = new Image(); CRED.ceu.src = 'assets/images/interface/carregando-fundo.jpg'; }   // sempre o pôr do sol
-    if (!CRED.mar) { CRED.mar = new Image(); CRED.mar.src = 'assets/images/vida/creditos-mar.webp'; }
+    CRED.ceu = CARGA_IMG.fundo;
+    if (!CRED.mar) { CRED.mar = new Image(); CRED.mar.src = 'assets/images/vida/creditos-noir.webp'; }
     ajTela = 'creditos'; CRED.u = -9; CRED.sai = 0; }
 // toque com os créditos abertos: o X volta para os Ajustes; o resto da tela só apressa (dedo parado)
 function credTap(x, y) {
@@ -76,25 +76,29 @@ function credDesenha() {
     botoesZera();
     ctx.save();
     ctx.globalAlpha = Math.min(1, D.t / CRED_ENTRA) * (1 - some);
-    // céu, sol, navio e mar
-    if (!ok(CRED.ceu)) { ctx.fillStyle = '#c27a63'; ctx.fillRect(0, 0, W, H); }   // a cor dele, enquanto a arte chega
-    const F = CRED.ceu, k = Math.max(W / 720, H / 1280), ox = (W - 720 * k) / 2, oy = (H - 1280 * k) / 2, mar = oy + 704 * k;
-    const vivo = ok(D.mar) && LISA.ok;
-    ctx.save();
-    if (vivo && ctx.globalAlpha < 1) { ctx.beginPath(); ctx.rect(0, 0, W, oy + 631 * k); ctx.clip(); }   // sumindo ou aparecendo: a faixa do mar não pode pintar duas vezes
-    ctx.drawImage(F, ox, oy, 720 * k, 1280 * k);
-    ctx.restore();
-    if (vivo) {
-        const c = clock; clock = q;   // na pausa o relógio do jogo para, mas o mar não
-        lisaPinta('creditos-mar', D.mar, ox, oy + 630 * k, 720 * k, 650 * k, 6.5);
-        clock = c;
+    // céu, lua-relógio, navio e mar: o horizonte desce um pouco, para os nomes terem céu escuro
+    ctx.fillStyle = '#04141e'; ctx.fillRect(0, 0, W, H);   // a cor do alto do céu, enquanto a arte chega
+    const F = CRED.ceu, k = Math.max(W / 1000, H / 1930), ox = (W - 1000 * k) / 2, oy = Math.min(H * 0.67 - 1093 * k, H * 0.16), lua = oy + 815 * k;
+    const vivo = ok(D.mar) && ok(F) && LISA.ok, y0 = 890;
+    if (ok(F)) {
+        ctx.save();
+        if (vivo && ctx.globalAlpha < 1) { ctx.beginPath(); ctx.rect(0, 0, W, oy + (y0 + 1) * k); ctx.clip(); }   // sumindo ou aparecendo: a faixa do mar não pode pintar duas vezes
+        if (oy > 0) { ctx.save(); ctx.translate(0, oy + 1); ctx.scale(1, -1); ctx.drawImage(F, 0, 0, 1000, (oy + 1) / k, ox, 0, 1000 * k, oy + 1); ctx.restore(); }   // o alto do céu continua espelhado
+        ctx.drawImage(F, ox, oy, 1000 * k, 1930 * k);
+        ctx.restore();
+        if (vivo) {
+            const c = clock; clock = q;   // na pausa o relógio do jogo para, mas o mar não
+            lisaPinta('creditos-noir', D.mar, ox, oy + y0 * k, 1000 * k, 1040 * k, 6.5);
+            clock = c;
+        }
+        ctx.save(); cargaLuzes(ox, oy, k, q); ctx.restore();   // holofote da cidade e lanterna do navio (carregando.js)
     }
     // coluna de nomes
     const L = Math.min(W * 0.84, 460), b = Math.min(W, 460, H * 0.6), max = L;
     const A = { logo: b * 0.62, secao: b * 0.085, nome: b * 0.15, espaco: b * 0.17, fim: b * 0.17, instagram: b * 0.17 };
     let y = 0, fimY = 0;
     for (const l of CREDITOS) { if (l.t === 'fim') fimY = y; y += A[l.t]; }
-    const nasce = mar - 66 * k, topo = Math.max(18, H * 0.03), faixa = b * 0.16;
+    const nasce = lua - 6 * k, topo = Math.max(18, H * 0.03), faixa = b * 0.16;
     const alvo = nasce - (topo + (nasce - topo) * 0.4) + fimY;          // para com o agradecimento no meio do céu
     const falta = alvo - D.rola, vel = H * CRED_VEL * (D.dedo && !D.sai ? 4 : 1);
     if (D.t > 0.4) D.rola += Math.min(falta, dt * vel * Math.min(1, (D.t - 0.4) / 1.2) * Math.min(1, 0.06 + falta / (H * 0.09)));   // começa e para macio
@@ -118,7 +122,7 @@ function credDesenha() {
             if (a > 0.6) credLink = R;
         } else {
             const sec = l.t === 'secao', fs = credFonte(l.s, b * (sec ? 0.05 : l.t === 'fim' ? 0.075 : 0.098), FONTE_TXT, max);
-            uiTxt(l.s, W / 2, cy, fs, sec ? '#FFD98A' : '#FFF3D2', '#3a1c34', FONTE_TXT, Math.max(3.5, fs * 0.16));
+            uiTxt(l.s, W / 2, cy, fs, sec ? '#FFD98A' : '#FFF3D2', '#0b1a24', FONTE_TXT, Math.max(3.5, fs * 0.16));
         }
     }
     ctx.globalAlpha = base;
