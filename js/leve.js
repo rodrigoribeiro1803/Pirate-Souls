@@ -120,7 +120,7 @@ function fotoCena(parada) {
     ctx.drawImage(fotoCv, 0, 0, W, H); return true;
 }
 function fotoGuarda() {
-    if (!fotoCv) fotoCv = document.createElement('canvas');
+    if (!fotoCv) { fotoCv = document.createElement('canvas'); fotoCv._opaca = true; }
     if (fotoCv.width !== canvas.width || fotoCv.height !== canvas.height) { fotoCv.width = canvas.width; fotoCv.height = canvas.height; }
     const g = fotoCv.getContext('2d', { alpha: false }); g.drawImage(canvas, 0, 0); fotoTem = true;
 }

@@ -511,8 +511,8 @@ highp vec2 k=clamp(u*s+.5,0.,1.)*clamp((1.-u)*s+.5,0.,1.);vec4 c=texture(im,u)*k
         this.cabe(4, 6); const q = this.bra(this.al), u0 = F.u0 + sx * F.ku, v0 = F.v0 + sy * F.kv, u1 = u0 + sw * F.ku, v1 = v0 + sh * F.kv, i = this.v(X0, Y0, u0, v0, q); this.v(X0 + ax, Y0 + ay, u1, v0, q); this.v(X0 + ax + bx, Y0 + ay + by, u1, v1, q); this.v(X0 + bx, Y0 + by, u0, v1, q);
         this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3); C.n = this.ni - C.i0;
     }
-    opaca(im, F) {
-        if (F.op === undefined) { F.op = false; if (im instanceof HTMLCanvasElement) { const q = im.getContext('2d'); F.op = !!(q && q.getContextAttributes && !q.getContextAttributes().alpha); } else F.op = /\.jpe?g/i.test(im.currentSrc || im.src || ''); }
+    opaca(im, F) {   // telinha só é opaca se quem criou marcou _opaca (perguntar ao navegador dava errado no Safari: fundo preto na v1.1.229)
+        if (F.op === undefined) { F.op = false; if (im instanceof HTMLCanvasElement) F.op = im._opaca === true; else F.op = /\.jpe?g/i.test(im.currentSrc || im.src || ''); }
         return F.op;
     }
     // MALHA: a arte quase nunca enche o próprio retângulo. Um mapa de 128x128 diz onde há desenho, e só esses quadradinhos são pintados

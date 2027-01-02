@@ -35,7 +35,7 @@ mapaImgs.fundo = mapaLoad('mapa-fundo.jpg');
 for (const k in MAPA_ILHAS) mapaImgs[k] = mapaLoad(MAPA_ILHAS[k].img);
 
 mapaImgs.vela = mapaLoad('canto-vela.webp'); mapaImgs.chama = mapaLoad('canto-chama.webp');
-mapaImgs.navio = mapaLoad('mapa-navio.png');   // mesmo traço das ilhas; proa para a esquerda, já vem com a água
+mapaImgs.navio = mapaLoad('../ilhas/mapa-navio-noir.webp');   // (o mesmo do mapa das ilhas) mesmo traço das ilhas; proa para a esquerda, já vem com a água
 
 const mapaOk = im => im && im.complete && im.naturalWidth > 0;
 
@@ -311,6 +311,29 @@ function mapaLogoGeom() {
     if (lh > cabe) { const k = cabe / lh; lw *= k; lh *= k; }   // logo alta demais: encolhe para caber no topo
     return { lw: lw, lh: lh, lx: W / 2, ly: pe - lh / 2 };
 }
+// reflexo de aço afiado: uma faixa de luz corre a lâmina da espada, do cabo à ponta, mais forte no fio, e acende a pontinha
+const LOGO_FIO_T = 5.2, LOGO_FIO_VAI = 0.95;   // segundos entre um reflexo e outro, e quanto ele leva para correr
+const LOGO_FIO = [[222, 249], [200, 241], [160, 225.5], [120, 209], [100, 199.5], [80, 189], [60, 176], [40, 158], [30, 146.5], [22, 133], [16, 118], [12, 101], [10, 88]];      // fio, na arte do logo
+const LOGO_COSTAS = [[236, 232], [200, 215.5], [160, 197.5], [120, 175], [100, 163], [80, 149], [60, 134.5], [40, 119], [30, 110.5], [22, 102.5], [16, 96], [12, 91], [10, 88]];  // costas da lâmina
+function logoPonto(L, u) { const n = L.length - 1, q = Math.max(0, Math.min(0.9999, u)) * n, i = Math.floor(q), f = q - i; return [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f]; }
+function logoLamina(t) {
+    const fim = t - LOGO_FIO_VAI * 0.86;   // a ponta acende quando a luz chega nela
+    if (fim > 0 && fim < 0.5) mapaBrilho(10, 87, 3 + 9 * Math.sin(fim / 0.5 * Math.PI), Math.sin(fim / 0.5 * Math.PI));
+    if (t > LOGO_FIO_VAI) return;
+    const k = t / LOGO_FIO_VAI, u = -0.15 + 1.3 * k * (0.6 + 0.4 * k), forca = Math.min(1, k * 6);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = '#FFFFFF';
+    for (const [meia, a, larga] of [[0.13, 0.2, 5], [0.08, 0.28, 6], [0.04, 0.5, 7]]) {
+        const u0 = u - meia, u1 = u + meia; if (u1 <= 0 || u0 >= 1) continue;
+        ctx.globalAlpha = a * forca; ctx.beginPath();   // faixa atravessada, um pouco inclinada
+        for (let i = 0; i <= 6; i++) { const p = logoPonto(LOGO_FIO, u0 + (u1 - u0) * i / 6); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+        for (let i = 6; i >= 0; i--) { const p = logoPonto(LOGO_COSTAS, u0 + 0.05 + (u1 - u0) * i / 6); ctx.lineTo(p[0], p[1]); }
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = Math.min(1, a * 1.9) * forca; ctx.lineWidth = larga; ctx.beginPath();   // o fio
+        for (let i = 0; i <= 8; i++) { const p = logoPonto(LOGO_FIO, u0 - 0.03 + (u1 - u0 + 0.06) * i / 8); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+        ctx.stroke();
+    }
+    ctx.restore();
+}
 function mapaLogo() {
     const { lw, lh, lx, ly } = mapaLogoGeom();
     const bob = 0, sc = 1, rot = 0;   // logo parada (só o brilho pisca)
@@ -324,15 +347,11 @@ function mapaLogo() {
         ctx.strokeText('Pirate Noir', 0, 0);
         ctx.fillStyle = '#E0B341'; ctx.fillText('Pirate Noir', 0, 0);
     }
-    // brilhinho que pisca na lente da blaster
-    const a = Math.max(0, Math.sin(clock * 1.3 - 1)) ** 4;
-    if (a > 0.02) {
-        const sx = lw * 0.47, sy = -lh * 0.3, s = 6 + a * 14;
-        ctx.globalAlpha = a; ctx.fillStyle = '#FFF6D0';
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s * 0.22, sy - s * 0.22); ctx.lineTo(sx + s, sy); ctx.lineTo(sx + s * 0.22, sy + s * 0.22);
-        ctx.lineTo(sx, sy + s); ctx.lineTo(sx - s * 0.22, sy + s * 0.22); ctx.lineTo(sx - s, sy); ctx.lineTo(sx - s * 0.22, sy - s * 0.22);
-        ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    if (ok(logoImg)) {
+        const e = lw / 900;   // tamanho de um pontinho da arte (900 de largura) na tela
+        const a = Math.max(0, Math.sin(clock * 1.3 - 1)) ** 4;   // pontinho de luz na lente da blaster
+        mapaBrilho(lw * 0.481, -lh * 0.286, (3 + a * 8) * e, a);
+        ctx.translate(-lw / 2, -lh / 2); ctx.scale(e, e); logoLamina(clock % LOGO_FIO_T);
     }
     ctx.restore();
 }

@@ -38,7 +38,7 @@ function fundoPronto(ctx, W, H, chave, pinta) {
     const dw = ctx.canvas.width, dh = ctx.canvas.height, k = chave + '|' + dw + 'x' + dh;
     if (k !== fundoChave) {
         if (k !== fundoVista) { fundoVista = k; pinta(ctx); return; }   // acabou de mudar: só guarda se ficar parado
-        if (!fundoFolha) fundoFolha = document.createElement('canvas');
+        if (!fundoFolha) { fundoFolha = document.createElement('canvas'); fundoFolha._opaca = true; }
         fundoFolha.width = dw; fundoFolha.height = dh;
         const g = fundoFolha.getContext('2d', { alpha: false });
         g.setTransform(dw / W, 0, 0, dh / H, 0, 0); pinta(g); fundoChave = k;

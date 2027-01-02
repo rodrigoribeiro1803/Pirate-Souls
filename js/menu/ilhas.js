@@ -871,7 +871,7 @@ function ilhasCadeado(x, y, k) {   // capítulo, ilha ou modo fechado (se a arte
     ctx.restore();
 }
 // ---------- barquinho do capitão: fica ao lado da ilha da vez e navega até a próxima quando ela destrava ----------
-const ilhasBarcoImg = ilhasLoad('mapa-barquinho.png');   // desenhado com a proa para a esquerda
+const ilhasBarcoImg = ilhasLoad('mapa-navio-noir.webp');   // desenhado com a proa para a esquerda e com a onda dele embaixo
 const BARCO_LARG = 170;      // largura no mapa (px do mapa)
 const BARCO_VIAGEM = 2.2;    // segundos navegando até a ilha nova
 function ilhasBarcoPonto(i) {   // na água, do lado de fora da ilha
@@ -897,9 +897,6 @@ function ilhasBarquinho() {
     ctx.save();
     ctx.translate(c.x, c.y + Math.sin(clock * 2.4) * 3 * c.k);
     ctx.rotate(Math.sin(clock * 1.8) * 0.05 + inc * olha);
-    // marolinha embaixo
-    ctx.strokeStyle = 'rgba(' + TINTA + ',0.45)'; ctx.lineWidth = Math.max(1.5, 3 * c.k); ctx.lineCap = 'round';
-    for (let n = 0; n < 2; n++) { const ww = w * (0.5 + n * 0.18) + Math.sin(clock * 3 + n) * 4 * c.k; ctx.beginPath(); ctx.ellipse(0, h * 0.42 + n * 6 * c.k, ww / 2, 5 * c.k, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
     ctx.scale(-olha, 1);
     ctx.drawImage(ilhasBarcoImg, -w / 2, -h * 0.55, w, h);
     ctx.restore();
