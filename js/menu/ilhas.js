@@ -448,7 +448,6 @@ window.addEventListener('wheel', e => { if (typeof state !== 'undefined' && stat
 
 function ilhasTap(x, y) {
     if (histPerg) { histPergTap(x, y); return; }   // pergaminho da ilha aberto (historia.js)
-    if (typeof jornadaMapaTap === 'function' && jornadaMapaTap(x, y)) return;   // o Viajante (diario.js)
     const LB = histBotaoLivro();
     if (Math.hypot(x - LB.x, y - LB.y) < LB.r + 12) { histRelerAbertura(); sfx('toque'); return; }   // reler a abertura
     const V = ilhasBotaoVolta();
@@ -462,6 +461,7 @@ function ilhasTap(x, y) {
             histAbreIlha(i); sfx('toque'); return;   // pergaminho com a história da ilha e o "Zarpar!" (historia.js)
         }
     }
+    if (typeof jornadaMapaTap === 'function') jornadaMapaTap(x, y);   // o Viajante (diario.js): por último, para nunca roubar o toque de uma ilha
 }
 let ilhasTrancadaT = -9, ilhasTrancadaI = -1;
 // ---------- Desenho ----------
@@ -495,7 +495,7 @@ function ilhasDesenha() {
     fechoBrilho();
     for (let i = 0; i < ILHAS.length; i++) ilhasDesenhaIlha(i);
     ilhasBarquinho();
-    if (typeof jornadaMapaFundo === 'function') jornadaMapaFundo();   // o Viajante num rochedo (diario.js)
+    if (typeof jornadaMapaFundo === 'function') jornadaMapaFundo();   // o Viajante no barquinho (diario.js)
     ilhasCabecalho();
     histPergDesenha(dt);   // pergaminho da ilha (historia.js)
     histNoMapa();

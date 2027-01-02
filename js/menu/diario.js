@@ -458,104 +458,75 @@ function mapaDeusesDesenha(x, y, w, h, brilho) {
 }
 
 // ======================================================
-//  O VIAJANTE NO MAPA: silhueta num rochedo perto da ilha da vez
+//  O VIAJANTE NO MAPA: de barquinho e lanterna, surge da neblina SÓ NO HORÁRIO DELE, cada vez num lugar, e some
 // ======================================================
-let navSome = null;   // { t, x, y } sumindo na névoa
-const navImg = new Image(); navImg.src = 'assets/images/ilhas/navegador-mapa.png';
-const NAV_ALT = 155;   // altura da arte no mapa (px do mapa)
-function navVistos() { try { const v = JSON.parse(localStorage.getItem('pirateNavegador') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-function navIlha() {   // em que ilha ele aparece agora (-1 = em nenhuma)
-    if (typeof ILHAS === 'undefined' || histPerg) return -1;
-    if (ilhasNova >= 0 && ilhasNovaT < 4.9) return -1;   // deixa o barquinho chegar primeiro
-    const i = ilhaDaVez();
-    if (!ilhaAberta(i) || ilhaVencida(i) || navVistos().includes(ILHAS[i].chefe)) return -1;
-    return i;
+const navImg = new Image(); navImg.src = 'assets/images/ilhas/mapa-viajante-noir.webp';   // proa para a esquerda (scripts/viajante_noir.py)
+// HORÁRIO (mudar só aqui): [hora, minuto, quantos minutos dura], pelo relógio do aparelho; pode passar da meia-noite
+const NAV_HORARIOS = [[11, 55, 10], [23, 55, 10]];
+const NAV = { larg: 150, fica: 8, vem: 1.5, vai: 1.6, primeira: [3, 6], outra: [18, 30] };   // largura (px do mapa) e segundos: tempo na tela e esperas dentro do horário, com o mapa aberto
+function navNoHorario() {   // teste sem mudar o relógio: ?hora=23:58 (ou ?hora=12) no endereço
+    const q = /[?&]hora=(\d+)(?:(?::|%3A)(\d+))?/i.exec(location.search), d = new Date(), m = q ? +q[1] * 60 + +(q[2] || 0) : d.getHours() * 60 + d.getMinutes();
+    return NAV_HORARIOS.some(([h, min, dura]) => (m - h * 60 - min + 1440) % 1440 < dura);
 }
-function navPonto(i) {   // do lado de fora da ilha, oposto ao barquinho
-    const p = ilhaMapaPos(i), lado = p.x >= ILHAS_MW / 2 ? 1 : -1;   // (>=: na 1ª ilha, que fica no meio, ele cobria o nome da 2ª)
-    return { x: Math.max(95, Math.min(ILHAS_MW - 95, p.x + lado * ILHAS_LARG * 0.5)), y: p.y - 150, olha: -lado };
+let navEspera = 0, navCena = null, navSome = null, navUltimo = -1, navVisto = 0;   // navCena: { i, x, y, olha, t } na tela; navSome: o mesmo, tocado e sumindo
+const navSorteia = ([a, b]) => a + Math.random() * (b - a);
+navEspera = navSorteia(NAV.primeira);
+function navPonto(i) {   // água livre: do lado do mapa em que não há ilha nessa altura (null = ilha no meio, sem espaço)
+    const p = ilhaMapaPos(i), lado = p.x > ILHAS_MW / 2 ? -1 : 1;
+    if (Math.abs(p.x - ILHAS_MW / 2) < 100) return null;
+    return { i: i, x: p.x + lado * 318, y: p.y + 25, olha: -lado };   // olha para a ilha
 }
-function navDesenhaFigura(x, y, k, a, olha) {   // x, y = pés; k = escala do mapa; olha = 1 direita, -1 esquerda
-    const s = 92 * k;   // altura da figura
-    ctx.save(); ctx.globalAlpha = a;
-    if (olha < 0) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
-    if (ilhasOk(navImg)) {   // arte do Viajante no rochedo (assets/images/ilhas/navegador-mapa.png)
-        const h = NAV_ALT * k, w = h * navImg.naturalWidth / navImg.naturalHeight;
-        ctx.drawImage(navImg, x - w * 0.5, y - h * 0.83 + Math.sin(clock * 1.6) * 1.5 * k, w, h);
-        ctx.restore(); return;
+function navLivre() {   // lugares que cabem inteiros na tela, longe do navio do Jasper e do último lugar
+    const navio = ilhasNova >= 0 ? ilhasNova : (modoJogo === 'historia' ? ilhaAtual : ilhaDaVez()), L = [];
+    for (let i = 0; i < ILHAS.length; i++) {
+        const q = navPonto(i); if (!q || i === navio) continue;
+        const c = ilhasTx(q.x, q.y); if (c.y - 110 * c.k > 105 && c.y + 40 * c.k < H - 20) L.push(q);
     }
-    // rochedo
-    ctx.fillStyle = '#4a3a2c'; ctx.strokeStyle = 'rgba(30,18,8,0.9)'; ctx.lineWidth = Math.max(1.5, 2.5 * k);
-    ctx.beginPath(); ctx.moveTo(x - s * 0.45, y + s * 0.12); ctx.lineTo(x - s * 0.3, y - s * 0.02); ctx.lineTo(x - s * 0.05, y - s * 0.06); ctx.lineTo(x + s * 0.25, y - s * 0.03); ctx.lineTo(x + s * 0.42, y + s * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(' + TINTA + ',0.45)'; ctx.lineWidth = Math.max(1, 2 * k);
-    ctx.beginPath(); ctx.ellipse(x, y + s * 0.13, s * 0.55, s * 0.06, 0, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-    // casaco comprido ao vento
-    const ond = Math.sin(clock * 2.2) * s * 0.03;
-    ctx.fillStyle = '#17141c';
-    ctx.beginPath();
-    ctx.moveTo(x - s * 0.12, y - s * 0.72); ctx.lineTo(x + s * 0.12, y - s * 0.72);
-    ctx.quadraticCurveTo(x + s * 0.2, y - s * 0.35, x + s * 0.24 + ond, y - s * 0.04);
-    ctx.lineTo(x + s * 0.1 + ond * 0.5, y - s * 0.08); ctx.lineTo(x - s * 0.02, y - s * 0.03); ctx.lineTo(x - s * 0.2, y - s * 0.05);
-    ctx.quadraticCurveTo(x - s * 0.2, y - s * 0.4, x - s * 0.12, y - s * 0.72); ctx.closePath(); ctx.fill();
-    // gola alta e cabeça sem rosto
-    ctx.beginPath(); ctx.moveTo(x - s * 0.13, y - s * 0.7); ctx.lineTo(x - s * 0.1, y - s * 0.84); ctx.lineTo(x + s * 0.1, y - s * 0.84); ctx.lineTo(x + s * 0.13, y - s * 0.7); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y - s * 0.86, s * 0.07, 0, Math.PI * 2); ctx.fill();
-    // chapéu de três pontas
-    ctx.beginPath(); ctx.moveTo(x - s * 0.2, y - s * 0.9); ctx.quadraticCurveTo(x, y - s * 0.86, x + s * 0.2, y - s * 0.9); ctx.quadraticCurveTo(x + s * 0.1, y - s * 0.95, x + s * 0.08, y - s * 1.02);
-    ctx.quadraticCurveTo(x, y - s * 1.08, x - s * 0.08, y - s * 1.02); ctx.quadraticCurveTo(x - s * 0.1, y - s * 0.95, x - s * 0.2, y - s * 0.9); ctx.fill();
-    // braço com a luneta apontada para o mar
-    ctx.strokeStyle = '#17141c'; ctx.lineWidth = s * 0.07; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x + s * 0.06, y - s * 0.66); ctx.lineTo(x + s * 0.2, y - s * 0.76); ctx.stroke();
-    ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(x + s * 0.12, y - s * 0.79); ctx.lineTo(x + s * 0.36, y - s * 0.85); ctx.stroke();
+    const outros = L.filter(q => q.i !== navUltimo); return outros.length ? outros : L;
+}
+function navTick(dt) {
+    if (navSome) { navSome.t += dt; if (navSome.t > 2.6) navSome = null; return; }
+    if (navCena) { navCena.t += dt; if (navCena.t > NAV.fica) { navCena = null; navEspera = navSorteia(NAV.outra); } return; }
+    if (histPerg || fecho || !ilhasOk(navImg) || (ilhasNova >= 0 && ilhasNovaT < 4.9)) return;   // lendo, festa de capítulo ou navio viajando
+    if (!navNoHorario()) { navEspera = navSorteia(NAV.primeira); return; }
+    navEspera -= dt; if (navEspera > 0 || ilhasToque || Math.abs(ilhasVel) > 20) return;          // espera o mapa parar
+    const L = navLivre(); if (!L.length) return;
+    navCena = L[Math.floor(Math.random() * L.length)]; navCena.t = 0; navUltimo = navCena.i;
+}
+function navFigura(q, t, a, nevoa) {   // a = quanto ele aparece; nevoa = força da neblina em volta
+    const y0 = q.y + Math.sin(clock * 1.7) * 2.5, c = ilhasTx(q.x + q.olha * t * 2.2, y0), k = c.k, w = NAV.larg * k, h = w * navImg.naturalHeight / navImg.naturalWidth;
+    if (c.y < -h || c.y > H + h) return;
+    nevoaBola(ctx, '240,233,218', c.x - q.olha * 20 * k, c.y - 30 * k, w * 0.62, nevoa * 0.5);
+    ctx.save(); ctx.globalAlpha *= a; ctx.translate(c.x, c.y); ctx.rotate(Math.sin(clock * 1.3) * 0.035); ctx.scale(-q.olha, 1);
+    ctx.drawImage(navImg, -w / 2, -h * 0.9, w, h);
+    nevoaBola(ctx, '255,196,96', -w * 0.215, -h * 0.5, w * 0.13, 0.3 + 0.08 * Math.sin(clock * 7.3) + 0.05 * Math.sin(clock * 12.1));   // luz pequena da lanterna
     ctx.restore();
+    for (let n = 0; n < 3; n++) nevoaBola(ctx, '240,233,218', c.x + (n - 1) * w * 0.34 + Math.sin(clock * 0.6 + n * 2) * 10 * k, c.y + (n % 2 ? 2 : -6) * k - nevoa * 22 * k, w * (0.24 + 0.12 * nevoa), 0.28 + 0.5 * nevoa);
 }
+const navSuave = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 function navDesenha() {
-    const i = navIlha();
-    if (i >= 0) {
-        const q = navPonto(i), c = ilhasTx(q.x, q.y);
-        if (c.y > -120 && c.y < H + 60) {
-            // névoa nos pés
-            for (let n = 0; n < 3; n++) {
-                const ox = Math.sin(clock * 0.5 + n * 2) * 22 * c.k + (n - 1) * 24 * c.k, r = 34 * c.k;
-                const g = ctx.createRadialGradient(c.x + ox, c.y + 6 * c.k, 0, c.x + ox, c.y + 6 * c.k, r);
-                g.addColorStop(0, 'rgba(235,228,212,0.45)'); g.addColorStop(1, 'rgba(235,228,212,0)');
-                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x + ox, c.y + 6 * c.k, r, 0, Math.PI * 2); ctx.fill();
-            }
-            navDesenhaFigura(c.x, c.y, c.k, 0.92, q.olha);
-        }
+    if (navCena) {
+        const a = Math.min(navSuave(navCena.t / NAV.vem), navSuave((NAV.fica - navCena.t) / NAV.vai));
+        ctx.save(); ctx.globalAlpha = Math.min(1, a * 2.5); navFigura(navCena, navCena.t, a, 1 - a); ctx.restore();
     }
-    if (navSome) {   // sumindo na névoa
-        const u = navSome.t / 1.4, c = ilhasTx(navSome.x, navSome.y);
-        if (u < 1) {
-            navDesenhaFigura(c.x, c.y - u * 10 * c.k, c.k, 0.92 * (1 - u), navSome.olha);
-            for (let n = 0; n < 6; n++) {
-                const a = n / 6 * Math.PI * 2, d = (20 + u * 50) * c.k, r = (26 + u * 30) * c.k;
-                const px = c.x + Math.cos(a) * d, py = c.y - 45 * c.k + Math.sin(a) * d * 0.6;
-                const g = ctx.createRadialGradient(px, py, 0, px, py, r);
-                g.addColorStop(0, 'rgba(240,234,220,' + (0.6 * (1 - u)) + ')'); g.addColorStop(1, 'rgba(240,234,220,0)');
-                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-            }
-        }
-        if (navSome.t < 2.6) {   // o sussurro em tinta vermelha
-            ctx.save(); ctx.globalAlpha = Math.min(1, navSome.t / 0.3, (2.6 - navSome.t) / 0.6);
-            ctx.font = 'italic ' + Math.max(15, Math.round(22 * c.k)) + 'px ' + FONTE_LIVRO;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            const t = typeof tr === 'function' ? tr('Vale a pena, Jasper.') : 'Vale a pena, Jasper.';
-            const tx = Math.max(ctx.measureText(t).width / 2 + 10, Math.min(W - ctx.measureText(t).width / 2 - 10, c.x)), ty = c.y - 140 * c.k - navSome.t * 12;
-            ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(250,240,212,0.9)'; ctx.strokeText(t, tx, ty);
-            ctx.fillStyle = '#9a1e12'; ctx.fillText(t, tx, ty);
-            ctx.restore();
-        } else navSome = null;
+    if (navSome) {
+        const a = 1 - navSuave(navSome.t / 1.2), c = ilhasTx(navSome.x, navSome.y);
+        if (a > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, a * 2.5); navFigura(navSome, navSome.era, a * navSome.a, 1 - a); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, navSome.t / 0.3, (2.6 - navSome.t) / 0.6));   // o sussurro em tinta vermelha
+        ctx.font = 'italic ' + Math.max(15, Math.round(22 * c.k)) + 'px ' + FONTE_LIVRO;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const t = typeof tr === 'function' ? tr('Vale a pena, Jasper.') : 'Vale a pena, Jasper.', m = ctx.measureText(t).width / 2 + 10;
+        const tx = Math.max(m, Math.min(W - m, c.x)), ty = c.y - 125 * c.k - navSome.t * 12;
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(250,240,212,0.9)'; ctx.strokeText(t, tx, ty);
+        ctx.fillStyle = '#9a1e12'; ctx.fillText(t, tx, ty);
+        ctx.restore();
     }
 }
-function navTap(x, y) {
-    const i = navIlha();
-    if (i < 0) return false;
-    const q = navPonto(i), c = ilhasTx(q.x, q.y);
-    if (Math.abs(x - c.x) > 46 * c.k + 14 || y < c.y - 135 * c.k - 10 || y > c.y + 20 * c.k + 10) return false;
-    const v = navVistos(); v.push(ILHAS[i].chefe);
-    try { localStorage.setItem('pirateNavegador', JSON.stringify(v)); } catch (e) { }
-    navSome = { t: 0, x: q.x, y: q.y, olha: q.olha };
+function navTap(x, y) {   // (ilhasTap só chega aqui se o toque não foi num botão nem numa ilha)
+    const q = navCena; if (!q) return false;
+    const a = Math.min(navSuave(q.t / NAV.vem), navSuave((NAV.fica - q.t) / NAV.vai)), c = ilhasTx(q.x + q.olha * q.t * 2.2, q.y);
+    if (a < 0.15 || Math.abs(x - c.x) > NAV.larg * 0.5 * c.k + 14 || y < c.y - 110 * c.k - 12 || y > c.y + 15 * c.k + 14) return false;
+    navSome = { x: q.x, y: q.y, olha: q.olha, era: q.t, a: a, t: 0 }; navCena = null; navEspera = navSorteia(NAV.outra);
     sfx('maldicaoSome');
     if (typeof conqSelo === 'function') setTimeout(() => conqSelo('sombra'), 900);
     return true;
@@ -566,7 +537,8 @@ function jornadaMapaFundo() { navDesenha(); }                  // depois do barq
 let jornadaUltT = null;
 function jornadaMapaTopo() {                                    // por cima de tudo no mapa das ilhas
     const dt = jornadaUltT === null ? 0 : Math.min(0.05, Math.max(0, clock - jornadaUltT)); jornadaUltT = clock;
-    if (navSome) navSome.t += dt;
+    if (navCena && clock - navVisto > 0.5) { navCena = null; navEspera = navSorteia(NAV.primeira); } navVisto = clock;   // saiu do mapa com ele na tela: o navio pode ter mudado de lugar
+    navTick(dt);
     conqUpdate(dt); conqDesenhaAviso();                         // "Conquista desbloqueada!" também aparece no mapa
 }
 function jornadaMapaTap(x, y) {                                 // devolve true se tratou o toque
@@ -582,7 +554,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Voyage Seals', 'Biblioteca de Bordo': "Ship's Library", 'Diário do Jasper': "Jasper's Journal",
   'Terra à Vista!': 'Land Ho!', 'Conquiste a primeira ilha.': 'Conquer the first island.',
   'A Adaga da Rosa': 'The Rose Dagger', 'Encontre a adaga perdida na Praia do Tesouro.': 'Find the lost dagger on Treasure Beach.',
-  'Sombra na Névoa': 'Shadow in the Mist', 'Toque no Viajante quando ele aparecer no mapa.': 'Tap the Traveler when he appears on the map.',
+  'Sombra na Névoa': 'Shadow in the Mist', 'Toque no Viajante quando ele aparecer no mapa.': 'Tap the Traveler when he appears on the map.', 'Ele só surge quando os ponteiros estão prestes a se encontrar.': 'He only appears when the clock hands are about to meet.',
   'Caçador de Guardiões': 'Guardian Hunter', 'Derrote 30 Guardiões.': 'Defeat 30 Guardians.',
   'Ilha Perfeita': 'Perfect Island', 'Conquiste uma ilha com 3 estrelas.': 'Conquer an island with 3 stars.',
   'Lobo do Mar': 'Sea Wolf', 'Faça 500 pontos no modo Difícil.': 'Score 500 points in Hard mode.',
@@ -613,7 +585,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Sellos de la Travesía', 'Biblioteca de Bordo': 'Biblioteca de a Bordo', 'Diário do Jasper': 'Diario de Jasper',
   'Terra à Vista!': '¡Tierra a la vista!', 'Conquiste a primeira ilha.': 'Conquista la primera isla.',
   'A Adaga da Rosa': 'La Daga de la Rosa', 'Encontre a adaga perdida na Praia do Tesouro.': 'Encuentra la daga perdida en la Playa del Tesoro.',
-  'Sombra na Névoa': 'Sombra en la Niebla', 'Toque no Viajante quando ele aparecer no mapa.': 'Toca al Viajero cuando aparezca en el mapa.',
+  'Sombra na Névoa': 'Sombra en la Niebla', 'Toque no Viajante quando ele aparecer no mapa.': 'Toca al Viajero cuando aparezca en el mapa.', 'Ele só surge quando os ponteiros estão prestes a se encontrar.': 'Solo surge cuando las agujas del reloj están a punto de encontrarse.',
   'Caçador de Guardiões': 'Cazador de Guardianes', 'Derrote 30 Guardiões.': 'Derrota a 30 Guardianes.',
   'Ilha Perfeita': 'Isla Perfecta', 'Conquiste uma ilha com 3 estrelas.': 'Conquista una isla con 3 estrellas.',
   'Lobo do Mar': 'Lobo de Mar', 'Faça 500 pontos no modo Difícil.': 'Consigue 500 puntos en el modo Difícil.',
@@ -644,7 +616,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Sigilli del Viaggio', 'Biblioteca de Bordo': 'Biblioteca di Bordo', 'Diário do Jasper': 'Diario di Jasper',
   'Terra à Vista!': 'Terra in vista!', 'Conquiste a primeira ilha.': 'Conquista la prima isola.',
   'A Adaga da Rosa': 'Il Pugnale della Rosa', 'Encontre a adaga perdida na Praia do Tesouro.': 'Trova il pugnale perduto sulla Spiaggia del Tesoro.',
-  'Sombra na Névoa': 'Ombra nella Nebbia', 'Toque no Viajante quando ele aparecer no mapa.': 'Tocca il Viaggiatore quando appare sulla mappa.',
+  'Sombra na Névoa': 'Ombra nella Nebbia', 'Toque no Viajante quando ele aparecer no mapa.': 'Tocca il Viaggiatore quando appare sulla mappa.', 'Ele só surge quando os ponteiros estão prestes a se encontrar.': 'Appare solo quando le lancette stanno per incontrarsi.',
   'Caçador de Guardiões': 'Cacciatore di Guardiani', 'Derrote 30 Guardiões.': 'Sconfiggi 30 Guardiani.',
   'Ilha Perfeita': 'Isola Perfetta', 'Conquiste uma ilha com 3 estrelas.': "Conquista un'isola con 3 stelle.",
   'Lobo do Mar': 'Lupo di Mare', 'Faça 500 pontos no modo Difícil.': 'Fai 500 punti in modalità Difficile.',
@@ -675,7 +647,7 @@ const DIARIO_TR = {
   'Selos da Jornada': 'Sceaux du Voyage', 'Biblioteca de Bordo': 'Bibliothèque de Bord', 'Diário do Jasper': 'Journal de Jasper',
   'Terra à Vista!': 'Terre en vue !', 'Conquiste a primeira ilha.': 'Conquiers la première île.',
   'A Adaga da Rosa': 'La Dague à la Rose', 'Encontre a adaga perdida na Praia do Tesouro.': 'Trouve la dague perdue sur la Plage du Trésor.',
-  'Sombra na Névoa': 'Ombre dans la Brume', 'Toque no Viajante quando ele aparecer no mapa.': 'Touche le Voyageur quand il apparaît sur la carte.',
+  'Sombra na Névoa': 'Ombre dans la Brume', 'Toque no Viajante quando ele aparecer no mapa.': 'Touche le Voyageur quand il apparaît sur la carte.', 'Ele só surge quando os ponteiros estão prestes a se encontrar.': 'Il ne surgit que lorsque les aiguilles sont sur le point de se rejoindre.',
   'Caçador de Guardiões': 'Chasseur de Gardiens', 'Derrote 30 Guardiões.': 'Vaincs 30 Gardiens.',
   'Ilha Perfeita': 'Île Parfaite', 'Conquiste uma ilha com 3 estrelas.': 'Conquiers une île avec 3 étoiles.',
   'Lobo do Mar': 'Loup de Mer', 'Faça 500 pontos no modo Difícil.': 'Marque 500 points en mode Difficile.',
@@ -706,7 +678,7 @@ const DIARIO_TR = {
   'Selos da Jornada': '航海の封印', 'Biblioteca de Bordo': '船の書庫', 'Diário do Jasper': 'ジャスパーの日誌',
   'Terra à Vista!': '陸が見えたぞ！', 'Conquiste a primeira ilha.': '最初の島を制覇する。',
   'A Adaga da Rosa': 'バラの短剣', 'Encontre a adaga perdida na Praia do Tesouro.': '宝の浜で失われた短剣を見つける。',
-  'Sombra na Névoa': '霧の中の影', 'Toque no Viajante quando ele aparecer no mapa.': '地図に〈旅人〉が現れたらタッチする。',
+  'Sombra na Névoa': '霧の中の影', 'Toque no Viajante quando ele aparecer no mapa.': '地図に〈旅人〉が現れたらタッチする。', 'Ele só surge quando os ponteiros estão prestes a se encontrar.': '時計の針が重なろうとするときにだけ、彼は現れる。',
   'Caçador de Guardiões': '番人ハンター', 'Derrote 30 Guardiões.': '番人を30体倒す。',
   'Ilha Perfeita': '完璧な島', 'Conquiste uma ilha com 3 estrelas.': '星3つで島を制覇する。',
   'Lobo do Mar': '海の狼', 'Faça 500 pontos no modo Difícil.': 'ハードモードで500点を取る。',

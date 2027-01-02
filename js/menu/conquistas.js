@@ -826,7 +826,7 @@ const SALA_MEDALHAS = {
 // selos secretos: só mostram uma dica até serem conquistados
 const SALA_SECRETOS = {
   adaga: 'Algo brilha na areia de uma das praias.',
-  sombra: 'Alguém observa o mar de longe. Fique atento.',
+  sombra: 'Ele só surge quando os ponteiros estão prestes a se encontrar.',
 };
 // abas: Desafios (Infinito e Difícil) e uma por capítulo; deslizam para o lado, então cabem quantos capítulos vierem.
 // cap = índice em CAPITULOS (ilhas.js); capítulo que ainda não existe ou não abriu = cadeado.
