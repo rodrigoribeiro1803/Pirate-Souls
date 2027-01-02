@@ -1,5 +1,5 @@
 // ======================================================
-//  IDIOMAS do Pirate Souls
+//  IDIOMAS do Pirate Noir
 //  - o jogo abre no idioma do celular (se for um dos 6); senão, em inglês
 //  - a escolha nos Ajustes fica salva
 //  - os textos do jogo continuam escritos em português no código: na hora de desenhar,

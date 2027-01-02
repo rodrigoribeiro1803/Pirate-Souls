@@ -1054,7 +1054,7 @@ function drawFoam() {
 
 // ---------- Menu ----------
 const logoImg = new Image();
-logoImg.src = 'assets/images/interface/logo.png';
+logoImg.src = 'assets/images/interface/logo.webp';
 const scrollImg = new Image();
 scrollImg.src = 'assets/images/interface/pergaminho.png';
 const icons = {};

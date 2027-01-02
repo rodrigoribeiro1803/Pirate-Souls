@@ -1,4 +1,4 @@
-# Pirate Souls
+# Pirate Noir
 
 Jogo mobile em HTML5 (canvas): desenhe o símbolo certo para estourar os inimigos antes que cheguem ao navio.
 

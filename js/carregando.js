@@ -180,14 +180,11 @@ for (const l in CARGA_TR) if (typeof TRADUCOES !== 'undefined' && TRADUCOES[l]) 
 // teste sem mudar o relógio: ?hora=12, ?hora=17 ou ?hora=22 no endereço
 function horaAgora() { const q = /[?&]hora=(\d+)/.exec(location.search); return q ? +q[1] : new Date().getHours(); }
 function faseDaHora() { const h = horaAgora(); return h === 17 || h === 18 ? 'por' : h >= 6 && h < 17 ? 'dia' : 'noite'; }
-const CARGA_FASE = faseDaHora();
-const CARGA_CEU = {   // arte e cores dela (enquanto não chega); de dia e de noite é o próprio mar das partidas, que já ia ser baixado
-    por:   ['interface/carregando-fundo.jpg', '#4b4f8f', '#e08a5a', '#2c7f86', '#0d2a35'],
-    dia:   ['fundos/fundo-mar-base.jpg', '#1f8fd0', '#9fdcd8', '#1f8a86', '#0c4a5c'],
-    noite: ['fundos/fundo-mar-noite.jpg', '#0a1a38', '#38617c', '#14566a', '#08243a']
-}[CARGA_FASE];
+const CARGA_CEU = ['interface/carregando-noir.jpg', '#081a24', '#2a5a63', '#16424c', '#07181f'];   // arte noir (a mesma a qualquer hora) e cores dela, enquanto não chega
+// lugares na arte (1000 x 1930): horizonte, base do holofote e lanterna do navio. O facho saiu da arte para poder girar (feito por script)
+const CARGA_ARTE = { horizonte: 1093, holofote: [847, 1006], lanterna: [102, 1047], facho: [66, 285] };
 const CARGA_IMG = {};
-for (const [k, u] of [['fundo', CARGA_CEU[0]], ['logo', 'interface/logo.png']]) {
+for (const [k, u] of [['fundo', CARGA_CEU[0]], ['facho', 'interface/carregando-facho.webp'], ['logo', 'interface/logo.webp']]) {
     CARGA_IMG[k] = new Image(); CARGA_IMG[k].src = 'assets/images/' + u;
 }
 const cargaOk = im => im && im.complete && im.naturalWidth > 0;
@@ -203,6 +200,21 @@ function cargaCobrindo() {
     if (acabou && s > CARGA_MIN && CARGA.mostrado > 0.985) { CARGA.fim = s; CARGA.contando = false; cargaBomba(); return false; }
     return true;
 }
+// o que se mexe na arte: o holofote da cidade varre o céu e a lanterna do navio treme
+function cargaLuzes(ox, oy, e, s) {
+    const C = CARGA_ARTE, L = CARGA_IMG.facho, base = ctx.globalAlpha;
+    ctx.globalCompositeOperation = 'lighter';
+    if (cargaOk(L)) {   // entre a lua e a torre, uma ida e volta a cada 9 s
+        const a = (32 + 18 * Math.sin(s * 0.7 + 0.3)) * Math.PI / 180;
+        ctx.save(); ctx.translate(ox + C.holofote[0] * e, oy + C.holofote[1] * e); ctx.rotate(-a);
+        ctx.drawImage(L, -C.facho[0] * e, -C.facho[1] * e, L.naturalWidth * e, L.naturalHeight * e); ctx.restore();
+    }
+    if (typeof luzBola === 'function') {   // chama: três ondas de ritmos diferentes, sem repetir
+        const f = 0.5 + 0.22 * Math.sin(s * 7.3) + 0.16 * Math.sin(s * 12.7 + 1) + 0.12 * Math.sin(s * 3.1 + 2);
+        luzBola(ctx, 'cargaLanterna', [[0, '255,214,130', 0.9], [0.18, '255,176,84', 0.45], [1, '255,150,60', 0]], ox + C.lanterna[0] * e, oy + C.lanterna[1] * e, (40 + 8 * f) * e, base * (0.15 + 0.6 * f));
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = base;
+}
 // desenha por cima de tudo; devolve false quando já sumiu
 function cargaDesenha() {
     const agora = performance.now(), dt = Math.min(0.05, (agora - CARGA.ult) / 1000); CARGA.ult = agora;
@@ -214,7 +226,7 @@ function cargaDesenha() {
     const a = CARGA.fim >= 0 ? 1 - (s - CARGA.fim) / CARGA_SAI : 1;
     ctx.save();
     ctx.globalAlpha = Math.max(0, a);
-    // visual limpo: o mar do jogo na hora do aparelho, logo no céu e barra fina
+    // visual limpo: a arte noir, logo no céu e barra fina
     const g = ctx.createLinearGradient(0, 0, 0, H);   // enquanto a arte não chega: as cores dela
     g.addColorStop(0, CARGA_CEU[1]); g.addColorStop(0.54, CARGA_CEU[2]); g.addColorStop(0.56, CARGA_CEU[3]); g.addColorStop(1, CARGA_CEU[4]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -223,16 +235,18 @@ function cargaDesenha() {
         if (CARGA.fundoT === undefined) CARGA.fundoT = s;
         const k = Math.max(W / F.naturalWidth, H / F.naturalHeight), fw = F.naturalWidth * k, fh = F.naturalHeight * k;
         ctx.save(); ctx.globalAlpha *= Math.min(1, (s - CARGA.fundoT) / 0.5);
-        ctx.drawImage(F, (W - fw) / 2, (H - fh) / 2, fw, fh);
+        const C = CARGA_ARTE, e = fw / 1000, ox = (W - fw) / 2, oy = Math.min(0, Math.max(H - fh, H * 0.56 - C.horizonte * e));   // tela larga: o horizonte continua no meio
+        ctx.drawImage(F, ox, oy, fw, fh);
+        cargaLuzes(ox, oy, e, s);
         ctx.restore();
     }
     const L = CARGA_IMG.logo, bob = Math.sin(s * 1.6) * 3;
     if (cargaOk(L)) {
-        const lw = Math.min(W * 0.72, 340, H * 0.4), lh = lw * L.naturalHeight / L.naturalWidth;
+        const lw = Math.min(W * 0.85, 400, H * 0.42), lh = lw * L.naturalHeight / L.naturalWidth;
         ctx.drawImage(L, W / 2 - lw / 2, H * 0.24 - lh / 2 + bob, lw, lh);
-    } else uiTxt('Pirate Souls', W / 2, H * 0.24 + bob, Math.min(W * 0.13, 56), '#FFE9A8', '#1a0f08', FONTE_TXT, 6);
+    } else uiTxt('Pirate Noir', W / 2, H * 0.24 + bob, Math.min(W * 0.13, 56), '#FFE9A8', '#1a0f08', FONTE_TXT, 6);
     const bw = Math.min(W * 0.56, 260), bh = 6, bx = (W - bw) / 2, by = H * 0.8;
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(bx, by, bw, bh, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(140,190,195,0.28)'; rrect(bx, by, bw, bh, 3); ctx.fill();
     const f = bw * CARGA.mostrado;
     ctx.fillStyle = '#F2C866'; rrect(bx, by, Math.max(bh, f), bh, 3); ctx.fill();
     const pct = Math.round(CARGA.mostrado * 100);

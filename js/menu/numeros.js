@@ -94,7 +94,7 @@ function progAbreJanela() {
     const cod = el('textarea', 'prog-cod'); cod.readOnly = true; cod.value = progCodigo(); cod.onfocus = () => cod.select();
     const linha = el('div', 'prog-linha'), aviso = el('p', 'prog-aviso');
     linha.append(botao('Copiar código', async b => { try { await navigator.clipboard.writeText(cod.value); } catch (e) { cod.focus(); cod.select(); document.execCommand('copy'); } b.textContent = tr('Copiado!'); setTimeout(() => b.textContent = tr('Copiar código'), 1800); }));
-    if (navigator.share) linha.append(botao('Enviar', () => navigator.share({ title: 'Pirate Souls', text: cod.value }).catch(() => { })));
+    if (navigator.share) linha.append(botao('Enviar', () => navigator.share({ title: 'Pirate Noir', text: cod.value }).catch(() => { })));
     const cola = el('textarea', 'prog-cod'); cola.placeholder = tr('Cole aqui o código'); cola.spellcheck = false; cola.setAttribute('autocapitalize', 'off'); cola.setAttribute('autocomplete', 'off');
     const l2 = el('div', 'prog-linha'), traz = botao('Trazer', () => {
         const o = progLe(cola.value); l2.replaceChildren();

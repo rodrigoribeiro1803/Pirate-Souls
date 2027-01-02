@@ -307,8 +307,9 @@ function mapaIlha(k) {
 function mapaLogoGeom() {
     let lw = Math.min(W * 0.86, 440);
     let lh = ok(logoImg) ? lw * logoImg.naturalHeight / logoImg.naturalWidth : 90;
-    if (lh > H * 0.17) { const k = H * 0.17 / lh; lw *= k; lh *= k; }   // logo alta demais: encolhe para caber no topo
-    return { lw: lw, lh: lh, lx: W / 2, ly: Math.max(H * 0.04, 18) + lh / 2 };
+    const pe = Math.max(H * 0.04, 18) + H * 0.17, cabe = pe - Math.max(H * 0.018, 10);   // pe: onde a logo termina (a faixa de ouro fica logo abaixo)
+    if (lh > cabe) { const k = cabe / lh; lw *= k; lh *= k; }   // logo alta demais: encolhe para caber no topo
+    return { lw: lw, lh: lh, lx: W / 2, ly: pe - lh / 2 };
 }
 function mapaLogo() {
     const { lw, lh, lx, ly } = mapaLogoGeom();
@@ -320,13 +321,13 @@ function mapaLogo() {
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = Math.min(W * 0.13, 64) + 'px Rye, Georgia, serif';
         ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#2a1a10';
-        ctx.strokeText('Pirate Souls', 0, 0);
-        ctx.fillStyle = '#E0B341'; ctx.fillText('Pirate Souls', 0, 0);
+        ctx.strokeText('Pirate Noir', 0, 0);
+        ctx.fillStyle = '#E0B341'; ctx.fillText('Pirate Noir', 0, 0);
     }
-    // brilhinho que pisca num canto do logo
+    // brilhinho que pisca na lente da blaster
     const a = Math.max(0, Math.sin(clock * 1.3 - 1)) ** 4;
     if (a > 0.02) {
-        const sx = lw * 0.3, sy = -lh * 0.22, s = 6 + a * 14;
+        const sx = lw * 0.47, sy = -lh * 0.3, s = 6 + a * 14;
         ctx.globalAlpha = a; ctx.fillStyle = '#FFF6D0';
         ctx.beginPath();
         ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s * 0.22, sy - s * 0.22); ctx.lineTo(sx + s, sy); ctx.lineTo(sx + s * 0.22, sy + s * 0.22);

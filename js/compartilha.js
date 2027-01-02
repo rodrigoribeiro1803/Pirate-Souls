@@ -30,8 +30,8 @@ function compImagem() {
 const compEstrelas = () => { try { return ilhaEstrelas(ilhaAtual); } catch (e) { return 3; } };
 async function compVai() {
     if (compDe !== overEm) { compBlob = null; compDe = overEm; }
-    const b = compBlob || (compBlob = await compImagem()), nome = 'pirate-souls.jpg', f = new File([b], nome, { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Pirate Souls' }); } catch (e) { } return; }
+    const b = compBlob || (compBlob = await compImagem()), nome = 'pirate-noir.jpg', f = new File([b], nome, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Pirate Noir' }); } catch (e) { } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
 }
 // o aparelho só abre o "compartilhar" quando o dedo SOLTA: por isso é no click, e não no toque do jogo
